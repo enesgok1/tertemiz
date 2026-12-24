@@ -70,6 +70,45 @@ public sealed class ScheduledTasksTests
         }
     }
 
+    /// <summary>Liste alınırken silinen ya da okunamayan bir görev, kalanları listeden düşürmemeli.</summary>
+    [Fact]
+    public void Okunamayan_görev_ve_klasör_ötekileri_gizlemez()
+    {
+        var root = new FakeFolder(
+            @"\",
+            [new(@"\silinmiş", null), new(@"\a", "<Task/>")],
+            [
+                new(@"\Kapalı", null, []),
+                new(@"\Microsoft", [new(@"\Microsoft\b", "<Task/>")], []),
+                new(@"\Açık", [new(@"\Açık\c", "<Task/>")], []),
+            ]);
+
+        var tasks = new List<ScheduledTask>();
+        ScheduledTasks.Collect(root, tasks);
+
+        Assert.Equal([@"\a", @"\Açık\c"], tasks.Select(task => task.Path));
+    }
+
+    /// <summary>Görev Zamanlayıcı'nın klasör nesnesinin yerine geçer. Görevleri null ise okunamaz.</summary>
+    public sealed class FakeFolder(string path, FakeTask[]? tasks, FakeFolder[] folders)
+    {
+        public string Path => path;
+
+        public FakeTask[] GetTasks(int flags) => tasks ?? throw new UnauthorizedAccessException($"{path} {flags}");
+
+        public FakeFolder[] GetFolders(int flags) => flags == 0 ? folders : [];
+    }
+
+    /// <summary>Tanımı null ise görev silinmiş demektir.</summary>
+    public sealed class FakeTask(string path, string? xml)
+    {
+        public string Path => path;
+
+        public string Xml => xml ?? throw new FileNotFoundException(path);
+
+        public bool Enabled => xml is not null;
+    }
+
     [Fact]
     public void Bozuk_tanımda_ad_ve_durum_korunur()
     {

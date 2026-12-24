@@ -22,16 +22,7 @@ public static class ScheduledTasks
     public static IReadOnlyList<ScheduledTask> List()
     {
         var tasks = new List<ScheduledTask>();
-        try
-        {
-            dynamic service = Connect();
-            Collect(service.GetFolder("\\"), tasks);
-        }
-        catch (Exception error) when (IsExpected(error))
-        {
-            // Görev Zamanlayıcı kapalı ya da erişim yok: kalan taramalar sürer.
-        }
-
+        Attempt(() => Collect(Connect().GetFolder("\\"), tasks));
         return tasks;
     }
 
@@ -155,19 +146,39 @@ public static class ScheduledTasks
         return service;
     }
 
-    private static void Collect(dynamic folder, List<ScheduledTask> tasks)
+    /// <summary>Klasördeki ve alt klasörlerindeki görevleri ekler. Testler Windows'a dokunmadan bunu sınar.</summary>
+    internal static void Collect(dynamic folder, List<ScheduledTask> tasks)
     {
-        foreach (dynamic task in folder.GetTasks(IncludeHidden))
+        Attempt(() =>
         {
-            tasks.Add(Parse((string)task.Path, (string)task.Xml, (bool)task.Enabled));
-        }
-
-        foreach (dynamic child in folder.GetFolders(0))
-        {
-            if (!((string)child.Path).Equals(WindowsFolder, StringComparison.OrdinalIgnoreCase))
+            foreach (dynamic task in folder.GetTasks(IncludeHidden))
             {
-                Collect(child, tasks);
+                Attempt(() => tasks.Add(Parse((string)task.Path, (string)task.Xml, (bool)task.Enabled)));
             }
+        });
+
+        Attempt(() =>
+        {
+            foreach (dynamic child in folder.GetFolders(0))
+            {
+                if (!((string)child.Path).Equals(WindowsFolder, StringComparison.OrdinalIgnoreCase))
+                {
+                    Collect(child, tasks);
+                }
+            }
+        });
+    }
+
+    /// <summary>Okunamayan ya da tam o sırada silinen bir görev ötekileri listeden düşürmesin; hizmet kapalıysa liste boş kalır.</summary>
+    private static void Attempt(Action read)
+    {
+        try
+        {
+            read();
+        }
+        catch (Exception error) when (IsExpected(error))
+        {
+            // Okunamayan atlanır, kalanlar okunur.
         }
     }
 
