@@ -58,14 +58,6 @@ public sealed record PathsTarget(IReadOnlyList<ScopedPath> Items, RemovalMethod 
     public override long Size => Items.Sum(item => item.Bytes);
 }
 
-/// <summary>Hilelerin Windows sürücü klasörüne bıraktığı bilinen bir sürücü dosyasını kaldırır.</summary>
-public sealed record DriverFileTarget(string Path, long Bytes) : CleanupTarget
-{
-    public override RemovalMethod Method => RemovalMethod.Quarantine;
-
-    public override long Size => Bytes;
-}
-
 /// <summary>Kayıt defterindeki tek bir değeri kaldırır (ör. dosyası silinmiş başlangıç kaydı).</summary>
 public sealed record RegistryValueTarget(RegistryHive Hive, RegistryView View, string KeyPath, string ValueName) : CleanupTarget
 {

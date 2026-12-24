@@ -2,6 +2,7 @@ using System.Security;
 using Microsoft.Win32;
 using Tertemiz.Core.Platform;
 using Tertemiz.Core.Safety;
+using Tertemiz.Core.Scanning;
 using Tertemiz.Core.Startup;
 
 namespace Tertemiz.Core.Inventory;
@@ -167,21 +168,13 @@ public sealed class SystemInventory
     /// <summary>Çalışan kısayolların adları ve hedefleri. Hedefi kaybolmuş kısayol, programın kurulu olduğunu göstermez.</summary>
     private void AddShortcuts(CancellationToken cancellation)
     {
-        IEnumerable<WalkEntry> entries =
-        [
-            .. DirectoryWalker.Walk(_paths.StartMenu),
-            .. DirectoryWalker.Walk(_paths.CommonStartMenu),
-            .. DirectoryWalker.List(_paths.Desktop),
-            .. DirectoryWalker.List(_paths.PublicDesktop),
-        ];
-
-        foreach (WalkEntry entry in entries.Where(entry => entry.Name.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)))
+        foreach (ShortcutFileEntry entry in ShortcutPlaces.Files(_paths).Where(entry => entry.HasExtension(".lnk")))
         {
             cancellation.ThrowIfCancellationRequested();
-            if (ShortcutFile.Read(entry.Path) is { } shortcut
+            if (ShortcutFile.Read(entry.File.Path) is { } shortcut
                 && (shortcut.Target is null || shortcut.IsAdvertised || File.Exists(shortcut.Target)))
             {
-                InstalledNames.Add(Path.GetFileNameWithoutExtension(entry.Name));
+                InstalledNames.Add(Path.GetFileNameWithoutExtension(entry.File.Name));
                 AddReference(shortcut.Target);
             }
         }

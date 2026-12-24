@@ -12,7 +12,7 @@ namespace Tertemiz.Core.Startup;
 /// </summary>
 public sealed class StartupManager
 {
-    private const string RunKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
+    internal const string RunKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
     private const string ApprovedRoot = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
 
     private static readonly RegistryStartupLocation[] WindowsLocations =

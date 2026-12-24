@@ -32,44 +32,35 @@ public sealed class BrokenEntriesScanner : IScanner
 
     private static IEnumerable<Finding> Shortcuts(ScanContext context, CancellationToken cancellation)
     {
-        KnownPaths paths = context.Paths;
-        (string Root, IEnumerable<WalkEntry> Files, bool RequiresAdmin)[] places =
-        [
-            (paths.Desktop, DirectoryWalker.List(paths.Desktop), false),
-            (paths.StartMenu, DirectoryWalker.Walk(paths.StartMenu), false),
-            (paths.PublicDesktop, DirectoryWalker.List(paths.PublicDesktop), true),
-            (paths.CommonStartMenu, DirectoryWalker.Walk(paths.CommonStartMenu), true),
-        ];
-
-        foreach ((string root, IEnumerable<WalkEntry> files, bool requiresAdmin) in places)
+        foreach (ShortcutFileEntry entry in ShortcutPlaces.Files(context.Paths))
         {
-            foreach (WalkEntry file in files.Where(file => !file.IsDirectory && !file.IsCloudOnly))
+            cancellation.ThrowIfCancellationRequested();
+            WalkEntry file = entry.File;
+            string? reason = entry switch
             {
-                cancellation.ThrowIfCancellationRequested();
-                string? reason = Path.GetExtension(file.Name).ToUpperInvariant() switch
-                {
-                    ".LNK" => MissingTarget(file.Path, paths) is { } target ? $"Gösterdiği dosya artık yok: {target}" : null,
-                    ".URL" when IsForRemovedSteamGame(file, context.Inventory.Sources) => "Bu kısayolun açtığı Steam oyunu artık kurulu değil.",
-                    _ => null,
-                };
+                _ when entry.HasExtension(".lnk") =>
+                    MissingTarget(file.Path, context.Paths) is { } target ? $"Gösterdiği dosya artık yok: {target}" : null,
+                _ when entry.HasExtension(".url") && IsForRemovedSteamGame(file, context.Inventory.Sources) =>
+                    "Bu kısayolun açtığı Steam oyunu artık kurulu değil.",
+                _ => null,
+            };
 
-                if (reason is not null)
+            if (reason is not null)
+            {
+                yield return new Finding
                 {
-                    yield return new Finding
-                    {
-                        Key = "kisayol:" + file.Path.ToUpperInvariant(),
-                        Category = FindingCategory.BrokenEntries,
-                        Title = Path.GetFileNameWithoutExtension(file.Name),
-                        Label = "Kısayol",
-                        Reason = reason,
-                        Location = file.Path,
-                        LastActivity = file.NewestUtc.ToLocalTime(),
-                        Risk = RiskLevel.Safe,
-                        Recommended = true,
-                        RequiresAdmin = requiresAdmin,
-                        Targets = [new PathsTarget([new ScopedPath(file.Path, root, file.Length)], RemovalMethod.Quarantine)],
-                    };
-                }
+                    Key = "kisayol:" + file.Path.ToUpperInvariant(),
+                    Category = FindingCategory.BrokenEntries,
+                    Title = Path.GetFileNameWithoutExtension(file.Name),
+                    Label = "Kısayol",
+                    Reason = reason,
+                    Location = file.Path,
+                    LastActivity = file.NewestUtc.ToLocalTime(),
+                    Risk = RiskLevel.Safe,
+                    Recommended = true,
+                    RequiresAdmin = entry.IsShared,
+                    Targets = [new PathsTarget([new ScopedPath(file.Path, entry.Root, file.Length)], RemovalMethod.Quarantine)],
+                };
             }
         }
     }

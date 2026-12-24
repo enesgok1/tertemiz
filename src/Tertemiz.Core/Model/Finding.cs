@@ -73,7 +73,6 @@ public sealed record Finding
     {
         PathsTarget { Items: [ScopedPath first, ..] } => first.Path,
         SweepTarget { Sweeps: [MeasuredSweep first, ..] } => first.Sweep.Root,
-        DriverFileTarget driver => driver.Path,
         _ => null,
     }).FirstOrDefault(path => path is not null);
 }

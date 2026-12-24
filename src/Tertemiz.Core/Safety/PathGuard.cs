@@ -31,8 +31,6 @@ public sealed class PathGuard
     /// <summary>İçeriği topluca süpürülemeyen kişisel ve ana klasörler.</summary>
     private readonly List<string> _neverSweep;
 
-    private readonly string _driversFolder;
-
     public PathGuard(KnownPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
@@ -41,7 +39,6 @@ public sealed class PathGuard
         string users = Path.GetDirectoryName(paths.UserProfile)!;
         string roamingMicrosoft = Path.Combine(paths.RoamingAppData, "Microsoft");
         string localMicrosoft = Path.Combine(paths.LocalAppData, "Microsoft");
-        _driversFolder = Path.Combine(windows, "System32", "drivers");
         _memoryDump = Path.Combine(windows, "MEMORY.DMP");
 
         _untouchable =
@@ -190,25 +187,6 @@ public sealed class PathGuard
         }
 
         return CheckUntouchable(target);
-    }
-
-    /// <summary>
-    /// Hile araçlarının Windows sürücü klasörüne bıraktığı tek bir .sys dosyası için dar istisna.
-    /// Adın bilinen zararlı sürücü listesinde olduğunu çağıran doğrular.
-    /// </summary>
-    public GuardResult CanRemoveDriver(string path, Func<string, bool> isKnownBadDriver)
-    {
-        ArgumentNullException.ThrowIfNull(isKnownBadDriver);
-
-        if (Normalize(path) is not { } target
-            || !target.EndsWith(".sys", StringComparison.OrdinalIgnoreCase)
-            || !Path.GetDirectoryName(target.AsSpan()).Equals(_driversFolder, StringComparison.OrdinalIgnoreCase)
-            || !isKnownBadDriver(Path.GetFileName(target)))
-        {
-            return GuardResult.No("Windows sürücü klasörüne dokunulmaz.");
-        }
-
-        return GuardResult.Ok;
     }
 
     private GuardResult CheckUntouchable(string target)

@@ -132,6 +132,7 @@ public sealed partial class LeftoverScanner : IScanner
         bool hasProgram = parts.Exists(part => part.Contents.HasProgram && !IsUpdater(part.Name));
         bool isOldEnough = (context.NowUtc - newestUtc).TotalDays > RecommendedAgeDays;
         DateTime newest = newestUtc.ToLocalTime();
+        string? personalData = contents.PersonalDataWarning;
         return new Finding
         {
             Key = "kalinti:" + GroupName(parts[0].Name),
@@ -140,9 +141,9 @@ public sealed partial class LeftoverScanner : IScanner
             Reason = $"Bu ada uyan kurulu bir program bulunamadı. Son değişiklik: {Format.Date(newest)}.",
             Location = LocationText.Describe([.. parts.Select(part => part.Path)]),
             LastActivity = newest,
-            Risk = contents.HasPersonalData ? RiskLevel.Caution : hasProgram || !isOldEnough ? RiskLevel.Review : RiskLevel.Safe,
-            Warning = Warning(contents, hasProgram),
-            Recommended = isOldEnough && !hasProgram && !contents.HasPersonalData,
+            Risk = personalData is not null ? RiskLevel.Caution : hasProgram || !isOldEnough ? RiskLevel.Review : RiskLevel.Safe,
+            Warning = personalData ?? (hasProgram ? "İçinde program dosyası var. Kurulumsuz kullandığın bir program olabilir." : null),
+            Recommended = isOldEnough && !hasProgram && personalData is null,
             RequiresAdmin = parts.Exists(part => part.Candidate.Root.RequiresAdmin),
             Targets =
             [
@@ -152,16 +153,6 @@ public sealed partial class LeftoverScanner : IScanner
             ],
         };
     }
-
-    private static string? Warning(FolderContents contents, bool hasProgram) => contents switch
-    {
-        { HasDatabase: true } => "İçinde veri tabanı var. O veriye ihtiyacın yoksa sil.",
-        { HasBrowserProfile: true } => "Eski bir tarayıcı profili. Kayıtlı şifre ve yer imi içerebilir.",
-        { HasSaves: true } => "İçinde oyun kaydı olabilir. Oyuna geri dönmeyi düşünüyorsan bırak.",
-        { HasDocuments: true } => "İçinde belge, proje ya da video var. Silmeden önce klasöre göz at.",
-        _ when hasProgram => "İçinde program dosyası var. Kurulumsuz kullandığın bir program olabilir.",
-        _ => null,
-    };
 
     /// <summary>
     /// Unity oyunları LocalLow'da "Yapımcı\Oyun" düzenini kullanır. Yapımcı adını kimse tanımadığı için, tek oyun varsa o

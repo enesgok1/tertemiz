@@ -110,7 +110,8 @@ public sealed class ScanEngine(KnownPaths paths, PathGuard guard, IReadOnlyList<
     {
         SweepTarget sweeps => sweeps.Sweeps.All(measured => IsSweepAllowed(measured.Sweep.Root)),
         PathsTarget items => items.Items.All(item => guard.CanRemove(item.Path, item.ScopeRoot).Allowed),
-        _ => true,
+        RecycleBinTarget => true,
+        _ => RegistryGuard.Windows.CanRemove(target).Allowed,
     });
 
     private bool IsSweepAllowed(string root) =>

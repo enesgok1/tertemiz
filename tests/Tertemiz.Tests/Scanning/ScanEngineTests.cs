@@ -93,6 +93,7 @@ public sealed class ScanEngineTests : IDisposable
                 Folder("windows", Path.Combine(_pc.Paths.Windows, "System32"), _pc.Paths.Windows, 10),
                 Folder("belgeler", _pc.Paths.Documents, _pc.Paths.UserProfile, 10),
                 Folder("dışarıda", Path.Combine(_pc.Paths.Desktop, "a"), _pc.Paths.LocalAppData, 10),
+                Folder("koruma", _pc.Paths.Desktop, _pc.Paths.Desktop, 0) with { Targets = [new ServiceTarget("vgk")] },
             ]));
 
         Assert.Empty(result.Findings);
@@ -108,6 +109,21 @@ public sealed class ScanEngineTests : IDisposable
             progress: null,
             new Fake("kalıntı", () => [Folder("kalinti", folder, _pc.Paths.LocalAppData, 10)]),
             new Fake("hile", () => [Folder("hile", folder, _pc.Paths.LocalAppData, 10, FindingCategory.Cheats)]));
+
+        Assert.Equal("hile", Assert.Single(result.Findings).Key);
+    }
+
+    [Fact]
+    public void Hilenin_hizmeti_ayrıca_bozuk_kayıt_diye_gösterilmez()
+    {
+        Finding Service(string key, FindingCategory category) =>
+            Folder(key, Path.Combine(_pc.Paths.LocalAppData, "x"), _pc.Paths.LocalAppData, 0, category) with { Targets = [new ServiceTarget("CEDRIVER73")] };
+
+        ScanResult result = Run(
+            new ScanOptions(),
+            progress: null,
+            new Fake("bozuk", () => [Service("hizmet", FindingCategory.BrokenEntries)]),
+            new Fake("hile", () => [Service("hile", FindingCategory.Cheats)]));
 
         Assert.Equal("hile", Assert.Single(result.Findings).Key);
     }

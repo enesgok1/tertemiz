@@ -1,7 +1,7 @@
 using System.IO.Enumeration;
 using Tertemiz.Core.Safety;
 
-namespace Tertemiz.Core.Scanning.Leftovers;
+namespace Tertemiz.Core.Scanning;
 
 /// <summary>Bir klasörün içinde ne var? Boyutla birlikte tek geçişte toplanır; dosyaların içi okunmaz, adlarına bakılır.</summary>
 internal sealed class FolderContents
@@ -47,7 +47,16 @@ internal sealed class FolderContents
     /// <summary>Cüzdan, şifre kasası, e-posta arşivi, güvenlik anahtarı. Böyle bir klasör hiç önerilmez.</summary>
     public bool HasSecrets { get; private set; }
 
-    public bool HasPersonalData => HasSaves || HasDocuments || HasBrowserProfile || HasDatabase;
+    /// <summary>İçeride kişisel olabilecek bir şey varsa silmeden önce söylenecek uyarı.</summary>
+    public string? PersonalDataWarning => this switch
+    {
+        { HasSecrets: true } => "İçinde şifre kasası, cüzdan ya da anahtar dosyası var. Silmeden önce klasöre göz at.",
+        { HasDatabase: true } => "İçinde veri tabanı var. O veriye ihtiyacın yoksa sil.",
+        { HasBrowserProfile: true } => "Eski bir tarayıcı profili. Kayıtlı şifre ve yer imi içerebilir.",
+        { HasSaves: true } => "İçinde oyun kaydı olabilir. Oyuna geri dönmeyi düşünüyorsan bırak.",
+        { HasDocuments: true } => "İçinde belge, proje ya da video var. Silmeden önce klasöre göz at.",
+        _ => null,
+    };
 
     /// <summary>Klasörü gezip içeriğini özetler. Bağlantıların içine girilmez.</summary>
     public static FolderContents Read(string folder, CancellationToken cancellation) =>

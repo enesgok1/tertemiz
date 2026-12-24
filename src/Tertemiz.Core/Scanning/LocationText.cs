@@ -6,33 +6,34 @@ namespace Tertemiz.Core.Scanning;
 /// <summary>Bir bulgunun konumunu tek satırda anlatır.</summary>
 internal static class LocationText
 {
-    /// <summary>Tek klasörse kendisi, çoksa ortak üst klasör ve klasör sayısı.</summary>
-    public static string Describe(IReadOnlyList<string> folders)
+    /// <summary>Tek öğeyse kendisi, çoksa ortak üst klasör ve öğe sayısı.</summary>
+    /// <param name="noun">Sayılan şeyin adı: "klasör", "öğe".</param>
+    public static string Describe(IReadOnlyList<string> paths, string noun = "klasör")
     {
-        if (folders.Count == 1)
+        if (paths.Count == 1)
         {
-            return folders[0];
+            return paths[0];
         }
 
-        string common = folders[0];
-        foreach (string folder in folders.Skip(1))
+        string common = paths[0];
+        foreach (string path in paths.Skip(1))
         {
-            while (!PathGuard.IsSameOrInside(folder, common))
+            while (!PathGuard.IsSameOrInside(path, common))
             {
                 common = Path.GetDirectoryName(common) ?? "";
                 if (common.Length == 0)
                 {
-                    return Others(folders);
+                    return Others(paths, noun);
                 }
             }
         }
 
         // "C:\ (3 klasör)" bir şey anlatmaz; ilk klasörü göstermek daha açık.
         return Path.GetDirectoryName(common) is null
-            ? Others(folders)
-            : $"{common} ({Format.Number(folders.Count)} klasör)";
+            ? Others(paths, noun)
+            : $"{common} ({Format.Number(paths.Count)} {noun})";
     }
 
-    private static string Others(IReadOnlyList<string> folders) =>
-        $"{folders[0]} ve {Format.Number(folders.Count - 1)} klasör daha";
+    private static string Others(IReadOnlyList<string> paths, string noun) =>
+        $"{paths[0]} ve {Format.Number(paths.Count - 1)} {noun} daha";
 }

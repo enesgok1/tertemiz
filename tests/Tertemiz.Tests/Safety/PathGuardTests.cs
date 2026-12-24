@@ -162,19 +162,6 @@ public sealed class PathGuardTests
     }
 
     [Fact]
-    public void Surucu_istisnasi_yalnizca_bilinen_zararli_surucu_icin()
-    {
-        static bool KnownBad(string name) => name.Equals("iqvw64e.sys", StringComparison.OrdinalIgnoreCase);
-        string drivers = Path.Combine(Real.Windows, "System32", "drivers");
-
-        Assert.True(Guard.CanRemoveDriver(Path.Combine(drivers, "iqvw64e.sys"), KnownBad).Allowed);
-        Assert.False(Guard.CanRemoveDriver(Path.Combine(drivers, "ntfs.sys"), KnownBad).Allowed);
-        Assert.False(Guard.CanRemoveDriver(Path.Combine(drivers, "etc", "iqvw64e.sys"), KnownBad).Allowed);
-        Assert.False(Guard.CanRemoveDriver(Path.Combine(Real.Windows, "System32", "iqvw64e.sys"), KnownBad).Allowed);
-        Assert.False(Guard.CanRemoveDriver(Path.Combine(drivers, "iqvw64e.exe"), static _ => true).Allowed);
-    }
-
-    [Fact]
     public void Ad_benzerligi_klasorun_icinde_sayilmaz()
     {
         Assert.True(PathGuard.IsSameOrInside(@"C:\Windows\Temp", @"C:\Windows"));

@@ -4,8 +4,8 @@ using Tertemiz.Core.Safety;
 namespace Tertemiz.Core.Scanning;
 
 /// <summary>
-/// Farklı taramaların aynı dosyayı iki kez önermesini ve iki kez saymasını önler. Öncelik ekrandaki sıradadır:
-/// hile olarak bulunan klasör ayrıca "eski kalıntı" diye gösterilmez.
+/// Farklı taramaların aynı şeyi iki kez önermesini ve iki kez saymasını önler. Öncelik ekrandaki sıradadır:
+/// hile olarak bulunan klasör ayrıca "eski kalıntı", onun hizmeti ayrıca "bozuk kayıt" diye gösterilmez.
 /// </summary>
 internal static class FindingMerger
 {
@@ -13,10 +13,17 @@ internal static class FindingMerger
     {
         List<Finding> ordered = [.. findings.OrderBy(finding => finding.Category).ThenByDescending(finding => finding.Size)];
         var claimed = new List<ScopedPath>();
+        var records = new HashSet<CleanupTarget>();
         var pathsMerged = new List<Finding>();
         foreach (Finding finding in ordered)
         {
-            if (WithTargets(finding, target => target is PathsTarget paths ? Trim(paths, claimed) : target) is { } trimmed)
+            Finding? rest = WithTargets(finding, target => target switch
+            {
+                PathsTarget paths => Trim(paths, claimed),
+                SweepTarget => target,
+                _ => records.Add(target) ? target : null,
+            });
+            if (rest is { } trimmed)
             {
                 pathsMerged.Add(trimmed);
                 claimed.AddRange(trimmed.Targets.OfType<PathsTarget>().SelectMany(target => target.Items));
