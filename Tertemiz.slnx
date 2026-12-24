@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tertemiz.App/Tertemiz.App.csproj" />
+    <Project Path="src/Tertemiz.Core/Tertemiz.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tertemiz.SmokeTest/Tertemiz.SmokeTest.csproj" />
+    <Project Path="tests/Tertemiz.Tests/Tertemiz.Tests.csproj" />
+  </Folder>
+</Solution>

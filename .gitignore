@@ -2,7 +2,7 @@
 bin/
 obj/
 /cikti/
-/Tertemiz.exe
+/Tertemiz*.exe
 TestResults/
 
 # Ekran görüntüsü testlerinin ürettiği resimler
