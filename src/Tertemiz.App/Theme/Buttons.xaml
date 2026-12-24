@@ -110,6 +110,7 @@
 
   <!-- Başlığına tıklayınca altındakileri açıp kapatan satır. -->
   <Style x:Key="Fold" TargetType="ToggleButton">
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="FontSize" Value="14" />
     <Setter Property="MinHeight" Value="44" />

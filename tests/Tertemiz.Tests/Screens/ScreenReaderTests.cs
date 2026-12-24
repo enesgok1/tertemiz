@@ -1,3 +1,6 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -33,13 +36,7 @@ public sealed class ScreenReaderTests(Ui ui)
 
     [Theory]
     [MemberData(nameof(Pages))]
-    public Task Sayfanın_ilk_hali_okunur(PageKind kind) => ui.Run(async () =>
-    {
-        var shell = new ShellViewModel(_computer);
-        using var window = new TestWindow(shell);
-        shell.Open(kind);
-        await CheckAsync(window);
-    });
+    public Task Sayfanın_ilk_hali_okunur(PageKind kind) => ui.Run(() => CheckAsync(new ShellViewModel(_computer), kind));
 
     [Theory]
     [MemberData(nameof(Pages))]
@@ -49,31 +46,32 @@ public sealed class ScreenReaderTests(Ui ui)
         _computer.Quarantine.Add(Samples.Quarantined("Eski Oyun Başlatıcısı", FindingCategory.Leftovers, 9));
         _computer.Settings.Ignored.Add(new IgnoredItem("a", "Eski oyun"));
         _computer.Settings.Ignored.Add(new IgnoredItem("b", "Eski program"));
-        var shell = new ShellViewModel(_computer);
-        using var window = new TestWindow(shell);
-        shell.Open(kind);
-        await Ui.SettleAsync();
-        switch (shell.Current)
-        {
-            case ScanPageModel scan:
-                await scan.ScanAsync();
-                scan.Groups.ToList().ForEach(group => group.IsExpanded = true);
-                break;
-            case FileSearchModel search:
-                await Ui.RunAsync(search.Search);
-                break;
-            case StartupPageModel startup:
-                startup.Sections.ToList().ForEach(section => section.IsExpanded = true);
-                break;
-            case ProtectionPageModel protection:
-                protection.IsGoodExpanded = true;
-                break;
-            case QuarantinePageModel quarantine:
-                quarantine.History.ToList().ForEach(cleanup => cleanup.IsExpanded = true);
-                break;
-        }
+        await CheckAsync(new ShellViewModel(_computer), kind, UseAsync);
+    });
 
-        await CheckAsync(window);
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public Task Sayfanın_boş_hali_okunur(PageKind kind) =>
+        ui.Run(() => CheckAsync(new ShellViewModel(new FakeComputer()), kind, UseAsync));
+
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public Task Beklenen_sayfa_okunur(PageKind kind) => ui.Run(() =>
+    {
+        _computer.Gate = new TaskCompletionSource().Task;
+        _computer.Protection = new TaskCompletionSource<IReadOnlyList<ProtectionCheck>>().Task;
+        return CheckAsync(new ShellViewModel(_computer), kind, UseAsync);
+    });
+
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public Task Hata_veren_sayfa_okunur(PageKind kind) => ui.Run(async () =>
+    {
+        using var failures = new Failures();
+        var shell = new ShellViewModel(_computer);
+        _computer.Gate = Task.FromException(new IOException("deneme"));
+        _computer.Protection = Task.FromException<IReadOnlyList<ProtectionCheck>>(new IOException("deneme"));
+        await CheckAsync(shell, kind, UseAsync);
     });
 
     [Fact]
@@ -95,6 +93,39 @@ public sealed class ScreenReaderTests(Ui ui)
         Assert.NotNull(shell.Flow.Summary);
         await CheckAsync(window);
     });
+
+    private static async Task CheckAsync(ShellViewModel shell, PageKind kind, Func<PageModel, Task>? use = null)
+    {
+        using var window = new TestWindow(shell);
+        shell.Open(kind);
+        await Ui.SettleAsync();
+        await (use?.Invoke(shell.Current) ?? Task.CompletedTask);
+        await CheckAsync(window);
+    }
+
+    /// <summary>Sayfanın işini başlatır ve içindeki kapalı kartları açar.</summary>
+    private static async Task UseAsync(PageModel page)
+    {
+        switch (page)
+        {
+            case ScanPageModel scan:
+                await Ui.RunAsync(scan.Scan);
+                scan.Groups.ToList().ForEach(group => group.IsExpanded = true);
+                break;
+            case FileSearchModel search:
+                await Ui.RunAsync(search.Search);
+                break;
+            case StartupPageModel startup:
+                startup.Sections.ToList().ForEach(section => section.IsExpanded = true);
+                break;
+            case ProtectionPageModel protection:
+                protection.IsGoodExpanded = true;
+                break;
+            case QuarantinePageModel quarantine:
+                quarantine.History.ToList().ForEach(cleanup => cleanup.IsExpanded = true);
+                break;
+        }
+    }
 
     /// <remarks>Anahtarın yanındaki "Açık" yazısı aranmaz: ekran okuyucu onu yazıdan değil, anahtarın durumundan okur.</remarks>
     private static async Task CheckAsync(TestWindow window)
@@ -119,6 +150,10 @@ public sealed class ScreenReaderTests(Ui ui)
         Assert.Multiple(
             () => Assert.Empty(unread),
             () => Assert.Empty(ambiguous),
+            () => Assert.Contains(spoken, element => element.Heading == AutomationHeadingLevel.Level1),
+            () => Assert.All(
+                window.Visible<ToggleButton>().Where(button => button.Style == Application.Current.FindResource("Fold")),
+                button => Assert.Equal(AutomationHeadingLevel.Level2, AutomationProperties.GetHeadingLevel(button))),
             () => Assert.DoesNotContain(spoken, element => element.TakesFocus && element.Name.Length == 0),
             () => Assert.DoesNotContain(spoken, element => element.Name.Contains("Tertemiz.App.", StringComparison.Ordinal)
                 || element.Name.Contains("Tertemiz.Core.", StringComparison.Ordinal)

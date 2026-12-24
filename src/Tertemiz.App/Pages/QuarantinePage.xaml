@@ -77,11 +77,12 @@
 
   <Grid>
     <StackPanel MaxWidth="460" Margin="28" VerticalAlignment="Center" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Reading}}">
-      <TextBlock HorizontalAlignment="Center" ui:Live.Text="Karantina okunuyor…" Style="{StaticResource Heading}" TextAlignment="Center" />
+      <TextBlock ui:Live.Text="Karantina okunuyor…" Style="{StaticResource LoneHeading}" />
       <ProgressBar Margin="0,20,0,0" AutomationProperties.Name="Karantina okunuyor" IsIndeterminate="True" />
     </StackPanel>
 
-    <ui:EmptyState Margin="28" VerticalAlignment="Center" Title="Karantina okunamadı" ui:Icon.Glyph="{x:Static ui:Glyphs.Warning}"
+    <ui:EmptyState Margin="28" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" Title="Karantina okunamadı"
+                   ui:Icon.Glyph="{x:Static ui:Glyphs.Warning}"
                    Description="Saklananlar yerinde duruyor. Tekrar dene, yine olmazsa bilgisayarı yeniden başlat."
                    Visibility="{Binding Stage, Converter={ui:ShowIf Is=Failed}}">
       <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Read}" Content="Tekrar dene" />

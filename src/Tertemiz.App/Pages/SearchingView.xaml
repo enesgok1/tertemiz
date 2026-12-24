@@ -5,7 +5,7 @@
 
   <!-- Dosya araması sürerken görünen ilerleme. Bağlamı: FileSearchModel. -->
   <StackPanel MaxWidth="460" Margin="28" VerticalAlignment="Center">
-    <TextBlock HorizontalAlignment="Center" ui:Live.Text="{Binding Activity}" Style="{StaticResource Heading}" TextAlignment="Center" />
+    <TextBlock ui:Live.Text="{Binding Activity}" Style="{StaticResource LoneHeading}" />
     <ProgressBar Margin="0,20,0,12" AutomationProperties.Name="Arama ilerlemesi" IsIndeterminate="{Binding IsCounting}"
                  Value="{Binding Progress, Mode=OneWay}" />
     <TextBlock HorizontalAlignment="Center" Style="{StaticResource Muted}" Text="{Binding FilesSeen}" TextAlignment="Center" />

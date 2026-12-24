@@ -146,7 +146,7 @@
 
     <!-- 2. Taranıyor -->
     <StackPanel MaxWidth="460" Margin="28" VerticalAlignment="Center" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Scanning}}">
-      <TextBlock HorizontalAlignment="Center" ui:Live.Text="{Binding Activity}" Style="{StaticResource Heading}" TextAlignment="Center" />
+      <TextBlock ui:Live.Text="{Binding Activity}" Style="{StaticResource LoneHeading}" />
       <ProgressBar Margin="0,20,0,12" AutomationProperties.Name="Tarama ilerlemesi" Value="{Binding Progress, Mode=OneWay}" />
       <TextBlock HorizontalAlignment="Center" Style="{StaticResource Muted}" Text="{Binding FoundSoFar}" TextAlignment="Center" />
       <Button Margin="0,24,0,0" HorizontalAlignment="Center" ui:Icon.Glyph="{x:Static ui:Glyphs.Stop}" Command="{Binding Stop}" Content="Durdur" />
@@ -164,7 +164,8 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-              <TextBlock Margin="0,-10,0,0" Style="{StaticResource Hero}" Text="{Binding Total}" />
+              <TextBlock Margin="0,-10,0,0" AutomationProperties.HeadingLevel="Level1"
+                         AutomationProperties.Name="{Binding Total, StringFormat='Tarama sonucu: {0}'}" Style="{StaticResource Hero}" Text="{Binding Total}" />
               <TextBlock Style="{StaticResource Strong}" Text="{Binding Summary}" />
               <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="Önerilenler işaretli geldi. Kalsın dediklerinin işaretini kaldır, sonra seçilenleri sil." />
             </StackPanel>
@@ -178,8 +179,8 @@
           <ui:Repeater ItemsSource="{Binding Groups}" />
         </StackPanel>
 
-        <ui:EmptyState Title="Bilgisayarın tertemiz" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}" Description="Silinecek bir şey kalmadı."
-                       Visibility="{Binding IsClean, Converter={ui:ShowIf}}">
+        <ui:EmptyState AutomationProperties.HeadingLevel="Level1" Title="Bilgisayarın tertemiz" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
+                       Description="Silinecek bir şey kalmadı." Visibility="{Binding IsClean, Converter={ui:ShowIf}}">
           <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Scan}" Content="Yeniden tara" />
         </ui:EmptyState>
       </StackPanel>

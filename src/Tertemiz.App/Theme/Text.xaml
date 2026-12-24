@@ -40,6 +40,13 @@
     <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
   </Style>
 
+  <!-- Okunuyor, aranıyor gibi ara durumlarda sayfada tek başına duran başlık; ekran okuyucu için sayfanın adıdır. -->
+  <Style x:Key="LoneHeading" TargetType="TextBlock" BasedOn="{StaticResource Heading}">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
+  </Style>
+
   <!-- Sayfanın tek büyük sayısı, ör. "27,3 GB". -->
   <Style x:Key="Hero" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />

@@ -193,6 +193,8 @@
 
   <Style TargetType="ui:EmptyState">
     <Setter Property="Focusable" Value="False" />
+    <!-- Sayfada başka başlık yoksa Level1 verilir. -->
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ui:EmptyState">
@@ -200,8 +202,8 @@
             <Border Width="72" Height="72" HorizontalAlignment="Center" Background="{DynamicResource AccentSoft}" CornerRadius="36">
               <ui:Symbol HorizontalAlignment="Center" FontSize="30" Foreground="{DynamicResource Accent}" Text="{TemplateBinding ui:Icon.Glyph}" />
             </Border>
-            <ui:SpokenText Margin="0,16,0,0" HorizontalAlignment="Center" Style="{StaticResource Heading}"
-                           Text="{TemplateBinding Title}" TextAlignment="Center" />
+            <ui:SpokenText Margin="0,16,0,0" HorizontalAlignment="Center" AutomationProperties.HeadingLevel="{TemplateBinding AutomationProperties.HeadingLevel}"
+                           Style="{StaticResource Heading}" Text="{TemplateBinding Title}" TextAlignment="Center" />
             <ui:SpokenText x:Name="Description" Margin="0,6,0,0" HorizontalAlignment="Center" Style="{StaticResource Muted}"
                            Text="{TemplateBinding Description}" TextAlignment="Center" />
             <ContentPresenter Margin="0,20,0,0" HorizontalAlignment="Center" />

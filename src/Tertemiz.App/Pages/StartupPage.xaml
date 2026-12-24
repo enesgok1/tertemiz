@@ -85,11 +85,12 @@
 
   <Grid>
     <StackPanel MaxWidth="460" Margin="28" VerticalAlignment="Center" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Reading}}">
-      <TextBlock HorizontalAlignment="Center" ui:Live.Text="Açılış listesi okunuyor…" Style="{StaticResource Heading}" TextAlignment="Center" />
+      <TextBlock ui:Live.Text="Açılış listesi okunuyor…" Style="{StaticResource LoneHeading}" />
       <ProgressBar Margin="0,20,0,0" AutomationProperties.Name="Açılış listesi okunuyor" IsIndeterminate="True" />
     </StackPanel>
 
-    <ui:EmptyState Margin="28" VerticalAlignment="Center" Title="Açılış listesi okunamadı" ui:Icon.Glyph="{x:Static ui:Glyphs.Warning}"
+    <ui:EmptyState Margin="28" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" Title="Açılış listesi okunamadı"
+                   ui:Icon.Glyph="{x:Static ui:Glyphs.Warning}"
                    Description="Tekrar dene. Yine olmazsa bilgisayarı yeniden başlat."
                    Visibility="{Binding Stage, Converter={ui:ShowIf Is=Failed}}">
       <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Read}" Content="Tekrar dene" />

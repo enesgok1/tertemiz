@@ -72,11 +72,12 @@
 
   <Grid>
     <StackPanel MaxWidth="460" Margin="28" VerticalAlignment="Center" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Reading}}">
-      <TextBlock HorizontalAlignment="Center" ui:Live.Text="Güvenlik ayarları okunuyor…" Style="{StaticResource Heading}" TextAlignment="Center" />
+      <TextBlock ui:Live.Text="Güvenlik ayarları okunuyor…" Style="{StaticResource LoneHeading}" />
       <ProgressBar Margin="0,20,0,0" AutomationProperties.Name="Güvenlik ayarları okunuyor" IsIndeterminate="True" />
     </StackPanel>
 
-    <ui:EmptyState Margin="28" VerticalAlignment="Center" Title="Güvenlik ayarları okunamadı" ui:Icon.Glyph="{x:Static ui:Glyphs.Warning}"
+    <ui:EmptyState Margin="28" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" Title="Güvenlik ayarları okunamadı"
+                   ui:Icon.Glyph="{x:Static ui:Glyphs.Warning}"
                    Description="Tekrar dene. Yine olmazsa Windows Güvenliği'nden bak."
                    Visibility="{Binding Stage, Converter={ui:ShowIf Is=Failed}}">
       <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Read}" Content="Tekrar dene" />

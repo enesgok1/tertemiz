@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -9,7 +10,7 @@ using Tertemiz.Core.Settings;
 namespace Tertemiz.Tests.Support;
 
 /// <summary>Ekran okuyucunun gördüğü bir öğe.</summary>
-internal sealed record SpokenElement(AutomationControlType Type, string Name, bool TakesFocus);
+internal sealed record SpokenElement(AutomationControlType Type, string Name, bool TakesFocus, AutomationHeadingLevel Heading);
 
 /// <summary>
 /// Gerçek ana pencere, ekranın dışında açılır. <c>TERTEMIZ_GORUNTU</c> ortam değişkeni bir klasör gösteriyorsa
@@ -75,7 +76,8 @@ internal sealed class TestWindow : IDisposable
             {
                 if (child.IsControlElement())
                 {
-                    found.Add(new SpokenElement(child.GetAutomationControlType(), child.GetName(), child.IsKeyboardFocusable()));
+                    found.Add(new SpokenElement(
+                        child.GetAutomationControlType(), child.GetName(), child.IsKeyboardFocusable(), child.GetHeadingLevel()));
                 }
 
                 Read(child);
