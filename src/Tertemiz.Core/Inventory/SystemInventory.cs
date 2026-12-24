@@ -1,0 +1,295 @@
+using System.Security;
+using Microsoft.Win32;
+using Tertemiz.Core.Platform;
+using Tertemiz.Core.Safety;
+using Tertemiz.Core.Startup;
+
+namespace Tertemiz.Core.Inventory;
+
+/// <summary>Windows'tan okunan ham listeler.</summary>
+public sealed record InventorySources
+{
+    public IReadOnlyList<InstalledProgram> Programs { get; init; } = [];
+
+    public IReadOnlyList<InstalledGame> Games { get; init; } = [];
+
+    /// <summary>Steam kitaplık klasörleri, ilki Steam'in kendi klasörü. Steam kurulu değilse boş.</summary>
+    public IReadOnlyList<string> SteamLibraries { get; init; } = [];
+
+    /// <summary>Steam'in bildiği bir kitaplığa şu an ulaşılamıyor (disk takılı değil): oradaki oyunlar listede yok.</summary>
+    public bool SteamLibraryMissing { get; init; }
+
+    public IReadOnlyList<WindowsService> Services { get; init; } = [];
+
+    public IReadOnlyList<ScheduledTask> Tasks { get; init; } = [];
+
+    public IReadOnlyList<StartupEntry> Startup { get; init; } = [];
+
+    /// <summary>Microsoft Store uygulamalarının paket adları.</summary>
+    public IReadOnlyList<string> StoreApps { get; init; } = [];
+
+    public RunningProcesses Processes { get; init; } = new([], []);
+
+    /// <summary>Bu bilgisayarın listelerini okur. Hiçbir şeyi değiştirmez.</summary>
+    public static InventorySources Read(KnownPaths paths, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+
+        IReadOnlyList<ScheduledTask> tasks = [];
+        IReadOnlyList<InstalledProgram> programs = [];
+        IReadOnlyList<WindowsService> services = [];
+        RunningProcesses processes = new([], []);
+        SteamLibraryList libraries = new([], AnyMissing: false);
+        IReadOnlyList<InstalledGame> games = [];
+
+        Parallel.Invoke(
+            new ParallelOptions { CancellationToken = cancellation },
+            () => tasks = ScheduledTasks.List(),
+            () => programs = InstalledPrograms.List(),
+            () => services = WindowsServices.List(paths.Windows),
+            () => processes = RunningProcesses.Capture(),
+            () =>
+            {
+                libraries = GameLibraries.FindSteam() is { } steam ? GameLibraries.SteamLibraries(steam) : libraries;
+                games = [.. GameLibraries.SteamGames(libraries.Folders), .. GameLibraries.EpicGames(paths.ProgramData)];
+            });
+
+        return new InventorySources
+        {
+            Programs = programs,
+            Games = games,
+            SteamLibraries = libraries.Folders,
+            SteamLibraryMissing = libraries.AnyMissing,
+            Services = services,
+            Tasks = tasks,
+            Startup = new StartupManager(paths).List(tasks),
+            StoreApps = ReadStoreApps(),
+            Processes = processes,
+        };
+    }
+
+    private static List<string> ReadStoreApps()
+    {
+        const string Packages =
+            @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+        var names = new List<string>();
+        try
+        {
+            using RegistryKey? root = Registry.CurrentUser.OpenSubKey(Packages);
+            foreach (string fullName in root?.GetSubKeyNames() ?? [])
+            {
+                // "SpotifyAB.SpotifyMusic_1.2.3_x64__zpdnekdrzrea0" → "SpotifyAB.SpotifyMusic"
+                names.Add(fullName.Split('_')[0]);
+            }
+        }
+        catch (Exception error) when (error is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            // Mağaza listesi okunamadıysa kalan kaynaklar kullanılır.
+        }
+
+        return names;
+    }
+}
+
+/// <summary>
+/// Bilgisayarda şu an ne kurulu ve ne çalışıyor? Eski kalıntı ve bozuk kayıt taramaları buna bakarak karar verir.
+/// </summary>
+public sealed class SystemInventory
+{
+    private readonly HashSet<string> _references = new(StringComparer.OrdinalIgnoreCase);
+    private readonly KnownPaths _paths;
+
+    public SystemInventory(KnownPaths paths, InventorySources sources, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(sources);
+        _paths = paths;
+        Sources = sources;
+
+        AddSources(cancellation);
+        AddShortcuts(cancellation);
+        AddFolderNames();
+    }
+
+    public InventorySources Sources { get; }
+
+    /// <summary>Kurulu olduğu bilinen adlar.</summary>
+    public NameMatcher InstalledNames { get; } = new();
+
+    /// <summary>Klasörün içinde, sistemde bir yerden başvurulan bir dosya var mı?</summary>
+    public bool IsReferenced(string folder) => _references.Any(path => PathGuard.IsSameOrInside(path, folder));
+
+    private void AddSources(CancellationToken cancellation)
+    {
+        foreach (InstalledProgram program in Sources.Programs)
+        {
+            InstalledNames.Add(program.Name);
+            InstalledNames.Add(program.Publisher);
+            AddReference(program.IconPath);
+            AddReference(program.UninstallerPath);
+            if (program.InstallLocation is { } folder && Directory.Exists(folder))
+            {
+                _references.Add(folder);
+                AddProgramFolder(folder);
+            }
+        }
+
+        foreach (InstalledGame game in Sources.Games)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            InstalledNames.Add(game.Name);
+            AddProgramFolder(game.Folder);
+        }
+
+        foreach (string name in Sources.StoreApps)
+        {
+            InstalledNames.Add(name);
+        }
+
+        foreach (WindowsService service in Sources.Services.Where(service => !IsInside(service.ExecutablePath, _paths.Windows)))
+        {
+            InstalledNames.Add(service.Name);
+            InstalledNames.Add(service.DisplayName);
+            AddReference(service.ExecutablePath);
+        }
+
+        foreach (string? path in (IEnumerable<string?>)
+        [
+            .. Sources.Tasks.Select(task => CommandLine.ExecutablePath(task.Command)),
+            .. Sources.Startup.Select(entry => entry.ExecutablePath),
+            .. Sources.Processes.Paths,
+        ])
+        {
+            AddReference(path);
+        }
+    }
+
+    /// <summary>Çalışan kısayolların adları ve hedefleri. Hedefi kaybolmuş kısayol, programın kurulu olduğunu göstermez.</summary>
+    private void AddShortcuts(CancellationToken cancellation)
+    {
+        IEnumerable<WalkEntry> entries =
+        [
+            .. DirectoryWalker.Walk(_paths.StartMenu),
+            .. DirectoryWalker.Walk(_paths.CommonStartMenu),
+            .. DirectoryWalker.List(_paths.Desktop),
+            .. DirectoryWalker.List(_paths.PublicDesktop),
+        ];
+
+        foreach (WalkEntry entry in entries.Where(entry => entry.Name.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)))
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (ShortcutFile.Read(entry.Path) is { } shortcut
+                && (shortcut.Target is null || shortcut.IsAdvertised || File.Exists(shortcut.Target)))
+            {
+                InstalledNames.Add(Path.GetFileNameWithoutExtension(entry.Name));
+                AddReference(shortcut.Target);
+            }
+        }
+    }
+
+    private void AddReference(string? path)
+    {
+        if (path is null || !File.Exists(path) || IsInside(path, _paths.Windows))
+        {
+            return;
+        }
+
+        _references.Add(path);
+        InstalledNames.Add(Path.GetFileNameWithoutExtension(path));
+
+        // C:\Program Files\Üretici\Program\x.exe → "Üretici" ve "Program" da kurulu sayılır.
+        foreach (string root in (string[])
+            [_paths.ProgramFiles, _paths.ProgramFilesX86, _paths.LocalAppData, _paths.RoamingAppData, _paths.ProgramData])
+        {
+            if (IsInside(path, root) && path.Length > root.Length + 1)
+            {
+                foreach (string part in path[(root.Length + 1)..].Split('\\').SkipLast(1).Take(2))
+                {
+                    InstalledNames.Add(part);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Kurulum klasöründen, oyunun AppData'da kullandığı iç adları çıkarır: PUBG kendi klasörüne "TslGame" der,
+    /// Unity oyunları şirket ve ürün adını app.info dosyasında tutar.
+    /// </summary>
+    private void AddProgramFolder(string folder)
+    {
+        InstalledNames.Add(Path.GetFileName(folder));
+        foreach (WalkEntry entry in DirectoryWalker.List(folder))
+        {
+            if (entry.IsDirectory)
+            {
+                InstalledNames.Add(entry.Name);
+                if (entry.Name.EndsWith("_Data", StringComparison.OrdinalIgnoreCase))
+                {
+                    AddUnityNames(entry);
+                }
+            }
+            else if (entry.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                InstalledNames.Add(Path.GetFileNameWithoutExtension(entry.Name));
+            }
+        }
+    }
+
+    private void AddUnityNames(WalkEntry dataFolder)
+    {
+        InstalledNames.Add(dataFolder.Name[..^"_Data".Length]);
+        try
+        {
+            string info = Path.Combine(dataFolder.Path, "app.info");
+            if (File.Exists(info))
+            {
+                foreach (string line in File.ReadLines(info).Take(2))
+                {
+                    InstalledNames.Add(line);
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Okunamazsa klasör ve exe adları yeterli.
+        }
+    }
+
+    /// <summary>
+    /// Kurulum kaydı bırakmayan (taşınabilir) programlar ve kullanıcının kendi projeleri: içinde program dosyası olan
+    /// kurulum klasörleri, masaüstündeki, kullanıcı klasöründeki ve disk köklerindeki klasörler "var" sayılır.
+    /// </summary>
+    private void AddFolderNames()
+    {
+        foreach (string root in (string[])[_paths.ProgramFiles, _paths.ProgramFilesX86, Path.Combine(_paths.LocalAppData, "Programs")])
+        {
+            foreach (WalkEntry entry in DirectoryWalker.List(root).Where(entry => entry.IsDirectory && ContainsProgram(entry.Path)))
+            {
+                InstalledNames.Add(entry.Name);
+            }
+        }
+
+        IEnumerable<string> personalRoots = [_paths.Desktop, _paths.Documents, _paths.UserProfile, .. _paths.FixedDrives];
+        foreach (string root in personalRoots)
+        {
+            // Noktayla başlayanlar (.vscode gibi) program ayarıdır, kullanıcının projesi değil.
+            foreach (WalkEntry entry in DirectoryWalker.List(root).Where(entry => entry.IsDirectory && entry.Name[0] != '.'))
+            {
+                // Belgeler'deki oyun kaydı klasörü, oyunun hâlâ kurulu olduğunu göstermez.
+                if (root != _paths.Documents || ContainsProgram(entry.Path))
+                {
+                    InstalledNames.Add(entry.Name);
+                }
+            }
+        }
+    }
+
+    internal static bool ContainsProgram(string folder)
+    {
+        const int SearchLimit = 4000;
+        return DirectoryWalker.Walk(folder).Take(SearchLimit)
+            .Any(entry => !entry.IsDirectory && entry.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool IsInside(string? path, string root) => path is not null && PathGuard.IsSameOrInside(path, root);
+}
