@@ -31,6 +31,7 @@ internal static unsafe partial class Win32
     internal const int ERROR_USER_MAPPED_FILE = 1224;
 
     internal const int FileBasicInfo = 0;
+    internal const int FileStandardInfo = 1;
     internal const int FileRenameInfo = 3;
     internal const int FileDispositionInfo = 4;
     internal const int FileIdInfo = 18;
@@ -51,6 +52,16 @@ internal static unsafe partial class Win32
         public long LastWriteTime;
         public long ChangeTime;
         public uint FileAttributes;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct FILE_STANDARD_INFO
+    {
+        public long AllocationSize;
+        public long EndOfFile;
+        public uint NumberOfLinks;
+        public byte DeletePending;
+        public byte Directory;
     }
 
     [StructLayout(LayoutKind.Sequential)]
