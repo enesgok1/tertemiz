@@ -1,11 +1,12 @@
 using Tertemiz.Core.Inventory;
+using Tertemiz.Core.Safety;
 using Tertemiz.Core.Text;
 
 namespace Tertemiz.Core.Scanning.Leftovers;
 
 /// <summary>
 /// Kaldırılmış bir programa ait olmadığı bilinen klasörler: Windows'un ve donanım üreticilerinin kendi klasörleri,
-/// birçok programın ortak kullandıkları ve şifre, cüzdan gibi asla önerilmemesi gerekenler.
+/// birçok programın ortak kullandıkları ve şifre, cüzdan, oyun koruması gibi asla önerilmemesi gerekenler.
 /// </summary>
 internal static class SharedFolders
 {
@@ -40,13 +41,18 @@ internal static class SharedFolders
         "comvercelcli", "easclipackage", "eascli", "expo", "fastmcp", "vitest", "claude", "claudecli", "gsutil", "google",
     };
 
-    /// <summary>Cüzdan, şifre kasası ve mesajlaşma: program kaldırılmış olsa bile içindekiler geri gelmez, hiç önerilmez.</summary>
+    /// <summary>
+    /// Cüzdan, şifre kasası, mesajlaşma ve oyun kimliği: program kaldırılmış olsa bile içindekiler geri gelmez, hiç önerilmez.
+    /// </summary>
     private static readonly HashSet<string> Irreplaceable = new(StringComparer.Ordinal)
     {
         "1password", "atomic", "authy", "armory", "binance", "bitcoin", "bitwarden", "coinomi", "dashlane", "dogecoin", "electrum",
         "ethereum", "exodus", "guarda", "keepass", "keepassxc", "lastpass", "ledgerlive", "litecoin", "metamask", "monero",
         "signal", "telegramdesktop", "thunderbird", "trezorsuite", "wasabiwallet", "whatsapp", "winauth", "zcash", "enpass",
         "nordpass", "roboform", "stickypassword", "outlook", "bitmonero", "multibit",
+
+        // FiveM'in oyuncu kimliği
+        "digitalentitlements", "citizenfx",
     };
 
     /// <summary>Klasör kalıntı taramasının dışında mı tutulmalı?</summary>
@@ -55,6 +61,7 @@ internal static class SharedFolders
         string compact = TextFold.Compact(name);
         return Names.Contains(compact)
             || Irreplaceable.Contains(compact)
+            || AntiCheat.Contains(name)
             || compact.StartsWith("microsoft", StringComparison.Ordinal)
             || compact.StartsWith("windows", StringComparison.Ordinal)
             || compact.StartsWith("regid", StringComparison.Ordinal)

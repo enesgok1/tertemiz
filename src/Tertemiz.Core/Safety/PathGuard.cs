@@ -75,6 +75,9 @@ public sealed class PathGuard
             Path.Combine(paths.ProgramFilesX86, "Common Files", "BattlEye"),
             Path.Combine(paths.RoamingAppData, "EasyAntiCheat"),
             Path.Combine(paths.LocalAppData, "BattlEye"),
+            // FiveM'in oyuncu kimliği: silmek ceza atlatmanın bilinen adımı.
+            Path.Combine(paths.LocalAppData, "DigitalEntitlements"),
+            Path.Combine(paths.RoamingAppData, "CitizenFX"),
             // Tertemiz'in kendi verisi: karantina yalnızca kendi ekranından boşaltılır.
             paths.AppHome,
             paths.ElevatedAppHome,

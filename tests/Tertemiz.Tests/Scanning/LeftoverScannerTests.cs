@@ -150,6 +150,19 @@ public sealed class LeftoverScannerTests : IDisposable
         Assert.Empty(Scan());
     }
 
+    [Fact]
+    public void Oyun_koruması_ve_oyun_kimliği_klasörleri_hiç_önerilmez()
+    {
+        // Program kaldırılmış olsa bile: bunları silmek ceza atlatmanın bilinen adımı, Tertemiz bunun aracı değil.
+        Sandbox.File(Path.Combine(_pc.Paths.ProgramData, "Riot Vanguard", "ayar.json"), ageDays: 200);
+        Sandbox.File(Path.Combine(_pc.Paths.ProgramFiles, "AntiCheatExpert", "ayar.json"), ageDays: 200);
+        Sandbox.File(Local(@"FACEIT\ayar.json"), ageDays: 200);
+        Sandbox.File(Local(@"DigitalEntitlements\38d8f400"), ageDays: 200);
+        Sandbox.File(Roaming(@"CitizenFX\ros_id.dat"), ageDays: 200);
+
+        Assert.Empty(Scan());
+    }
+
     [Theory]
     [InlineData(@"BirOyun\Saves\kayit1.json", "oyun kaydı")]
     [InlineData(@"BirOyun\profil.sav", "oyun kaydı")]
