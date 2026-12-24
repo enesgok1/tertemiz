@@ -206,6 +206,23 @@ public sealed class SafeDeleterTests : IDisposable
     }
 
     [Fact]
+    public void Klasorun_icinde_paylasilan_dosyada_gorunen_boyut_bosalan_yerle_ayni()
+    {
+        string cache = Path.Combine(_sandbox.Paths.LocalAppData, "uv", "cache");
+        string package = Sandbox.File(Path.Combine(cache, "archive-v0", "paket.pyd"), 5000);
+        Sandbox.HardLink(Path.Combine(cache, "environments-v2", "paket.pyd"), package);
+        Sandbox.File(Path.Combine(cache, "archive-v0", "tek.pyd"), 300);
+        var sweep = new FolderSweep(cache);
+
+        FolderMeasure measured = sweep.Measure(Sandbox.Now);
+        DeletionSummary summary = _deleter.Sweep(sweep, Sandbox.Now);
+
+        Assert.Equal(5300, measured.Bytes);
+        Assert.Equal(measured.Bytes, summary.FreedBytes);
+        Assert.Equal(measured.Files, summary.Deleted);
+    }
+
+    [Fact]
     public void Buyuk_agac_paralel_silinirken_sayilar_tutar()
     {
         string cache = Path.Combine(_sandbox.Paths.LocalAppData, "npm-cache", "_cacache");

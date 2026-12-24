@@ -18,7 +18,7 @@ internal static class DeveloperJunk
         yield return Tool("pip", "pip", Path.Combine(local, "pip", "cache"));
         yield return Tool("uv", "uv", Path.Combine(local, "uv", "cache")) with
         {
-            Warning = "Bu dosyaların bir kısmını Python projelerin de kullanıyor. Projelere zarar gelmez ama boşalan yer daha az olur.",
+            Warning = "Bir kısmını Python projelerin de kullanıyor olabilir. Projelere zarar gelmez ama boşalan yer biraz daha az olabilir.",
         };
         yield return Tool("nuget", "NuGet", Path.Combine(home, ".nuget", "packages"), Path.Combine(local, "NuGet", "v3-cache"));
         yield return Tool("gradle", "Gradle", Path.Combine(home, ".gradle", "caches"));

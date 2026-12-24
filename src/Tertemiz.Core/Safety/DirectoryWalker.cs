@@ -1,8 +1,11 @@
+using System.Collections.Concurrent;
 using System.IO.Enumeration;
 
 namespace Tertemiz.Core.Safety;
 
 /// <summary>Bir klasörün ölçüsü.</summary>
+/// <param name="Bytes">Diskte kapladığı yer. Birden çok adı olan dosya (hard link) bir kez sayılır.</param>
+/// <param name="Files">Dosya adlarının sayısı.</param>
 /// <param name="Newest">İçindeki en yeni dosyanın tarihi (yerel saat). Klasör boşsa null.</param>
 public sealed record FolderMeasure(long Bytes, int Files, DateTime? Newest)
 {
@@ -70,6 +73,21 @@ public static class DirectoryWalker
         try
         {
             return Newest(file.LastWriteTimeUtc, file.CreationTimeUtc);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return DateTime.UtcNow;
+        }
+    }
+
+    /// <inheritdoc cref="NewestTimeUtc(ref FileSystemEntry)"/>
+    /// <param name="written">Windows dosya zamanı.</param>
+    /// <param name="created">Windows dosya zamanı.</param>
+    internal static DateTime NewestTimeUtc(long written, long created)
+    {
+        try
+        {
+            return Newest(DateTime.FromFileTimeUtc(written), DateTime.FromFileTimeUtc(created));
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -153,18 +171,33 @@ public static class DirectoryWalker
             return FolderMeasure.Empty;
         }
 
-        IReadOnlyCollection<Total> totals = FolderCrawler.Crawl<Total>(
+        // uv gibi araçlar bir dosyayı önbelleğin içinde onlarca klasöre bağlar: her adı ayrı sayılınca 10 GB yer 56 GB görünürdü.
+        var counted = new ConcurrentDictionary<long, byte>();
+        IReadOnlyCollection<Total> totals = FolderCrawler.CrawlFolders<Total>(
             [folder],
-            recurse,
-            enter: null,
-            (ref FileSystemEntry entry, Total total) =>
+            (path, total, children) =>
             {
-                DateTime newest = NewestTimeUtc(ref entry);
-                if (include(entry.FileName, newest, entry.Attributes))
+                using var listing = new FolderListing(path);
+                while (listing.MoveNext())
                 {
-                    total.Bytes += entry.Length;
-                    total.Files++;
-                    total.Newest = Newest(total.Newest, newest);
+                    FileAttributes attributes = listing.Attributes;
+                    if ((attributes & FileAttributes.Directory) != 0)
+                    {
+                        if (recurse && (attributes & FileAttributes.ReparsePoint) == 0)
+                        {
+                            children.Add(Path.Join(path, listing.Name));
+                        }
+
+                        continue;
+                    }
+
+                    DateTime newest = listing.NewestUtc;
+                    if (include(listing.Name, newest, attributes))
+                    {
+                        total.Bytes += listing.FileId is not { } id || counted.TryAdd(id, 0) ? listing.Length : 0;
+                        total.Files++;
+                        total.Newest = Newest(total.Newest, newest);
+                    }
                 }
             },
             cancellation);

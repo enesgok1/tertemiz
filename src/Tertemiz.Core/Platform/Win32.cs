@@ -7,6 +7,7 @@ namespace Tertemiz.Core.Platform;
 internal static unsafe partial class Win32
 {
     internal const uint DELETE = 0x0001_0000;
+    internal const uint FILE_LIST_DIRECTORY = 0x0001;
     internal const uint FILE_READ_ATTRIBUTES = 0x0080;
     internal const uint FILE_WRITE_ATTRIBUTES = 0x0100;
 
@@ -37,6 +38,7 @@ internal static unsafe partial class Win32
     internal const int FileStandardInfo = 1;
     internal const int FileRenameInfo = 3;
     internal const int FileDispositionInfo = 4;
+    internal const int FileIdBothDirectoryInfo = 10;
     internal const int FileIdInfo = 18;
     internal const int FileDispositionInfoEx = 21;
 
@@ -77,6 +79,26 @@ internal static unsafe partial class Win32
         public uint NumberOfLinks;
         public byte DeletePending;
         public byte Directory;
+    }
+
+    /// <summary>Klasördeki bir giriş. Adı bu yapının hemen ardından gelir.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct FILE_ID_BOTH_DIR_INFO
+    {
+        public uint NextEntryOffset;
+        public uint FileIndex;
+        public long CreationTime;
+        public long LastAccessTime;
+        public long LastWriteTime;
+        public long ChangeTime;
+        public long EndOfFile;
+        public long AllocationSize;
+        public uint FileAttributes;
+        public uint FileNameLength;
+        public uint EaSize;
+        public sbyte ShortNameLength;
+        public fixed char ShortName[12];
+        public long FileId;
     }
 
     [StructLayout(LayoutKind.Sequential)]

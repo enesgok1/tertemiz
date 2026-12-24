@@ -29,9 +29,29 @@ internal static class FolderCrawler
     /// <summary>Alt klasöre girilsin mi? Klasörün tam yolu verilir.</summary>
     public delegate bool FolderFilter(string folder);
 
-    /// <summary>Kökleri gezer. Dönen toplayıcıların hepsi birlikte sonucu oluşturur.</summary>
+    /// <summary>Tek klasörü baştan sona okur; girilecek alt klasörlerin tam yolunu <paramref name="children"/> listesine ekler.</summary>
+    public delegate void FolderVisitor<in TCollector>(string folder, TCollector collector, List<string> children);
+
+    /// <summary>Köklerin altındaki dosyaları gezer. Dönen toplayıcıların hepsi birlikte sonucu oluşturur.</summary>
     public static IReadOnlyCollection<TCollector> Crawl<TCollector>(
         IEnumerable<string> roots, bool recurse, FolderFilter? enter, FileVisitor<TCollector> visit, CancellationToken cancellation)
+        where TCollector : new() =>
+        CrawlFolders<TCollector>(
+            roots,
+            (folder, collector, children) =>
+            {
+                using var reader = new FolderReader<TCollector>(folder, visit, collector, recurse ? children : null);
+                reader.MoveNext();
+                if (enter is not null)
+                {
+                    children.RemoveAll(child => !enter(child));
+                }
+            },
+            cancellation);
+
+    /// <summary>Klasörleri tek tek gezer; içindekileri okumak ziyaretçinin işidir.</summary>
+    public static IReadOnlyCollection<TCollector> CrawlFolders<TCollector>(
+        IEnumerable<string> roots, FolderVisitor<TCollector> visit, CancellationToken cancellation)
         where TCollector : new()
     {
         var pending = new ConcurrentStack<string>(roots);
@@ -49,8 +69,7 @@ internal static class FolderCrawler
             var children = new List<string>();
             try
             {
-                using var reader = new FolderReader<TCollector>(folder, visit, collector, recurse ? children : null);
-                reader.MoveNext();
+                visit(folder, collector, children);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
@@ -59,11 +78,8 @@ internal static class FolderCrawler
 
             foreach (string child in children)
             {
-                if (enter is null || enter(child))
-                {
-                    Interlocked.Increment(ref open);
-                    pending.Push(child);
-                }
+                Interlocked.Increment(ref open);
+                pending.Push(child);
             }
 
             Interlocked.Decrement(ref open);

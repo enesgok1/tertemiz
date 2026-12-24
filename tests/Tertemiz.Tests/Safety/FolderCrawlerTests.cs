@@ -44,6 +44,67 @@ public sealed class FolderCrawlerTests : IDisposable
         Assert.Equal(100, DirectoryWalker.Measure(root).Files);
     }
 
+    /// <summary>uv önbelleği böyledir: tek paket onlarca ortama bağlanır. Her ad ayrı sayılınca 10 GB yer 56 GB görünüyordu.</summary>
+    [Fact]
+    public void Ayni_dosyanin_oteki_adlari_boyuta_eklenmez()
+    {
+        string root = Path.Combine(_sandbox.Paths.LocalAppData, "uv", "cache");
+        string package = Sandbox.File(Path.Combine(root, "archive-v0", "a1", "torch.pyd"), 5000);
+        Sandbox.HardLink(Path.Combine(root, "environments-v2", "b1", "torch.pyd"), package);
+        Sandbox.HardLink(Path.Combine(root, "environments-v2", "b2", "torch.pyd"), package);
+        Sandbox.File(Path.Combine(root, "archive-v0", "a2", "torch.pyd"), 5000);
+
+        FolderMeasure measure = DirectoryWalker.Measure(root);
+
+        Assert.Equal(10_000, measure.Bytes);
+        Assert.Equal(4, measure.Files);
+    }
+
+    [Fact]
+    public void Kalabalik_tek_klasorde_hicbir_dosya_atlanmaz()
+    {
+        string root = Path.Combine(_sandbox.Paths.LocalAppData, "kalabalik");
+        for (int i = 0; i < 1200; i++)
+        {
+            Sandbox.File(Path.Combine(root, $"okuma arabelleğine tek seferde sığmayan uzunca bir dosya adı {i}.tmp"), 1 + (i % 9));
+        }
+
+        FolderMeasure measure = DirectoryWalker.Measure(root);
+
+        Assert.Equal(1200, measure.Files);
+        Assert.Equal(Enumerable.Range(0, 1200).Sum(i => 1 + (i % 9)), measure.Bytes);
+    }
+
+    [Fact]
+    public void Cok_uzun_yoldaki_dosya_da_olculur()
+    {
+        string root = Path.Combine(_sandbox.Paths.LocalAppData, "derin");
+        string folder = Path.Combine([root, .. Enumerable.Range(0, 12).Select(i => $"otuz harfi geçen klasör adı {i:000}")]);
+        Assert.True(folder.Length > 300);
+        Sandbox.File(Path.Combine(folder, "dip.bin"), 640);
+
+        Assert.Equal(640, DirectoryWalker.Measure(root).Bytes);
+    }
+
+    [Fact]
+    public void Tarihi_bozuk_dosya_yeni_sayilir()
+    {
+        string root = Path.Combine(_sandbox.Paths.LocalAppData, "bozuk");
+        Sandbox.BreakDates(Sandbox.File(Path.Combine(root, "bozuk.tmp"), 700));
+        Sandbox.File(Path.Combine(root, "eski.tmp"), 30, ageDays: 40);
+
+        Assert.Equal(730, DirectoryWalker.Measure(root).Bytes);
+        Assert.Equal(30, new FolderSweep(root) { MinimumAge = TimeSpan.FromDays(7) }.Measure(Sandbox.Now).Bytes);
+    }
+
+    [Fact]
+    public void Acilamayan_klasor_bos_gelir()
+    {
+        using var listing = new FolderListing(Path.Combine(_sandbox.Root, "yok"));
+
+        Assert.False(listing.MoveNext());
+    }
+
     [Fact]
     public void Alt_klasorlere_girmeyen_tarif_yalnizca_ustteki_dosyayi_olcer()
     {
