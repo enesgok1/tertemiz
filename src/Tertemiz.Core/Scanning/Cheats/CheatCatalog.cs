@@ -36,6 +36,9 @@ internal sealed record CheatTool(string Name, CheatKind Kind, params string[] Al
 
     /// <summary>HKEY_CURRENT_USER altında bıraktığı ayar anahtarı.</summary>
     public string? SettingsKey { get; init; }
+
+    public bool OwnsService(string serviceName) =>
+        ServicePrefixes.Any(prefix => serviceName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>Bilinen hile araçları. Liste kullanıcının değiştirebileceği bir dosyada değil kodda durur.</summary>

@@ -28,6 +28,9 @@ internal static unsafe partial class Win32
     internal const int ERROR_INVALID_PARAMETER = 87;
     internal const int ERROR_DIR_NOT_EMPTY = 145;
     internal const int ERROR_ALREADY_EXISTS = 183;
+    internal const int ERROR_SERVICE_DOES_NOT_EXIST = 1060;
+    internal const int ERROR_SERVICE_MARKED_FOR_DELETE = 1072;
+    internal const int ERROR_CANCELLED = 1223;
     internal const int ERROR_USER_MAPPED_FILE = 1224;
 
     internal const int FileBasicInfo = 0;

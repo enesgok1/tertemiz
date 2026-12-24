@@ -6,6 +6,9 @@ namespace Tertemiz.Core.Safety;
 /// <summary>Bir silme işleminin dökümü.</summary>
 public sealed record DeletionSummary
 {
+    /// <summary>Kullanıcı durdurduğu için hiç başlanmamış iş.</summary>
+    internal static DeletionSummary Stopped { get; } = new() { Refusal = "Durdurduğun için kalanına dokunulmadı." };
+
     /// <summary>Diskte gerçekten boşalan yer. Başka bir klasörde de adı olan (hard link) dosyalar yer açmaz, sayılmaz.</summary>
     public long FreedBytes { get; init; }
 
@@ -17,10 +20,24 @@ public sealed record DeletionSummary
     /// <summary>Windows izin vermediği için bırakılan dosyalar.</summary>
     public int Denied { get; init; }
 
-    /// <summary>Koruma kuralı işlemi baştan durdurduysa nedeni.</summary>
+    /// <summary>İşlem baştan yapılmadıysa (koruma kuralı, değişmiş dosya) nedeni.</summary>
     public string? Refusal { get; init; }
 
     public int Skipped => InUse + Denied;
+
+    /// <summary>Birden çok parçası olan bir işin toplamı.</summary>
+    public DeletionSummary Add(DeletionSummary other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return new DeletionSummary
+        {
+            FreedBytes = FreedBytes + other.FreedBytes,
+            Deleted = Deleted + other.Deleted,
+            InUse = InUse + other.InUse,
+            Denied = Denied + other.Denied,
+            Refusal = Refusal ?? other.Refusal,
+        };
+    }
 }
 
 /// <summary>Kalıcı silme. Her silme önce <see cref="PathGuard"/>'dan, sonra tutamaç üzerinden konum doğrulamasından geçer.</summary>
@@ -33,10 +50,16 @@ public sealed class SafeDeleter(PathGuard guard)
 
     /// <summary>Klasörün kendisini bırakıp tarife uyan içeriğini siler.</summary>
     /// <param name="onFreed">Her silinen dosyada boşalan bayt ile çağrılır (birden çok iş parçacığından).</param>
+    /// <param name="cancellation">Durdurulunca hata verilmez; o ana kadar silinenler döner.</param>
     public DeletionSummary Sweep(
         FolderSweep sweep, DateTime nowUtc, Action<long>? onFreed = null, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(sweep);
+
+        if (cancellation.IsCancellationRequested)
+        {
+            return DeletionSummary.Stopped;
+        }
 
         if (File.Exists(sweep.Root))
         {
@@ -69,8 +92,15 @@ public sealed class SafeDeleter(PathGuard guard)
         }
 
         var counter = new Counter(onFreed);
-        SweepFolder(finalRoot, new SweepRun(sweep, sweep.CutoffUtc(nowUtc), finalRoot, counter, cancellation), depth: 0);
-        return counter.ToSummary();
+        try
+        {
+            SweepFolder(finalRoot, new SweepRun(sweep, sweep.CutoffUtc(nowUtc), finalRoot, counter, cancellation), depth: 0);
+            return counter.ToSummary();
+        }
+        catch (OperationCanceledException)
+        {
+            return counter.ToSummary().Add(DeletionSummary.Stopped);
+        }
     }
 
     /// <summary>Tek dosyayı kalıcı siler.</summary>
@@ -81,21 +111,22 @@ public sealed class SafeDeleter(PathGuard guard)
             return new DeletionSummary { Refusal = verdict.Reason };
         }
 
-        return DeleteVerified(path, scopeRoot);
+        return DeleteSingle(path, scopeRoot);
     }
 
     /// <summary>
-    /// Tertemiz'in kendi klasöründeki (karantina) bir klasörü içiyle birlikte kalıcı siler.
-    /// Genel koruma bu klasörü yasakladığı için izin verilen kök burada açıkça verilir.
+    /// Klasörü içiyle birlikte kalıcı siler. Koruma kuralına bakmaz: yalnızca karantinadaki klasörler ve
+    /// başka diske kopyalanmış bir klasörün aslı için kullanılır.
     /// </summary>
-    internal static DeletionSummary DeleteOwnFolder(string folder, string ownRoot, CancellationToken cancellation = default)
+    /// <param name="ownRoot">Silinenin içinde olması gereken klasör; dışına çıkılamaz.</param>
+    internal static DeletionSummary DeleteTree(string folder, string ownRoot, CancellationToken cancellation = default)
     {
         if (PathGuard.Normalize(folder) is not { } target
             || PathGuard.Normalize(ownRoot) is not { } root
             || target.Length <= root.Length
             || !PathGuard.IsSameOrInside(target, root))
         {
-            return new DeletionSummary { Refusal = "Klasör karantinanın dışında." };
+            return new DeletionSummary { Refusal = "Klasör, izin verilen yerin dışında." };
         }
 
         if (!Directory.Exists(target))
@@ -117,7 +148,8 @@ public sealed class SafeDeleter(PathGuard guard)
         return counter.ToSummary();
     }
 
-    private static DeletionSummary DeleteVerified(string path, string scopeRoot)
+    /// <summary>Tek dosyayı koruma kuralına bakmadan siler; yalnızca kökün içinde kaldığı doğrulanır.</summary>
+    internal static DeletionSummary DeleteSingle(string path, string scopeRoot)
     {
         long length;
         try

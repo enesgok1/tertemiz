@@ -199,8 +199,7 @@ public sealed class CheatScanner : IScanner
     {
         foreach (CheatTool tool in CheatCatalog.Tools)
         {
-            foreach (WindowsService service in sources.Services.Where(service =>
-                tool.ServicePrefixes.Any(prefix => service.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))))
+            foreach (WindowsService service in sources.Services.Where(service => tool.OwnsService(service.Name)))
             {
                 yield return (tool, new ServiceTarget(service.Name));
             }

@@ -105,8 +105,7 @@ public static unsafe class RecycleBin
                 fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING,
             };
             int result = Win32.SHFileOperation(ref operation);
-            const int Cancelled = 1223;
-            return result != 0 ? result : operation.fAnyOperationsAborted != 0 ? Cancelled : 0;
+            return result != 0 ? result : operation.fAnyOperationsAborted != 0 ? Win32.ERROR_CANCELLED : Win32.ERROR_SUCCESS;
         }
     }
 }

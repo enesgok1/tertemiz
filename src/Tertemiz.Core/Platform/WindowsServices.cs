@@ -19,37 +19,53 @@ public static class WindowsServices
         using RegistryKey? root = Registry.LocalMachine.OpenSubKey(RegistryPath);
         foreach (string name in root?.GetSubKeyNames() ?? [])
         {
-            try
+            if (Read(root!, name, windowsFolder) is { } service)
             {
-                using RegistryKey? key = root!.OpenSubKey(name);
-                if (key?.GetValue("Type") is not int type)
-                {
-                    continue;
-                }
-
-                const int DriverTypes = 0x1 | 0x2;
-                const int ProgramTypes = 0x10 | 0x20;
-                bool isDriver = (type & DriverTypes) != 0;
-                if (!isDriver && (type & ProgramTypes) == 0)
-                {
-                    continue;
-                }
-
-                string? display = key.GetValue("DisplayName") as string;
-                services.Add(new WindowsService(
-                    name,
-                    // "@oem12.inf,%ad%" gibi kaynak başvuruları okunur bir ad değildir.
-                    string.IsNullOrWhiteSpace(display) || display.StartsWith('@') ? name : display,
-                    ResolvePath(key.GetValue("ImagePath") as string, windowsFolder),
-                    isDriver));
-            }
-            catch (Exception error) when (error is SecurityException or UnauthorizedAccessException or IOException)
-            {
-                // Okunamayan hizmet kaydı atlanır.
+                services.Add(service);
             }
         }
 
         return services;
+    }
+
+    /// <summary>Adı verilen hizmet. Kayıtlı değilse ya da okunamıyorsa null.</summary>
+    public static WindowsService? Find(string name, string windowsFolder)
+    {
+        using RegistryKey? root = Registry.LocalMachine.OpenSubKey(RegistryPath);
+        return root is null ? null : Read(root, name, windowsFolder);
+    }
+
+    private static WindowsService? Read(RegistryKey root, string name, string windowsFolder)
+    {
+        try
+        {
+            using RegistryKey? key = root.OpenSubKey(name);
+            if (key?.GetValue("Type") is not int type)
+            {
+                return null;
+            }
+
+            const int DriverTypes = 0x1 | 0x2;
+            const int ProgramTypes = 0x10 | 0x20;
+            bool isDriver = (type & DriverTypes) != 0;
+            if (!isDriver && (type & ProgramTypes) == 0)
+            {
+                return null;
+            }
+
+            string? display = key.GetValue("DisplayName") as string;
+            return new WindowsService(
+                name,
+                // "@oem12.inf,%ad%" gibi kaynak başvuruları okunur bir ad değildir.
+                string.IsNullOrWhiteSpace(display) || display.StartsWith('@') ? name : display,
+                ResolvePath(key.GetValue("ImagePath") as string, windowsFolder),
+                isDriver);
+        }
+        catch (Exception error) when (error is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            // Okunamayan hizmet kaydı atlanır.
+            return null;
+        }
     }
 
     /// <summary>"\SystemRoot\System32\drivers\x.sys", "system32\drivers\x.sys", "\??\C:\x.sys" biçimlerini tam yola çevirir.</summary>

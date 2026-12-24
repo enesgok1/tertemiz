@@ -32,6 +32,37 @@ public sealed class ScheduledTasksTests
     public void Açılışla_ilgisi_olmayan_görev_açılış_sayılmaz(string triggers) =>
         Assert.False(ScheduledTasks.Parse(@"\a", Xml(triggers, ""), enabled: true).StartsAtLogon);
 
+    /// <summary>Kendiliğinden hiç çalışmayan, testin kendi açıp kendi sildiği bir görev.</summary>
+    [Fact]
+    public void Görev_oluşturulur_okunur_silinir()
+    {
+        string path = @"\TertemizTest-" + Guid.NewGuid().ToString("N")[..12];
+        try
+        {
+            Assert.False(ScheduledTasks.Exists(path));
+            Assert.True(ScheduledTasks.Create(path, Xml("", @"<Exec><Command>C:\yok\yok.exe</Command></Exec>")));
+            Assert.True(ScheduledTasks.Exists(path));
+            Assert.False(ScheduledTasks.Create(path, Xml("", @"<Exec><Command>C:\başka.exe</Command></Exec>")));
+
+            string xml = ScheduledTasks.ReadXml(path)!;
+            Assert.Equal(@"C:\yok\yok.exe", ScheduledTasks.Parse(path, xml, enabled: true).Command);
+
+            Assert.True(ScheduledTasks.SetEnabled(path, enabled: false));
+            Assert.False(ScheduledTasks.List().Single(task => task.Path == path).Enabled);
+
+            Assert.True(ScheduledTasks.Delete(path));
+            Assert.False(ScheduledTasks.Exists(path));
+            Assert.Null(ScheduledTasks.ReadXml(path));
+
+            // Silinenin tanımı geri getirilebilir olmalı.
+            Assert.True(ScheduledTasks.Create(path, xml));
+        }
+        finally
+        {
+            Assert.True(ScheduledTasks.Delete(path));
+        }
+    }
+
     [Fact]
     public void Bozuk_tanımda_ad_ve_durum_korunur()
     {

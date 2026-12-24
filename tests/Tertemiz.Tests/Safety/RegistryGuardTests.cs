@@ -1,6 +1,8 @@
 using Microsoft.Win32;
 using Tertemiz.Core.Model;
+using Tertemiz.Core.Platform;
 using Tertemiz.Core.Safety;
+using Tertemiz.Tests.Support;
 
 namespace Tertemiz.Tests.Safety;
 
@@ -50,6 +52,30 @@ public sealed class RegistryGuardTests
         Assert.False(Allows(new ServiceTarget("BEService")));
         Assert.False(Allows(new ServiceTarget(@"a\Parameters")));
         Assert.False(Allows(new ServiceTarget(" ")));
+    }
+
+    [Theory]
+    [InlineData("Dhcp")]
+    [InlineData("WinDefend")]
+    [InlineData("Tcpip")]
+    [InlineData("disk")]
+    public void Windowsun_çalışan_hizmet_ve_sürücüleri_korunur(string name) => Assert.False(Allows(new ServiceTarget(name)));
+
+    [Fact]
+    public void Hizmet_ancak_programı_yoksa_ya_da_onunla_birlikte_gidiyorsa_silinir()
+    {
+        using var pc = new Sandbox();
+        string program = Sandbox.File(Path.Combine(pc.Paths.ProgramFiles, "Program", "hizmet.exe"));
+        string missing = Path.Combine(pc.Paths.ProgramFiles, "Program", "silinmiş.exe");
+        bool Allowed(string? executable, params string[] removedTogether) =>
+            new RegistryGuard([], Uninstall, new HashSet<string>(), name => new WindowsService(name, name, executable, IsDriver: false))
+                .CanRemove(new ServiceTarget("Deneme"), removedTogether).Allowed;
+
+        Assert.True(Allowed(missing));
+        Assert.True(Allowed(program, Path.GetDirectoryName(program)!));
+        Assert.False(Allowed(program));
+        Assert.False(Allowed(program, Path.Combine(pc.Paths.ProgramFiles, "Başka Program")));
+        Assert.False(Allowed(null));
     }
 
     [Fact]

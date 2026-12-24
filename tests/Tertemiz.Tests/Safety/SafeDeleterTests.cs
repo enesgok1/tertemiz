@@ -245,8 +245,10 @@ public sealed class SafeDeleterTests : IDisposable
         using var source = new CancellationTokenSource();
         source.Cancel();
 
-        Assert.Throws<OperationCanceledException>(
-            () => _deleter.Sweep(new FolderSweep(_sandbox.Paths.Temp), Sandbox.Now, cancellation: source.Token));
+        DeletionSummary summary = _deleter.Sweep(new FolderSweep(_sandbox.Paths.Temp), Sandbox.Now, cancellation: source.Token);
+
+        Assert.NotNull(summary.Refusal);
+        Assert.Equal(0, summary.Deleted);
     }
 
     [Fact]
@@ -275,10 +277,10 @@ public sealed class SafeDeleterTests : IDisposable
         Sandbox.File(Path.Combine(entry, "dosyalar", "0"));
         string precious = Sandbox.File(Path.Combine(_sandbox.Paths.Documents, "tez.docx"));
 
-        Assert.NotNull(SafeDeleter.DeleteOwnFolder(_sandbox.Paths.Documents, own).Refusal);
-        Assert.NotNull(SafeDeleter.DeleteOwnFolder(own, own).Refusal);
-        Assert.NotNull(SafeDeleter.DeleteOwnFolder(Path.Combine(own, "..", ".."), own).Refusal);
-        Assert.Null(SafeDeleter.DeleteOwnFolder(entry, own).Refusal);
+        Assert.NotNull(SafeDeleter.DeleteTree(_sandbox.Paths.Documents, own).Refusal);
+        Assert.NotNull(SafeDeleter.DeleteTree(own, own).Refusal);
+        Assert.NotNull(SafeDeleter.DeleteTree(Path.Combine(own, "..", ".."), own).Refusal);
+        Assert.Null(SafeDeleter.DeleteTree(entry, own).Refusal);
 
         Assert.True(File.Exists(precious));
         Assert.True(Directory.Exists(own));

@@ -49,6 +49,24 @@ public static class ScheduledTasks
         }
     }
 
+    /// <summary>Görev duruyor mu? Sorulamıyorsa "duruyor" kabul edilir.</summary>
+    public static bool Exists(string taskPath)
+    {
+        try
+        {
+            dynamic service = Connect();
+            return service.GetFolder("\\").GetTask(taskPath) is not null;
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
+        catch (Exception error) when (IsExpected(error))
+        {
+            return true;
+        }
+    }
+
     /// <summary>Görevi siler. Silindiyse ya da zaten yoksa doğru döner.</summary>
     public static bool Delete(string taskPath)
     {
