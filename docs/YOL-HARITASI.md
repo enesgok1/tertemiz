@@ -27,7 +27,7 @@ Projenin hafızası. Her önemli karar tarihiyle ve gerekçesiyle buraya yazıl�
 1. [x] Güvenli silme: son kapı, karantina, geçmiş (2026-12-24)
 2. [x] Bulma: hile, kalıntı, bozuk kayıt, gereksiz dosya, büyük dosya, kopya, açılış, koruma (2026-12-24)
 3. [x] Ekranlar: yedi sayfa, koyu ve açık tema, büyük yazı, ekran okuyucu (2026-12-24)
-4. [ ] Hatırlatma: yazıldı ve testlerden geçti; gerçek masaüstünde bir kez görülmesi kaldı
+4. [x] Hatırlatma: gerçek masaüstünde görüldü (2026-12-24); 19:00 görevini Windows'un kendisinin başlatması henüz denenmedi
 5. [ ] Günlük kullanım: yanlış öneri ve eksikler toplanır
 6. [ ] Fikir havuzundan seçilenler
 

@@ -27,7 +27,7 @@
 | 1. 🛡️ Güvenli silme | ✅ Bitti |
 | 2. 🔎 Bulma: hile, kalıntı, gereksiz dosya | ✅ Bitti |
 | 3. 🖥️ Yedi ekran | ✅ Bitti |
-| 4. 🔔 Hatırlatma | 🟡 Çalışıyor, gerçek masaüstünde görülmesi kaldı |
+| 4. 🔔 Hatırlatma | ✅ Bitti |
 | 5. 🏠 Günlük kullanım | ⏳ Sende |
 
 ## 🙋 Şu an senden beklenenler
@@ -74,7 +74,7 @@
 🎯 **Bitti sayılması için:** Zamanı gelince köşede çıktığı ve "Göster" deyince sonuçların açıldığı gerçek masaüstünde görüldü.
 - [x] Haftalık ve aylık zamanlama, oyun sırasında bekleme (24.12.2026)
 - [x] Windows bildirimleri kapalıyken de görünen küçük pencere (24.12.2026)
-- [ ] Gerçek masaüstünde bir kez görülmesi
+- [x] Gerçek masaüstünde bir kez görülmesi (2026-12-24): bilgisayara dokunulunca köşede çıktı, ön plandaki pencereyi değiştirmedi, ardından program açıldı. Denemeyi Claude başlattı; 19:00 görevi ayrıca denenecek
 
 ## 5️⃣ Günlük kullanım
 🎯 **Bitti sayılması için:** Bir ay boyunca yanlış öneri çıkmadı.
