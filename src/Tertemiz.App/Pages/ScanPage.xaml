@@ -61,7 +61,8 @@
               <TextBlock Grid.Column="1" Margin="16,0,4,0" Style="{StaticResource Strong}" Text="{Binding Size}" />
             </Grid>
           </CheckBox>
-          <ui:MenuButton Grid.Column="1" Margin="0,4,6,0" VerticalAlignment="Top" AutomationProperties.Name="Diğer işlemler"
+          <ui:MenuButton Grid.Column="1" Margin="0,4,6,0" VerticalAlignment="Top"
+                         AutomationProperties.Name="{Binding Title, StringFormat='Diğer işlemler: {0}'}"
                          ui:Icon.Glyph="{x:Static ui:Glyphs.More}" Style="{StaticResource IconOnly}" ToolTip="Diğer işlemler">
             <ui:MenuButton.ContextMenu>
               <ContextMenu>
@@ -111,7 +112,7 @@
                        Visibility="{Binding SizeText, Converter={ui:ShowIf}}" />
           <StackPanel Visibility="{Binding IsExpanded, Converter={ui:ShowIf}}">
             <TextBlock Margin="16,0,16,14" Style="{StaticResource Muted}" Text="{Binding Description}" />
-            <ItemsControl Focusable="False" ItemsSource="{Binding Rows}" />
+            <ui:Repeater ItemsSource="{Binding Rows}" />
           </StackPanel>
         </StackPanel>
       </Border>
@@ -137,7 +138,7 @@
         <Border Margin="0,32,0,0" Padding="20,20,20,2" Style="{StaticResource Card}" Visibility="{Binding Drives, Converter={ui:ShowIf}}">
           <StackPanel>
             <TextBlock Margin="0,0,0,16" Style="{StaticResource Heading}" Text="Diskler" />
-            <ItemsControl Focusable="False" ItemsSource="{Binding Drives}" />
+            <ui:Repeater ItemsSource="{Binding Drives}" />
           </StackPanel>
         </Border>
       </StackPanel>
@@ -174,7 +175,7 @@
             <Button Command="{Binding RestartElevated}" ui:Icon.Glyph="{x:Static ui:Glyphs.Admin}" Content="Yönetici olarak yeniden başlat" />
           </ui:Banner>
           <ui:Banner Text="Hile kalıntısı bulunamadı." Tone="Good" Visibility="{Binding HasNoCheats, Converter={ui:ShowIf}}" />
-          <ItemsControl Focusable="False" ItemsSource="{Binding Groups}" />
+          <ui:Repeater ItemsSource="{Binding Groups}" />
         </StackPanel>
 
         <ui:EmptyState Title="Bilgisayarın tertemiz" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}" Description="Silinecek bir şey kalmadı."

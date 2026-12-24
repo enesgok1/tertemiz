@@ -33,7 +33,7 @@
           <TextBlock Margin="0,4,0,0" Style="{StaticResource Body}" Text="{Binding Detail}" />
 
           <StackPanel Margin="0,14,0,0" Visibility="{Binding Items, Converter={ui:ShowIf}}">
-            <ItemsControl Focusable="False" ItemsSource="{Binding Items}" />
+            <ui:Repeater ItemsSource="{Binding Items}" />
             <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" Text="{Binding MoreText}"
                        Visibility="{Binding MoreText, Converter={ui:ShowIf}}" />
           </StackPanel>
@@ -47,9 +47,11 @@
           </StackPanel>
 
           <WrapPanel>
-            <Button Margin="0,16,10,0" ui:Icon.Glyph="{x:Static ui:Glyphs.OpenOutside}" Command="{Binding OpenSettings}" Content="Ayarı aç"
+            <Button Margin="0,16,10,0" AutomationProperties.Name="{Binding Title, StringFormat='Ayarı aç: {0}'}"
+                    ui:Icon.Glyph="{x:Static ui:Glyphs.OpenOutside}" Command="{Binding OpenSettings}" Content="Ayarı aç"
                     Visibility="{Binding OpenSettings, Converter={ui:ShowIf}}" />
-            <Button Margin="0,16,10,0" ui:Icon.Glyph="{x:Static ui:Glyphs.Copy}" Command="{Binding CopyScript}" Content="Komutu kopyala"
+            <Button Margin="0,16,10,0" AutomationProperties.Name="{Binding Title, StringFormat='Komutu kopyala: {0}'}"
+                    ui:Icon.Glyph="{x:Static ui:Glyphs.Copy}" Command="{Binding CopyScript}" Content="Komutu kopyala"
                     Visibility="{Binding CopyScript, Converter={ui:ShowIf}}" />
             <Button Margin="0,16,10,0" ui:Icon.Glyph="{x:Static ui:Glyphs.Admin}" Command="{Binding RestartElevated}"
                     Content="Yönetici olarak yeniden başlat" Visibility="{Binding RestartElevated, Converter={ui:ShowIf}}" />
@@ -86,7 +88,7 @@
                        Description="Hile ya da crack kurulurken kapatılan güvenlik ayarları açık mı, ona bakar. Hiçbir ayarı kendiliğinden değiştirmez." />
         <TextBlock Margin="0,0,0,16" ui:Live.Text="{Binding Summary}" FontSize="15" Style="{StaticResource Strong}"
                    Visibility="{Binding Summary, Converter={ui:ShowIf}}" />
-        <ItemsControl Focusable="False" ItemTemplate="{StaticResource ProblemCard}" ItemsSource="{Binding Problems}" />
+        <ui:Repeater ItemTemplate="{StaticResource ProblemCard}" ItemsSource="{Binding Problems}" />
         <ui:EmptyState Margin="0,0,0,12" Title="Her şey yolunda" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
                        Description="Bakılan güvenlik ayarlarının hepsi açık."
                        Visibility="{Binding Problems, Converter={ui:ShowIf Not=True}}" />
@@ -107,7 +109,7 @@
                 </StackPanel>
               </Grid>
             </ToggleButton>
-            <ItemsControl Focusable="False" ItemTemplate="{StaticResource GoodRow}" ItemsSource="{Binding Good}"
+            <ui:Repeater ItemTemplate="{StaticResource GoodRow}" ItemsSource="{Binding Good}"
                           Visibility="{Binding IsGoodExpanded, Converter={ui:ShowIf}}" />
           </StackPanel>
         </Border>

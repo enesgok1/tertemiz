@@ -26,7 +26,8 @@
           <Button Grid.Column="1" Margin="16,0,4,0" VerticalAlignment="Top" AutomationProperties.Name="{Binding RestoreAnnouncement}"
                   ui:Icon.Glyph="{x:Static ui:Glyphs.Undo}" Command="{Binding Restore}" Content="Geri yükle"
                   Visibility="{Binding IsLocked, Converter={ui:ShowIf Not=True}}" />
-          <ui:MenuButton Grid.Column="2" VerticalAlignment="Top" AutomationProperties.Name="Diğer işlemler"
+          <ui:MenuButton Grid.Column="2" VerticalAlignment="Top"
+                         AutomationProperties.Name="{Binding Title, StringFormat='Diğer işlemler: {0}'}"
                          ui:Icon.Glyph="{x:Static ui:Glyphs.More}" Style="{StaticResource IconOnly}" ToolTip="Diğer işlemler">
             <ui:MenuButton.ContextMenu>
               <ContextMenu>
@@ -65,7 +66,7 @@
             </StackPanel>
           </ToggleButton>
           <StackPanel Margin="16,4,20,6" Visibility="{Binding IsExpanded, Converter={ui:ShowIf}}">
-            <ItemsControl Focusable="False" ItemsSource="{Binding Items}" />
+            <ui:Repeater ItemsSource="{Binding Items}" />
             <TextBlock Margin="0,0,0,10" Style="{StaticResource Muted}" Text="{Binding MoreText}"
                        Visibility="{Binding MoreText, Converter={ui:ShowIf}}" />
           </StackPanel>
@@ -100,7 +101,7 @@
         <Border Padding="0" Style="{StaticResource Card}" Visibility="{Binding Rows.Count, Converter={ui:ShowIf}}">
           <!-- İlk satırın üst çizgisi kesilir; kalsaydı kartın yuvarlak köşelerinden taşardı. -->
           <Grid ClipToBounds="True">
-            <ItemsControl Margin="0,-1,0,0" Focusable="False" ItemsSource="{Binding Rows}" />
+            <ui:Repeater Margin="0,-1,0,0" ItemsSource="{Binding Rows}" />
           </Grid>
         </Border>
         <ui:EmptyState Title="Karantina boş" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
@@ -121,7 +122,7 @@
               <Button Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top" Command="{Binding ClearHistory}" Content="Geçmişi sil"
                       Style="{StaticResource Quiet}" Visibility="{Binding History, Converter={ui:ShowIf}}" />
             </Grid>
-            <ItemsControl Focusable="False" ItemsSource="{Binding History}" />
+            <ui:Repeater ItemsSource="{Binding History}" />
           </StackPanel>
         </Border>
       </StackPanel>

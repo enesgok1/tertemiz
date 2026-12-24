@@ -15,7 +15,7 @@
         </Grid.ColumnDefinitions>
         <ui:Symbol Foreground="{DynamicResource InkMuted}" Text="{x:Static ui:Glyphs.Folder}" />
         <TextBlock Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Style="{StaticResource Body}" Text="{Binding Path}" />
-        <Button Grid.Column="2" AutomationProperties.HelpText="{Binding Path}" AutomationProperties.Name="Listeden çıkar"
+        <Button Grid.Column="2" AutomationProperties.Name="{Binding Path, StringFormat='Listeden çıkar: {0}'}"
                 ui:Icon.Glyph="{x:Static ui:Glyphs.Close}" Command="{Binding Remove}" Style="{StaticResource IconOnly}" ToolTip="Listeden çıkar" />
       </Grid>
     </DataTemplate>
@@ -55,7 +55,8 @@
               <ui:Banner Style="{StaticResource Note}" Text="{Binding Problem}" Tone="Danger" />
             </StackPanel>
           </CheckBox>
-          <ui:MenuButton Grid.Column="1" Margin="0,4,6,0" VerticalAlignment="Top" AutomationProperties.Name="Diğer işlemler"
+          <ui:MenuButton Grid.Column="1" Margin="0,4,6,0" VerticalAlignment="Top"
+                         AutomationProperties.Name="{Binding Announcement, StringFormat='Diğer işlemler: {0}'}"
                          ui:Icon.Glyph="{x:Static ui:Glyphs.More}" Style="{StaticResource IconOnly}" ToolTip="Diğer işlemler">
             <ui:MenuButton.ContextMenu>
               <ContextMenu>
@@ -85,7 +86,7 @@
             <TextBlock Grid.Column="2" Margin="16,0,4,0" VerticalAlignment="Center" FontSize="15" Style="{StaticResource Strong}"
                        Text="{Binding WastedText}" />
           </Grid>
-          <ItemsControl Focusable="False" ItemsSource="{Binding Rows}" />
+          <ui:Repeater ItemsSource="{Binding Rows}" />
         </StackPanel>
       </Border>
     </DataTemplate>
@@ -103,7 +104,7 @@
                        Description="İçeriği birebir aynı olan dosyaları bulur. Birini bırakıp fazlalarını silebilirsin; sildiklerin Geri Dönüşüm Kutusu'na gider." />
         <TextBlock Margin="0,0,0,10" Style="{StaticResource Strong}" Text="Nerelere bakılsın?" />
         <Border Padding="0,4" Style="{StaticResource Card}" Visibility="{Binding Folders.Count, Converter={ui:ShowIf}}">
-          <ItemsControl Focusable="False" ItemsSource="{Binding Folders}" />
+          <ui:Repeater ItemsSource="{Binding Folders}" />
         </Border>
         <Button Margin="0,10,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.Add}" Command="{Binding AddFolder}" Content="Klasör ekle" />
         <TextBlock Margin="0,24,0,10" Style="{StaticResource Strong}" Text="Dosyalar en az ne kadar olsun?" />
@@ -117,7 +118,7 @@
 
     <pages:SearchingView Visibility="{Binding Stage, Converter={ui:ShowIf Is=Searching}}" />
 
-    <ItemsControl ItemsSource="{Binding Items}" Style="{StaticResource PageList}" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Results}}" />
+    <ui:Repeater ItemsSource="{Binding Items}" Style="{StaticResource PageList}" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Results}}" />
 
     <Grid Grid.Row="1" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Results}}">
       <shell:SelectionBar DataContext="{Binding Selection}" />

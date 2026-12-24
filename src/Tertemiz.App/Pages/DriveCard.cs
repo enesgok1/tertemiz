@@ -18,5 +18,5 @@ public sealed class DriveCard(DriveUsage drive)
     public bool IsNearlyFull { get; } = drive.UsedRatio >= NearlyFull;
 
     /// <summary>Ekran okuyucunun çubuk için okuduğu.</summary>
-    public string Announcement => $"{Name}: {Format.Percent(Ratio)} dolu, {Text}";
+    public string Announcement => $"{Name}, {Format.Percent(Ratio)} dolu, {Text}";
 }

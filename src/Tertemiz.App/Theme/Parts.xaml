@@ -17,8 +17,7 @@
   </Style>
 
   <!-- Binlerce satırı olabilen sayfa: yalnızca ekrandakiler çizilir. Sayfa başlığı da listenin ilk öğesidir ve birlikte kayar. -->
-  <Style x:Key="PageList" TargetType="ItemsControl">
-    <Setter Property="Focusable" Value="False" />
+  <Style x:Key="PageList" TargetType="ui:Repeater">
     <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
     <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
     <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
@@ -31,7 +30,7 @@
     </Setter>
     <Setter Property="Template">
       <Setter.Value>
-        <ControlTemplate TargetType="ItemsControl">
+        <ControlTemplate TargetType="ui:Repeater">
           <ScrollViewer CanContentScroll="True">
             <ItemsPresenter MaxWidth="1000" Margin="28,0" />
           </ScrollViewer>
@@ -53,7 +52,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ui:Badge">
           <Border x:Name="Shell" Padding="8,2" Background="{DynamicResource Raised}" CornerRadius="6">
-            <TextBlock x:Name="Label" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InkMuted}" Text="{TemplateBinding Text}" />
+            <ui:SpokenText x:Name="Label" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InkMuted}" Text="{TemplateBinding Text}" />
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="Text" Value="{x:Null}">
@@ -91,7 +90,7 @@
               </Grid.ColumnDefinitions>
               <ui:Symbol x:Name="Icon" Margin="0,2,12,0" VerticalAlignment="Top" Foreground="{DynamicResource Accent}" Text="{x:Static ui:Glyphs.Info}" />
               <StackPanel Grid.Column="1">
-                <TextBlock Style="{StaticResource Body}" Text="{TemplateBinding Text}" />
+                <ui:SpokenText Style="{StaticResource Body}" Text="{TemplateBinding Text}" />
                 <ContentPresenter x:Name="Actions" Margin="0,10,0,2" HorizontalAlignment="Left" />
               </StackPanel>
             </Grid>
@@ -139,7 +138,7 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <ui:Symbol x:Name="Icon" Margin="0,2,8,0" VerticalAlignment="Top" FontSize="13" Foreground="{DynamicResource InkMuted}" Text="{x:Static ui:Glyphs.Info}" />
-            <TextBlock Grid.Column="1" FontSize="13" Style="{StaticResource Body}" Text="{TemplateBinding Text}" />
+            <ui:SpokenText Grid.Column="1" FontSize="13" Style="{StaticResource Body}" Text="{TemplateBinding Text}" />
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="Tone" Value="Good">
@@ -177,8 +176,8 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel MaxWidth="720" HorizontalAlignment="Left">
-              <TextBlock Style="{StaticResource Title}" Text="{TemplateBinding Title}" />
-              <TextBlock x:Name="Description" Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{TemplateBinding Description}" />
+              <ui:SpokenText Style="{StaticResource Title}" Text="{TemplateBinding Title}" />
+              <ui:SpokenText x:Name="Description" Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{TemplateBinding Description}" />
             </StackPanel>
             <ContentPresenter Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top" />
           </Grid>
@@ -201,10 +200,10 @@
             <Border Width="72" Height="72" HorizontalAlignment="Center" Background="{DynamicResource AccentSoft}" CornerRadius="36">
               <ui:Symbol HorizontalAlignment="Center" FontSize="30" Foreground="{DynamicResource Accent}" Text="{TemplateBinding ui:Icon.Glyph}" />
             </Border>
-            <TextBlock Margin="0,16,0,0" HorizontalAlignment="Center" Style="{StaticResource Heading}"
-                       Text="{TemplateBinding Title}" TextAlignment="Center" />
-            <TextBlock x:Name="Description" Margin="0,6,0,0" HorizontalAlignment="Center" Style="{StaticResource Muted}"
-                       Text="{TemplateBinding Description}" TextAlignment="Center" />
+            <ui:SpokenText Margin="0,16,0,0" HorizontalAlignment="Center" Style="{StaticResource Heading}"
+                           Text="{TemplateBinding Title}" TextAlignment="Center" />
+            <ui:SpokenText x:Name="Description" Margin="0,6,0,0" HorizontalAlignment="Center" Style="{StaticResource Muted}"
+                           Text="{TemplateBinding Description}" TextAlignment="Center" />
             <ContentPresenter Margin="0,20,0,0" HorizontalAlignment="Center" />
           </StackPanel>
           <ControlTemplate.Triggers>

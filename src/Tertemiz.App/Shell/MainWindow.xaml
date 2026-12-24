@@ -42,7 +42,7 @@
       </Grid.RowDefinitions>
 
       <!-- Açılmış sayfalar üst üste durur, yalnızca seçili olan görünür. -->
-      <ItemsControl Focusable="False" ItemsSource="{Binding Opened}">
+      <ui:Repeater ItemsSource="{Binding Opened}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <Grid />
@@ -53,7 +53,7 @@
             <Setter Property="Visibility" Value="{Binding IsCurrent, Converter={ui:ShowIf}}" />
           </Style>
         </ItemsControl.ItemContainerStyle>
-      </ItemsControl>
+      </ui:Repeater>
 
       <!-- Kısa haber. İçeriğin üstünü örtmesin diye altında kendi yeri var. -->
       <Border Grid.Row="1" MaxWidth="1000" Margin="28,8,28,16" Padding="16,6,6,6" Background="{DynamicResource Raised}"

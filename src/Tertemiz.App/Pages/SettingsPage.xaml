@@ -39,7 +39,7 @@
       <Border Padding="0" Style="{StaticResource Card}">
         <!-- İlk satırın üst çizgisi kesilir; kalsaydı kartın yuvarlak köşelerinden taşardı. -->
         <Grid ClipToBounds="True">
-          <ItemsControl Margin="0,-1,0,0" Focusable="False" ItemsSource="{Binding Rows}" />
+          <ui:Repeater Margin="0,-1,0,0" ItemsSource="{Binding Rows}" />
         </Grid>
       </Border>
 
@@ -54,7 +54,7 @@
                        Text="Şu an gizlediğin bir şey yok. Temizlik sonuçlarında bir öğenin menüsünden “Bir daha önerme” dersen burada görünür."
                        Visibility="{Binding Ignored, Converter={ui:ShowIf Not=True}}" />
           </StackPanel>
-          <ItemsControl Focusable="False" ItemsSource="{Binding Ignored}" />
+          <ui:Repeater ItemsSource="{Binding Ignored}" />
         </StackPanel>
       </Border>
 

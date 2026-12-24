@@ -25,7 +25,8 @@
           <ToggleButton Grid.Column="1" Margin="16,0,6,0" VerticalAlignment="Top" AutomationProperties.HelpText="{Binding Explanation}"
                         AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsOn}" IsEnabled="{Binding CanChange}"
                         Style="{StaticResource Switch}" />
-          <ui:MenuButton Grid.Column="2" VerticalAlignment="Top" AutomationProperties.Name="Diğer işlemler"
+          <ui:MenuButton Grid.Column="2" VerticalAlignment="Top"
+                         AutomationProperties.Name="{Binding Name, StringFormat='Diğer işlemler: {0}'}"
                          ui:Icon.Glyph="{x:Static ui:Glyphs.More}" Style="{StaticResource IconOnly}" ToolTip="Diğer işlemler"
                          Visibility="{Binding ShowInFolder, Converter={ui:ShowIf}}">
             <ui:MenuButton.ContextMenu>
@@ -58,7 +59,7 @@
           </ToggleButton>
           <StackPanel Visibility="{Binding IsExpanded, Converter={ui:ShowIf}}">
             <TextBlock Margin="16,0,16,14" Style="{StaticResource Muted}" Text="{Binding Description}" />
-            <ItemsControl Focusable="False" ItemsSource="{Binding Rows}" />
+            <ui:Repeater ItemsSource="{Binding Rows}" />
           </StackPanel>
         </StackPanel>
       </Border>
@@ -105,7 +106,7 @@
         <ui:Banner Text="{Binding AdminNotice}">
           <Button Command="{Binding RestartElevated}" ui:Icon.Glyph="{x:Static ui:Glyphs.Admin}" Content="Yönetici olarak yeniden başlat" />
         </ui:Banner>
-        <ItemsControl Focusable="False" ItemsSource="{Binding Sections}" />
+        <ui:Repeater ItemsSource="{Binding Sections}" />
         <ui:EmptyState Title="Açılışta başlayan program yok" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
                        Description="Windows açılırken fazladan hiçbir şeyi beklemiyor."
                        Visibility="{Binding Sections, Converter={ui:ShowIf Not=True}}" />
@@ -115,7 +116,7 @@
             <TextBlock Style="{StaticResource Heading}" Text="Şu an bilgisayarı en çok yoranlar" />
             <TextBlock Margin="0,4,0,18" Style="{StaticResource Muted}"
                        Text="Kullandıkları belleğe göre sıralı. İşine yaramayan bir program buradaysa onu kapatmak bilgisayarı rahatlatır." />
-            <ItemsControl Focusable="False" ItemsSource="{Binding Programs}" />
+            <ui:Repeater ItemsSource="{Binding Programs}" />
             <Button Margin="0,6,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.OpenOutside}" Command="{Binding OpenTaskManager}"
                     Content="Görev Yöneticisi'ni aç" />
           </StackPanel>

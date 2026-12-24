@@ -70,15 +70,15 @@
       <!-- Kaydırma çubuğu kartın kenar boşluğunda durur, boyutların üstüne binmez. -->
       <ScrollViewer Margin="0,0,-18,0" Padding="0,0,18,0">
         <StackPanel>
-          <ItemsControl Focusable="False" ItemsSource="{Binding Question.Parts}" />
+          <ui:Repeater ItemsSource="{Binding Question.Parts}" />
           <ui:Banner Margin="0,8,0,0" Text="{Binding OpenPrograms}" Tone="Warn" />
-          <ItemsControl Focusable="False" ItemsSource="{Binding Question.Warnings}">
+          <ui:Repeater ItemsSource="{Binding Question.Warnings}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <ui:Banner Margin="0,8,0,0" Text="{Binding}" Tone="Warn" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          </ui:Repeater>
         </StackPanel>
       </ScrollViewer>
     </DockPanel>
@@ -132,7 +132,7 @@
 
           <StackPanel Margin="0,20,0,0" Visibility="{Binding Summary.Unfinished, Converter={ui:ShowIf}}">
             <TextBlock Margin="0,0,0,8" Style="{StaticResource Strong}" Text="Tamamlanamayanlar" />
-            <ItemsControl Focusable="False" ItemsSource="{Binding Summary.Unfinished}" />
+            <ui:Repeater ItemsSource="{Binding Summary.Unfinished}" />
           </StackPanel>
         </StackPanel>
       </ScrollViewer>

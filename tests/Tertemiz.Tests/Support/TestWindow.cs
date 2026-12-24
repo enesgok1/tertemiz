@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Tertemiz.App.Services;
@@ -6,6 +7,9 @@ using Tertemiz.App.Shell;
 using Tertemiz.Core.Settings;
 
 namespace Tertemiz.Tests.Support;
+
+/// <summary>Ekran okuyucunun gördüğü bir öğe.</summary>
+internal sealed record SpokenElement(AutomationControlType Type, string Name, bool TakesFocus);
 
 /// <summary>
 /// Gerçek ana pencere, ekranın dışında açılır. <c>TERTEMIZ_GORUNTU</c> ortam değişkeni bir klasör gösteriyorsa
@@ -56,6 +60,28 @@ internal sealed class TestWindow : IDisposable
     /// <summary>Görünen öğeler; gizli sayfalar ve kapalı katmanlar sayılmaz.</summary>
     public IEnumerable<T> Visible<T>()
         where T : UIElement => Descendants(Window).OfType<T>().Where(element => element.IsVisible);
+
+    /// <summary>Ekran okuyucunun gezdiği öğeler, okuma sırasıyla.</summary>
+    public IReadOnlyList<SpokenElement> Spoken()
+    {
+        var found = new List<SpokenElement>();
+        Read(UIElementAutomationPeer.CreatePeerForElement(Window));
+        return found;
+
+        void Read(AutomationPeer parent)
+        {
+            parent.ResetChildrenCache();
+            foreach (AutomationPeer child in parent.GetChildren() ?? [])
+            {
+                if (child.IsControlElement())
+                {
+                    found.Add(new SpokenElement(child.GetAutomationControlType(), child.GetName(), child.IsKeyboardFocusable()));
+                }
+
+                Read(child);
+            }
+        }
+    }
 
     public void Dispose()
     {
