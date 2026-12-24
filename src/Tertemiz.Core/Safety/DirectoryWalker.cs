@@ -1,0 +1,167 @@
+using System.IO.Enumeration;
+
+namespace Tertemiz.Core.Safety;
+
+/// <summary>Bir klasörün ölçüsü.</summary>
+/// <param name="Newest">İçindeki en yeni dosyanın tarihi (yerel saat). Klasör boşsa null.</param>
+public sealed record FolderMeasure(long Bytes, int Files, DateTime? Newest)
+{
+    public static FolderMeasure Empty { get; } = new(0, 0, null);
+}
+
+/// <summary>Klasör içinde görülen dosya ya da klasör.</summary>
+public readonly record struct WalkEntry(string Path, string Name, long Length, DateTime NewestUtc, FileAttributes Attributes, bool IsDirectory)
+{
+    /// <summary>Junction, sembolik bağ ya da bulut dosyası: içine girilmez.</summary>
+    public bool IsLink => (Attributes & FileAttributes.ReparsePoint) != 0;
+
+    /// <summary>OneDrive'da duran, bilgisayarda yer kaplamayan dosya. Okunursa indirilir, o yüzden dokunulmaz.</summary>
+    public bool IsCloudOnly => DirectoryWalker.IsCloudOnly(Attributes);
+}
+
+/// <summary>Klasörleri bağlantıların içine girmeden, erişilemeyen yerleri atlayarak gezer.</summary>
+public static class DirectoryWalker
+{
+    private const FileAttributes RecallOnOpen = (FileAttributes)0x0004_0000;
+    private const FileAttributes RecallOnDataAccess = (FileAttributes)0x0040_0000;
+
+    private static readonly EnumerationOptions Recursive = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = true,
+        AttributesToSkip = 0,
+        ReturnSpecialDirectories = false,
+    };
+
+    private static readonly EnumerationOptions TopLevel = new()
+    {
+        RecurseSubdirectories = false,
+        IgnoreInaccessible = true,
+        AttributesToSkip = 0,
+        ReturnSpecialDirectories = false,
+    };
+
+    internal static bool IsCloudOnly(FileAttributes attributes) =>
+        (attributes & (RecallOnOpen | RecallOnDataAccess | FileAttributes.Offline)) != 0;
+
+    /// <summary>
+    /// Dosyanın yaşı. Arşivden çıkan dosyanın değiştirilme tarihi yıllar öncesini gösterebilir;
+    /// oluşturulma tarihiyle birlikte en yenisi alınır ki yeni açılmış dosya "eski" sayılmasın.
+    /// </summary>
+    internal static DateTime NewestTimeUtc(ref FileSystemEntry entry)
+    {
+        DateTime written = entry.LastWriteTimeUtc.UtcDateTime;
+        DateTime created = entry.CreationTimeUtc.UtcDateTime;
+        return created > written ? created : written;
+    }
+
+    /// <summary>Klasörün hemen altındakileri verir. Klasör yoksa ya da okunamıyorsa boş döner.</summary>
+    public static IEnumerable<WalkEntry> List(string folder) => Enumerate(folder, TopLevel, null);
+
+    /// <summary>Klasörün altındaki her şeyi verir. <paramref name="enter"/> yanlış dönerse o alt klasöre girilmez.</summary>
+    public static IEnumerable<WalkEntry> Walk(string folder, Func<string, string, bool>? enter = null) =>
+        Enumerate(folder, Recursive, enter);
+
+    private static IEnumerable<WalkEntry> Enumerate(string folder, EnumerationOptions options, Func<string, string, bool>? enter)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        try
+        {
+            return SkipReadErrors(new FileSystemEnumerable<WalkEntry>(folder, ToEntry, options)
+            {
+                ShouldRecursePredicate = (ref FileSystemEntry entry) =>
+                    (entry.Attributes & FileAttributes.ReparsePoint) == 0
+                    && (enter is null || enter(entry.Directory.ToString(), entry.FileName.ToString())),
+            });
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>Gezinirken çıkan okuma hatasında (sökülen disk, silinen klasör) o ana kadar bulunanlarla yetinir.</summary>
+    internal static IEnumerable<T> SkipReadErrors<T>(IEnumerable<T> source)
+    {
+        using IEnumerator<T> enumerator = source.GetEnumerator();
+        while (true)
+        {
+            bool found;
+            try
+            {
+                found = enumerator.MoveNext();
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                found = false;
+            }
+
+            if (!found)
+            {
+                yield break;
+            }
+
+            yield return enumerator.Current;
+        }
+    }
+
+    private static WalkEntry ToEntry(ref FileSystemEntry entry) => new(
+        entry.ToFullPath(),
+        entry.FileName.ToString(),
+        entry.IsDirectory ? 0 : entry.Length,
+        NewestTimeUtc(ref entry),
+        entry.Attributes,
+        entry.IsDirectory);
+
+    /// <summary>Klasörün toplam boyutunu ve en yeni dosyasını bulur. Bağlantıların içi sayılmaz.</summary>
+    public static FolderMeasure Measure(string folder, CancellationToken cancellation = default)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return FolderMeasure.Empty;
+        }
+
+        long bytes = 0;
+        int files = 0;
+        DateTime newest = DateTime.MinValue;
+
+        try
+        {
+            var sizes = new FileSystemEnumerable<(long Length, DateTime Newest)>(
+                folder,
+                static (ref FileSystemEntry entry) => (entry.Length, NewestTimeUtc(ref entry)),
+                Recursive)
+            {
+                ShouldIncludePredicate = static (ref FileSystemEntry entry) =>
+                    !entry.IsDirectory && !IsCloudOnly(entry.Attributes),
+                ShouldRecursePredicate = static (ref FileSystemEntry entry) =>
+                    (entry.Attributes & FileAttributes.ReparsePoint) == 0,
+            };
+
+            foreach ((long length, DateTime time) in sizes)
+            {
+                if ((files & 0x3FF) == 0)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                }
+
+                bytes += length;
+                files++;
+                if (time > newest)
+                {
+                    newest = time;
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Tarama sırasında silinen ya da kilitlenen klasör: o ana kadar ölçülen yeterli.
+        }
+
+        return new FolderMeasure(bytes, files, files == 0 ? null : newest.ToLocalTime());
+    }
+}

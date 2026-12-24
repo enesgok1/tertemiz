@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Tertemiz.Core</RootNamespace>
+    <!-- Win32 çağrıları kaynak üreticiyle (LibraryImport) bağlanıyor. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tertemiz.Tests" />
+  </ItemGroup>
+
+</Project>

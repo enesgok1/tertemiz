@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Tertemiz.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WPF projelerinde System.IO varsayılan olarak gelmiyor (Path adı çakıştığı için). -->
+    <Using Include="System.IO" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tertemiz.Core\Tertemiz.Core.csproj" />
+    <ProjectReference Include="..\..\src\Tertemiz.App\Tertemiz.App.csproj" Condition="Exists('..\..\src\Tertemiz.App\Tertemiz.App.csproj')" />
+  </ItemGroup>
+
+</Project>

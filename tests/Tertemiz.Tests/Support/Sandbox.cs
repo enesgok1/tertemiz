@@ -1,0 +1,129 @@
+using System.Diagnostics;
+using Tertemiz.Core.Platform;
+using Tertemiz.Core.Safety;
+
+namespace Tertemiz.Tests.Support;
+
+/// <summary>
+/// Her test için geçici ve sahte bir bilgisayar. Silme testleri yalnızca burada çalışır,
+/// gerçek klasörlere hiçbir test dokunmaz.
+/// </summary>
+public sealed class Sandbox : IDisposable
+{
+    public Sandbox()
+    {
+        Root = Path.Combine(Path.GetTempPath(), "tertemiz-test", Guid.NewGuid().ToString("N")[..12]);
+        Directory.CreateDirectory(Root);
+        Paths = KnownPaths.ForSandbox(Root);
+        Guard = new PathGuard(Paths);
+    }
+
+    public string Root { get; }
+
+    public KnownPaths Paths { get; }
+
+    public PathGuard Guard { get; }
+
+    public static DateTime Now { get; } = DateTime.UtcNow;
+
+    /// <summary>Verilen boyutta dosya oluşturur. <paramref name="ageDays"/> hem oluşturulma hem değiştirilme tarihini geri alır.</summary>
+    public static string File(string path, int size = 100, double ageDays = 0)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        byte[] content = new byte[size];
+        Array.Fill(content, (byte)'x');
+        System.IO.File.WriteAllBytes(path, content);
+        if (ageDays > 0)
+        {
+            Age(path, ageDays);
+        }
+
+        return path;
+    }
+
+    public static string TextFile(string path, string text, double ageDays = 0)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        System.IO.File.WriteAllText(path, text);
+        if (ageDays > 0)
+        {
+            Age(path, ageDays);
+        }
+
+        return path;
+    }
+
+    public static string Folder(string path)
+    {
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    public static void Age(string path, double days)
+    {
+        DateTime time = Now.AddDays(-days);
+        if (Directory.Exists(path))
+        {
+            Directory.SetCreationTimeUtc(path, time);
+            Directory.SetLastWriteTimeUtc(path, time);
+            return;
+        }
+
+        System.IO.File.SetCreationTimeUtc(path, time);
+        System.IO.File.SetLastWriteTimeUtc(path, time);
+    }
+
+    /// <summary>Klasör bağlantısı (junction) oluşturur; yönetici izni gerektirmez.</summary>
+    public static void Junction(string link, string target)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+        var start = new ProcessStartInfo("cmd.exe")
+        {
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (string argument in (string[])["/c", "mklink", "/J", link, target])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using Process process = Process.Start(start)!;
+        process.WaitForExit();
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException("Junction oluşturulamadı: " + process.StandardError.ReadToEnd());
+        }
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            RemoveTree(new DirectoryInfo(Root));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Test artığı geçici klasörde kalır; testin sonucunu etkilemez.
+        }
+    }
+
+    /// <summary>Bağlantıların içine girmeden siler: test hatası bağlantının gösterdiği klasörü etkilemesin.</summary>
+    private static void RemoveTree(DirectoryInfo folder)
+    {
+        foreach (FileSystemInfo entry in folder.EnumerateFileSystemInfos())
+        {
+            entry.Attributes = FileAttributes.Normal;
+            if (entry is DirectoryInfo child && child.LinkTarget is null)
+            {
+                RemoveTree(child);
+            }
+            else
+            {
+                entry.Delete();
+            }
+        }
+
+        folder.Delete();
+    }
+}

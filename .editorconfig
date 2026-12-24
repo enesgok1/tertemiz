@@ -1,0 +1,38 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{xaml,xml,csproj,props,slnx,json,md,yml}]
+indent_size = 2
+
+[*.sh]
+end_of_line = lf
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = false:none
+csharp_prefer_braces = when_multiline:none
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+dotnet_diagnostic.IDE0005.severity = none
+
+# Win32 sabitleri ve yapıları Microsoft belgelerindeki adlarıyla durur, aranınca bulunsun diye.
+dotnet_diagnostic.CA1707.severity = none
+# Koleksiyon arayüzü önerileri: küçük iç API'de okunurluk öncelikli.
+dotnet_diagnostic.CA1859.severity = none
+# Günlük altyapısı yok, LoggerMessage önerisi geçersiz.
+dotnet_diagnostic.CA1848.severity = none
+
+[tests/**.cs]
+# Test adları Türkçe cümle: alt çizgi serbest.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none
