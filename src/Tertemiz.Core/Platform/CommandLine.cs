@@ -55,6 +55,36 @@ public static class CommandLine
         return firstWithExtension;
     }
 
+    /// <summary>Komutu çalıştırılan dosyaya ve geri kalanına (parametreler) ayırır. Dosyanın yolu bilinemiyorsa null.</summary>
+    public static (string? Path, string Arguments) Split(string? command)
+    {
+        if (ExecutablePath(command) is not { } path)
+        {
+            return (null, "");
+        }
+
+        string text = Environment.ExpandEnvironmentVariables(command!).Trim();
+        if (text.StartsWith('"'))
+        {
+            int end = text.IndexOf('"', 1);
+            return (path, end < 0 ? "" : text[(end + 1)..].Trim());
+        }
+
+        // Tırnaksız yol, dosya adının bittiği yerde biter; adın kendisi komutta geçtiği gibidir ("/" ile de yazılabilir).
+        int name = text.IndexOf(Path.GetFileNameWithoutExtension(path), StringComparison.OrdinalIgnoreCase);
+        for (int i = name; i >= 0 && i <= text.Length; i++)
+        {
+            if ((i == text.Length || text[i] == ' ') && Clean(text[..i]) is { } candidate
+                && (candidate.Equals(path, StringComparison.OrdinalIgnoreCase)
+                    || (candidate + ".exe").Equals(path, StringComparison.OrdinalIgnoreCase)))
+            {
+                return (path, text[i..].Trim());
+            }
+        }
+
+        return (path, "");
+    }
+
     /// <summary>
     /// "rundll32.exe C:\x\y.dll,Giriş" gibi komutlarda asıl çalışan DLL'in yolu. Böyle bir komut değilse null.
     /// </summary>

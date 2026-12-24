@@ -22,6 +22,9 @@ internal sealed unsafe class FolderListing : IDisposable
         FileHandle.ToExtendedPath(folder), Win32.FILE_LIST_DIRECTORY, Win32.FILE_SHARE_ALL, 0,
         Win32.OPEN_EXISTING, Win32.FILE_FLAG_BACKUP_SEMANTICS, 0);
 
+    /// <summary>Klasör açılabildi mi? Açılamadıysa liste boş gelir ama klasör boş olmayabilir.</summary>
+    public bool IsOpen => !_folder.IsInvalid;
+
     public ReadOnlySpan<char> Name =>
         MemoryMarshal.Cast<byte, char>(_buffer.AsSpan(_current + sizeof(Win32.FILE_ID_BOTH_DIR_INFO), (int)Entry.FileNameLength));
 

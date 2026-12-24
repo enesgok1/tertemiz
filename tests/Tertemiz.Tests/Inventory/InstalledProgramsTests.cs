@@ -33,6 +33,31 @@ public sealed class InstalledProgramsTests : IDisposable
     }
 
     [Fact]
+    public void Bildirilen_boyut_bayta_çevrilir_kaldırılamayan_program_işaretlenir()
+    {
+        _registry.Set("Program", "DisplayName", "Büyük Program");
+        _registry.Set("Program", "EstimatedSize", unchecked((int)3_000_000_000));
+        _registry.Set("Kalici", "DisplayName", "Kalıcı Program");
+        _registry.Set("Kalici", "NoRemove", 1);
+
+        Dictionary<string, InstalledProgram> programs = Read().ToDictionary(program => program.Name);
+
+        Assert.Equal(3_000_000_000L * 1024, programs["Büyük Program"].EstimatedSize);
+        Assert.False(programs["Büyük Program"].IsPermanent);
+        Assert.Equal(0, programs["Kalıcı Program"].EstimatedSize);
+        Assert.True(programs["Kalıcı Program"].IsPermanent);
+    }
+
+    [Fact]
+    public void Eğik_çizgiyle_yazılmış_klasör_Windowsun_yazımına_çevrilir()
+    {
+        _registry.Set("Oyun", "DisplayName", "Oyun");
+        _registry.Set("Oyun", "InstallLocation", "D:/Oyunlar/Oyun/");
+
+        Assert.Equal(@"D:\Oyunlar\Oyun", Assert.Single(Read()).InstallLocation);
+    }
+
+    [Fact]
     public void Msi_kurulumu_ve_gizli_bileşen_ayırt_edilir_adsız_kayıt_atlanır()
     {
         _registry.Set("Msi", "DisplayName", "Msi Program");

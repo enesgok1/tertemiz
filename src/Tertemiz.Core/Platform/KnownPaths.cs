@@ -137,10 +137,24 @@ public sealed record KnownPaths
     /// <summary>Uygulama tam yetkiyle mi çalışıyor? (UAC kapalıysa yönetici hesabında her zaman evet.)</summary>
     public static bool IsElevated { get; } = CheckElevation();
 
+    /// <summary>
+    /// Tertemiz kimseye sorulmadan mı yönetici oldu? UAC çalışırken Windows, yönetici hesabının yetkisini kısıtlı ve tam
+    /// olarak ikiye böler; bölünmemişse bu hesapta her program yönetici olarak çalışıyordur.
+    /// </summary>
+    public static bool IsElevatedSilently { get; } = IsElevated && HasUndividedRights();
+
     private static bool CheckElevation()
     {
         using WindowsIdentity identity = WindowsIdentity.GetCurrent();
         return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    private static unsafe bool HasUndividedRights()
+    {
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        int type;
+        return Win32.GetTokenInformation(identity.AccessToken, Win32.TokenElevationType, &type, sizeof(int), out _)
+            && type == Win32.TokenElevationTypeDefault;
     }
 
     private static readonly Guid DownloadsId = new("374DE290-123F-4565-9164-39C4925E467B");

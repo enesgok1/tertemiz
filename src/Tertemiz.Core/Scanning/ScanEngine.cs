@@ -37,7 +37,7 @@ public sealed class ScanEngine(KnownPaths paths, PathGuard guard, IReadOnlyList<
             {
                 progress?.Report(new ScanProgress("Kurulu programlar okunuyor", 0, StepCount, 0, 0));
                 InventorySources sources = InventorySources.Read(paths, cancellation);
-                var inventory = new SystemInventory(paths, sources, cancellation);
+                var inventory = new SystemInventory(paths, sources, options.Removed?.Folder, cancellation);
                 return Run(new ScanContext(paths, inventory, DateTime.UtcNow, options), progress, cancellation);
             },
             cancellation);

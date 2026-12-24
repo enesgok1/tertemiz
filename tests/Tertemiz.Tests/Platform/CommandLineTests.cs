@@ -37,6 +37,15 @@ public sealed class CommandLineTests : IDisposable
         Assert.Equal(program, CommandLine.ExecutablePath(Path.ChangeExtension(program, null) + " --x"));
     }
 
+    [Theory]
+    [InlineData("\"C:\\Yok Klasör\\kaldir.exe\" /S  /D=C:\\x", @"C:\Yok Klasör\kaldir.exe", @"/S  /D=C:\x")]
+    [InlineData(@"C:\Yok\kaldir.exe -a b", @"C:\Yok\kaldir.exe", "-a b")]
+    [InlineData(@"C:\Yok Klasör\kaldir.exe", @"C:\Yok Klasör\kaldir.exe", "")]
+    [InlineData("rundll32 dfshim.dll,ShArpMaintain x", null, "")]
+    [InlineData(null, null, "")]
+    public void Komut_programa_ve_parametrelerine_ayrılır(string? command, string? program, string arguments) =>
+        Assert.Equal((program, arguments), CommandLine.Split(command));
+
     [Fact]
     public void Ortam_değişkeni_açılır() =>
         Assert.Equal(

@@ -1,6 +1,7 @@
 using Tertemiz.Core.Inventory;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Platform;
+using Tertemiz.Core.Scanning.Leftovers;
 
 namespace Tertemiz.Core.Scanning;
 
@@ -15,6 +16,9 @@ public sealed record ScanOptions
 
     /// <summary>Kullanıcının "bir daha önerme" dediği bulgular.</summary>
     public IReadOnlySet<string> IgnoredKeys { get; init; } = new HashSet<string>();
+
+    /// <summary>Az önce kaldırılan program: verilirse kalıntılardan yalnızca onunkiler aranır.</summary>
+    public RemovedApp? Removed { get; init; }
 }
 
 /// <summary>Bir taramanın bütün tarayıcılara verilen bilgisi.</summary>

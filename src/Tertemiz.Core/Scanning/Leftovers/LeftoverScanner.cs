@@ -34,7 +34,7 @@ public sealed partial class LeftoverScanner : IScanner
     {
         ArgumentNullException.ThrowIfNull(context);
         KnownPaths paths = context.Paths;
-        Root[] roots =
+        List<Root> roots =
         [
             new(paths.LocalAppData, false),
             new(paths.LocalAppDataLow, false),
@@ -44,6 +44,13 @@ public sealed partial class LeftoverScanner : IScanner
             new(paths.ProgramFiles, true),
             new(paths.ProgramFilesX86, true),
         ];
+
+        // Oyunlar bu klasörlerin dışında (D:\Oyunlar, Steam kitaplığı) durabilir ve kaldırılınca ayarlarını orada bırakır.
+        if (Path.GetDirectoryName(context.Options.Removed?.Folder) is { } place
+            && !roots.Exists(root => root.Folder.Equals(place, StringComparison.OrdinalIgnoreCase)))
+        {
+            roots.Add(new(place, roots.Exists(root => root.RequiresAdmin && PathGuard.IsSameOrInside(place, root.Folder))));
+        }
 
         // Aynı programın Local, Roaming ve ProgramData'daki klasörleri tek satırda toplanır.
         List<List<Candidate>> groups =
@@ -96,6 +103,7 @@ public sealed partial class LeftoverScanner : IScanner
 
     private static bool IsOwnerGone(WalkEntry folder, ScanContext context) =>
         folder.IsDirectory
+        && context.Options.Removed?.Owns(folder, context.Paths) != false
         && !folder.IsLink
         && (folder.Attributes & FileAttributes.System) == 0
         && !SharedFolders.Contains(folder.Name)
@@ -139,16 +147,18 @@ public sealed partial class LeftoverScanner : IScanner
         bool isOldEnough = (context.NowUtc - newestUtc).TotalDays > RecommendedAgeDays;
         DateTime newest = newestUtc.ToLocalTime();
         string? warning = contents.Warning;
+        bool isRemoved = context.Options.Removed is not null;
         return new Finding
         {
             Key = "kalinti:" + GroupName(parts[0].Name),
             Category = FindingCategory.Leftovers,
             Title = Title(parts, context.Paths.LocalAppDataLow),
-            Reason = $"Bu ada uyan kurulu bir program bulunamadı. Son değişiklik: {Format.Date(newest)}.",
+            Reason = (isRemoved ? "Kaldırdığın programdan kaldı." : "Bu ada uyan kurulu bir program bulunamadı.")
+                + $" Son değişiklik: {Format.Date(newest)}.",
             Location = LocationText.Describe([.. parts.Select(part => part.Path)]),
             LastActivity = newest,
             Risk = warning is not null ? RiskLevel.Caution : hasProgram || !isOldEnough ? RiskLevel.Review : RiskLevel.Safe,
-            Warning = warning ?? (hasProgram ? "İçinde program dosyası var. Kurulumsuz kullandığın bir program olabilir." : null),
+            Warning = warning ?? (hasProgram && !isRemoved ? "İçinde program dosyası var. Kurulumsuz kullandığın bir program olabilir." : null),
             Recommended = isOldEnough && !hasProgram && warning is null,
             RequiresAdmin = parts.Exists(part => part.Candidate.Root.RequiresAdmin),
             Targets =

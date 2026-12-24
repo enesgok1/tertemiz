@@ -99,12 +99,16 @@ public sealed class SystemInventory
 {
     private readonly HashSet<string> _references = new(StringComparer.OrdinalIgnoreCase);
     private readonly KnownPaths _paths;
+    private readonly string? _removedFolder;
 
-    public SystemInventory(KnownPaths paths, InventorySources sources, CancellationToken cancellation = default)
+    /// <param name="removedFolder">Az önce kaldırılan programın klasörü: içinde kalan dosyalar onu kurulu göstermez.</param>
+    public SystemInventory(
+        KnownPaths paths, InventorySources sources, string? removedFolder = null, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(sources);
         _paths = paths;
+        _removedFolder = removedFolder;
         Sources = sources;
 
         AddSources(cancellation);
@@ -229,33 +233,17 @@ public sealed class SystemInventory
                 InstalledNames.Add(entry.Name);
                 if (entry.Name.EndsWith("_Data", StringComparison.OrdinalIgnoreCase))
                 {
-                    AddUnityNames(entry);
+                    InstalledNames.Add(entry.Name[..^"_Data".Length]);
+                    foreach (string name in GameLibraries.UnityNames(entry.Path))
+                    {
+                        InstalledNames.Add(name);
+                    }
                 }
             }
             else if (entry.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             {
                 InstalledNames.Add(Path.GetFileNameWithoutExtension(entry.Name));
             }
-        }
-    }
-
-    private void AddUnityNames(WalkEntry dataFolder)
-    {
-        InstalledNames.Add(dataFolder.Name[..^"_Data".Length]);
-        try
-        {
-            string info = Path.Combine(dataFolder.Path, "app.info");
-            if (File.Exists(info))
-            {
-                foreach (string line in File.ReadLines(info).Take(2))
-                {
-                    InstalledNames.Add(line);
-                }
-            }
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // Okunamazsa klasör ve exe adları yeterli.
         }
     }
 
@@ -267,7 +255,9 @@ public sealed class SystemInventory
     {
         foreach (string root in (string[])[_paths.ProgramFiles, _paths.ProgramFilesX86, Path.Combine(_paths.LocalAppData, "Programs")])
         {
-            foreach (WalkEntry entry in DirectoryWalker.List(root).Where(entry => entry.IsDirectory && ContainsProgram(entry.Path)))
+            foreach (WalkEntry entry in DirectoryWalker.List(root).Where(entry => entry.IsDirectory
+                && !entry.Path.Equals(_removedFolder, StringComparison.OrdinalIgnoreCase)
+                && ContainsProgram(entry.Path)))
             {
                 InstalledNames.Add(entry.Name);
             }

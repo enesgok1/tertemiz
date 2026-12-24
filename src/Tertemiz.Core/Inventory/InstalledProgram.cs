@@ -29,6 +29,12 @@ public sealed record InstalledProgram
     /// <summary>Listede gösterilmeyen yardımcı bileşen ya da güncelleme.</summary>
     public bool IsHidden { get; init; }
 
+    /// <summary>Kurulumun bildirdiği boyut (bayt). Bildirmediyse 0.</summary>
+    public long EstimatedSize { get; init; }
+
+    /// <summary>Windows bunun kaldırılmasına izin vermiyor.</summary>
+    public bool IsPermanent { get; init; }
+
     /// <summary>Kaldırma programının yolu; çözülemiyorsa null.</summary>
     public string? UninstallerPath => CommandLine.ExecutablePath(UninstallCommand);
 }
@@ -82,6 +88,8 @@ public static class InstalledPrograms
                     IsWindowsInstaller = key.GetValue("WindowsInstaller") is 1
                         || (Text(key, "UninstallString")?.Contains("msiexec", StringComparison.OrdinalIgnoreCase) ?? false),
                     IsHidden = key.GetValue("SystemComponent") is 1 || key.GetValue("ParentKeyName") is not null,
+                    EstimatedSize = key.GetValue("EstimatedSize") is int kilobytes ? (uint)kilobytes * 1024L : 0,
+                    IsPermanent = key.GetValue("NoRemove") is 1,
                 });
             }
             catch (Exception error) when (error is SecurityException or UnauthorizedAccessException or IOException)
@@ -98,7 +106,7 @@ public static class InstalledPrograms
 
     private static string? CleanFolder(string? path)
     {
-        path = path?.Trim('"', ' ').TrimEnd('\\');
+        path = path?.Trim('"', ' ').Replace('/', '\\').TrimEnd('\\');
         return path is { Length: > 3 } && Path.IsPathFullyQualified(path) ? path : null;
     }
 

@@ -146,6 +146,9 @@ public sealed class PathGuard
         _keep = [.. _neverSweep, .. _cleanableInsideUntouchable, paths.Temp, .. _untouchable];
     }
 
+    /// <summary>Tek bir programa ait olamayacak klasör: Program Files, masaüstü, disk kökü gibi ortak yerler ve onları içerenler.</summary>
+    internal bool IsShared(string folder) => _neverSweep.Exists(known => IsSameOrInside(known, folder));
+
     /// <summary>Dosyanın ya da klasörün kendisi silinebilir ya da karantinaya taşınabilir mi?</summary>
     /// <param name="path">Silinecek dosya ya da klasör.</param>
     /// <param name="scopeRoot">Bulguyu üreten taramanın çalıştığı klasör. Silinen her şey bunun içinde olmalı.</param>

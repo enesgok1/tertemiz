@@ -56,6 +56,34 @@ public sealed class GameLibrariesTests : IDisposable
         Assert.Equal(Path.Combine(library, "steamapps", "common", "Counter-Strike Global Offensive"), game.Folder);
     }
 
+    [Theory]
+    [InlineData("1735000000", true)]
+    [InlineData("0", false)]
+    [InlineData("-5", false)]
+    [InlineData("bozuk", false)]
+    public void Steam_oyununun_son_oynandığı_zaman_okunur_sıfır_bilinmiyor_demektir(string written, bool isKnown)
+    {
+        string library = Path.Combine(_pc.Root, "SteamLibrary");
+        string manifest = Path.Combine(library, "steamapps", "appmanifest_730.acf");
+        Sandbox.TextFile(
+            manifest, $"\"AppState\"\n{{\n\t\"appid\"\t\t\"730\"\n\t\"name\"\t\t\"Oyun\"\n\t\"installdir\"\t\t\"Oyun\"\n\t\"LastPlayed\"\t\t\"{written}\"\n}}\n");
+
+        InstalledGame game = Assert.Single(GameLibraries.SteamGames([library]));
+
+        Assert.Equal(manifest, game.Manifest);
+        Assert.Equal(isKnown ? new DateTime(2024, 12, 24, 0, 26, 40, DateTimeKind.Utc).ToLocalTime() : null, game.LastPlayed);
+    }
+
+    [Fact]
+    public void Unity_oyununun_şirket_ve_ürün_adı_okunur()
+    {
+        string data = Path.Combine(_pc.Root, "Oyun_Data");
+        Sandbox.TextFile(Path.Combine(data, "app.info"), "Büyük Yapımcı\r\nGüzel Oyun\r\nfazladan");
+
+        Assert.Equal(["Büyük Yapımcı", "Güzel Oyun"], GameLibraries.UnityNames(data));
+        Assert.Empty(GameLibraries.UnityNames(Path.Combine(_pc.Root, "Yok_Data")));
+    }
+
     [Fact]
     public void Epic_oyunu_kendi_kaydından_okunur_bozuk_kayıt_atlanır()
     {
@@ -65,6 +93,6 @@ public sealed class GameLibrariesTests : IDisposable
 
         InstalledGame game = Assert.Single(GameLibraries.EpicGames(_pc.Paths.ProgramData));
 
-        Assert.Equal(new InstalledGame("Hogwarts Legacy", @"D:\Oyunlar\HL", null), game);
+        Assert.Equal(new InstalledGame("Hogwarts Legacy", @"D:\Oyunlar\HL", null) { Manifest = Path.Combine(manifests, "a.item") }, game);
     }
 }

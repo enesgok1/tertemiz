@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Principal;
 using Microsoft.Win32;
 using Tertemiz.Core.Platform;
 
@@ -78,7 +77,7 @@ public sealed record ProtectionState
                 : null,
             AccountControl = Number(Policies, "EnableLUA") is { } accountControl ? accountControl != 0 : null,
             AsksBeforeElevating = Number(Policies, "ConsentPromptBehaviorAdmin") != 0,
-            ElevatesSilently = KnownPaths.IsElevated && HasUndividedRights(),
+            ElevatesSilently = KnownPaths.IsElevatedSilently,
             MemoryIntegrity = Has(integrity, Win32.CODEINTEGRITY_OPTION_HVCI_KMCI_ENABLED),
             DriverSignatures = Has(integrity, Win32.CODEINTEGRITY_OPTION_ENABLED) is { } enforced
                 ? enforced && Has(integrity, Win32.CODEINTEGRITY_OPTION_TESTSIGN) == false
@@ -102,15 +101,6 @@ public sealed record ProtectionState
     private static int? Number(string keyPath, string valueName) => RegistryText.Number(RegistryHive.LocalMachine, keyPath, valueName);
 
     private static string? Text(string keyPath, string valueName) => RegistryText.Text(RegistryHive.LocalMachine, keyPath, valueName);
-
-    /// <summary>UAC çalışırken Windows, yönetici hesabının yetkisini kısıtlı ve tam olarak ikiye böler. Bölünmemişse kimseye sorulmamıştır.</summary>
-    private static unsafe bool HasUndividedRights()
-    {
-        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
-        int type;
-        return Win32.GetTokenInformation(identity.AccessToken, Win32.TokenElevationType, &type, sizeof(int), out _)
-            && type == Win32.TokenElevationTypeDefault;
-    }
 
     /// <summary>Güvenlik Merkezi'ne sorar; başka bir virüs koruması kuruluysa onun durumunu söyler.</summary>
     private static bool? ReadProvider(uint provider)
