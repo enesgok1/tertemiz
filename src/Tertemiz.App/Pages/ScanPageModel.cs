@@ -213,8 +213,11 @@ public sealed class ScanPageModel : PageModel
         _prompts.Notify($"{notice}: {row.Title}", "Geri al", () =>
         {
             list.Remove(ignored);
-            _computer.SaveSettings();
             Restore(group, index, row);
+            if (!_computer.SaveSettings())
+            {
+                _prompts.Notify($"Ayar kaydedilemedi, sonraki açılışta yine önerilmeyecek: {row.Title}");
+            }
         });
     }
 
@@ -264,9 +267,10 @@ public sealed class ScanPageModel : PageModel
         Summary = $"{Format.Number(rows.Length)} öğe bulundu";
 
         FindingRow[] locked = [.. rows.Where(row => !row.IsSelectable)];
+        long lockedBytes = locked.Sum(row => row.Finding.Size);
         AdminNotice = locked.Length == 0
             ? null
-            : $"{Format.Number(locked.Length)} öğe ({Format.Size(locked.Sum(row => row.Finding.Size))}) yönetici izni istiyor. "
+            : $"{Format.Number(locked.Length)} öğe{(lockedBytes == 0 ? "" : $" ({Format.Size(lockedBytes)})")} yönetici izni istiyor. "
                 + "Tertemiz'i yönetici olarak açarsan onları da silebilirsin.";
         UpdateSelection();
     }

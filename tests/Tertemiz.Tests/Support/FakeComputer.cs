@@ -37,6 +37,9 @@ internal sealed class FakeComputer : IComputer
     public Func<CleanupPlan, CleanupReport> Clean { get; set; } = plan => new CleanupReport(
         [.. plan.Items.Select(item => new CleanupOutcome(item, CleanupStatus.Done, item.Size, null))], false, TimeSpan.Zero, DateTime.Now);
 
+    /// <summary>Bitene kadar silme sorusu hazırlanıyor sayılır.</summary>
+    public Task Planning { get; set; } = Task.CompletedTask;
+
     public DefenderResult DefenderResult { get; set; } = new(DefenderVerdict.Clean, []);
 
     public List<QuarantineEntry> Quarantine { get; } = [];
@@ -94,8 +97,11 @@ internal sealed class FakeComputer : IComputer
 
     public Task<RunningProcesses> ReadRunningProgramsAsync() => Task.FromResult(new RunningProcesses(RunningPrograms, []));
 
-    public Task<CleanupPlan> PlanAsync(IReadOnlyList<Finding> selected) =>
-        Task.FromResult(CleanupPlan.Create(selected, IsElevated, (_, _) => RecycleBinFit.Fits));
+    public async Task<CleanupPlan> PlanAsync(IReadOnlyList<Finding> selected)
+    {
+        await Planning;
+        return CleanupPlan.Create(selected, IsElevated, (_, _) => RecycleBinFit.Fits);
+    }
 
     public async Task<CleanupReport> CleanAsync(CleanupPlan plan, IProgress<CleanupProgress> progress, CancellationToken cancellation)
     {

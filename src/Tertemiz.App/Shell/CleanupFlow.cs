@@ -26,6 +26,9 @@ public sealed class CleanupFlow : Observable
 
     private readonly IComputer _computer;
     private readonly Action _openQuarantine;
+
+    /// <summary>Soru hazırlanırken de doğrudur; ekran ondan biraz sonra açılır.</summary>
+    private bool _isBusy;
     private CleanupPlan? _plan;
     private TaskCompletionSource<bool>? _decision;
     private CancellationTokenSource? _stop;
@@ -148,11 +151,12 @@ public sealed class CleanupFlow : Observable
 
     private async Task<CleanupReport?> RunAsync(IReadOnlyList<Finding> selected)
     {
-        if (IsOpen || selected.Count == 0)
+        if (_isBusy || selected.Count == 0)
         {
             return null;
         }
 
+        _isBusy = true;
         try
         {
             CleanupPlan plan = await _computer.PlanAsync(selected);
@@ -236,6 +240,7 @@ public sealed class CleanupFlow : Observable
     private void Close()
     {
         Stage = CleanupStage.Closed;
+        _isBusy = false;
         _plan = null;
         _decision = null;
         _stop = null;
