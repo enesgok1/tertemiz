@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Principal;
 using System.Windows.Automation;
 
 namespace Tertemiz.SmokeTest;
@@ -16,6 +17,7 @@ internal sealed class Tour(string program, TextWriter log)
 
     public int Run()
     {
+        Note(IsAdministrator() ? "Yönetici yetkisiyle deneniyor" : "Yönetici yetkisi olmadan deneniyor");
         Try([], Walk);
         Try(["--hatirlat"], Remind);
         return _failures;
@@ -104,6 +106,12 @@ internal sealed class Tour(string program, TextWriter log)
     {
         ((WindowPattern?)window?.GetCurrentPattern(WindowPattern.Pattern))?.Close();
         Check(app.WaitForExit(PageLimit) && app.ExitCode == 0, "Pencere kapanınca program da kapanıyor");
+    }
+
+    private static bool IsAdministrator()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
     }
 
     private void Note(string text) => log.WriteLine($"– {_clock.Elapsed.TotalSeconds,5:0.0} sn  {text}");

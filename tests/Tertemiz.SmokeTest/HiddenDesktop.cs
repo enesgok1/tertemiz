@@ -11,7 +11,8 @@ internal static unsafe partial class HiddenDesktop
     private const string Name = "TertemizDeneme";
 
     /// <summary>Programı görünmeyen masaüstünde çalıştırıp çıkış kodunu verir. Süre dolarsa onu ve onun açtıklarını durdurur.</summary>
-    public static int Run(string program, IEnumerable<string> arguments, TimeSpan timeout)
+    /// <param name="user">Programın çalışacağı kimlik; null ise bu programınki.</param>
+    public static int Run(string program, IEnumerable<string> arguments, TimeSpan timeout, SafeAccessTokenHandle? user)
     {
         const uint GENERIC_ALL = 0x10000000;
         const uint CREATE_NO_WINDOW = 0x08000000;
@@ -30,7 +31,10 @@ internal static unsafe partial class HiddenDesktop
             {
                 var start = new STARTUPINFOW { Size = (uint)sizeof(STARTUPINFOW), Desktop = desktopName };
                 PROCESS_INFORMATION created;
-                if (!CreateProcess(null, command, 0, 0, false, CREATE_NO_WINDOW, 0, null, &start, &created))
+                bool started = user is null
+                    ? CreateProcess(null, command, 0, 0, false, CREATE_NO_WINDOW, 0, null, &start, &created)
+                    : CreateProcessAsUser(user, null, command, 0, 0, false, CREATE_NO_WINDOW, 0, null, &start, &created);
+                if (!started)
                 {
                     throw new Win32Exception();
                 }
@@ -91,6 +95,12 @@ internal static unsafe partial class HiddenDesktop
     private static partial bool CreateProcess(
         string? application, char* command, nint processSecurity, nint threadSecurity, [MarshalAs(UnmanagedType.Bool)] bool inherit,
         uint flags, nint environment, string? folder, STARTUPINFOW* start, PROCESS_INFORMATION* created);
+
+    [LibraryImport("advapi32.dll", EntryPoint = "CreateProcessAsUserW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CreateProcessAsUser(
+        SafeAccessTokenHandle user, string? application, char* command, nint processSecurity, nint threadSecurity,
+        [MarshalAs(UnmanagedType.Bool)] bool inherit, uint flags, nint environment, string? folder, STARTUPINFOW* start, PROCESS_INFORMATION* created);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
