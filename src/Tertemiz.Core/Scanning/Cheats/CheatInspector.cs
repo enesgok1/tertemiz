@@ -26,7 +26,8 @@ internal sealed record CheatTrace(string Key, string Title, string Reason, Certa
         tool.IsAmbiguous
             ? "Adı bilinen bir hile aracıyla aynı. Başka bir programa ait olabilir; tanımıyorsan sil."
             : CheatCatalog.Reason(tool.Kind),
-        tool.IsAmbiguous || tool.Kind == CheatKind.Site ? Certainty.Likely : Certainty.Certain) { Tool = tool };
+        tool.IsAmbiguous || tool.Kind == CheatKind.Site ? Certainty.Likely : Certainty.Certain)
+    { Tool = tool };
 }
 
 /// <summary>

@@ -25,6 +25,10 @@ public sealed record CategoryInfo(FindingCategory Category, string Title, string
             "İndirilenler klasöründe uzun süredir duran kurulum ve arşiv dosyaları."),
         new(FindingCategory.RecycleBin, "Geri Dönüşüm Kutusu",
             "Daha önce sildiğin ama hâlâ yer kaplayan dosyalar."),
+        new(FindingCategory.LargeFiles, "Büyük dosyalar",
+            "Disklerinde en çok yer kaplayan dosyalar."),
+        new(FindingCategory.Duplicates, "Kopya dosyalar",
+            "İçeriği birebir aynı olan dosyalar."),
     ];
 
     public static CategoryInfo For(FindingCategory category) => All.First(info => info.Category == category);

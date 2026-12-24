@@ -47,7 +47,11 @@ public sealed record SweepTarget(IReadOnlyList<MeasuredSweep> Sweeps) : CleanupT
 /// <summary>Kaldırılacak bir dosya ya da klasör.</summary>
 /// <param name="ScopeRoot">Taramanın yapıldığı klasör; koruma kuralı bunun dışına çıkılmasına izin vermez.</param>
 /// <param name="Bytes">Taramada ölçülen boyut.</param>
-public sealed record ScopedPath(string Path, string ScopeRoot, long Bytes);
+public sealed record ScopedPath(string Path, string ScopeRoot, long Bytes)
+{
+    /// <summary>Kişisel dosyalarda taramadaki hali. Dosya o günden beri değiştiyse silinmez.</summary>
+    public FileStamp? Stamp { get; init; }
+}
 
 /// <summary>Dosya ya da klasörleri bütün olarak kaldırır.</summary>
 /// <param name="Destination">Karantina ya da Geri Dönüşüm Kutusu; bütün klasör hiçbir zaman doğrudan kalıcı silinmez.</param>
@@ -56,6 +60,9 @@ public sealed record PathsTarget(IReadOnlyList<ScopedPath> Items, RemovalMethod 
     public override RemovalMethod Method => Destination;
 
     public override long Size => Items.Sum(item => item.Bytes);
+
+    /// <summary>Kopya dosyalarda geride kalacak eşler. Hiçbiri yerinde durmuyorsa silme yapılmaz: son kopya hep kalır.</summary>
+    public IReadOnlyList<FileStamp> SurvivingCopies { get; init; } = [];
 }
 
 /// <summary>Kayıt defterindeki tek bir değeri kaldırır (ör. dosyası silinmiş başlangıç kaydı).</summary>

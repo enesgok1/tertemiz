@@ -26,6 +26,10 @@ public enum FindingCategory
     DeveloperCache,
     OldDownloads,
     RecycleBin,
+
+    /// <summary>Aşağıdakiler taramadan değil, kendi sayfalarından gelir.</summary>
+    LargeFiles,
+    Duplicates,
 }
 
 /// <summary>Taramanın bulduğu ve silmeyi önerdiği tek bir şey.</summary>

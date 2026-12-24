@@ -42,7 +42,8 @@ public static unsafe class RecycleBin
     /// </summary>
     public static RecycleBinFit CheckFit(string path, long size)
     {
-        if (Path.GetPathRoot(path) is not { Length: 3 } root)
+        // USB bellek gibi takılıp çıkarılan disklerde kutu yoktur.
+        if (Path.GetPathRoot(path) is not { Length: 3 } root || new DriveInfo(root).DriveType != DriveType.Fixed)
         {
             return RecycleBinFit.Disabled;
         }
