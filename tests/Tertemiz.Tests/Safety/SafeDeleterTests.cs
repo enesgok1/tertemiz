@@ -165,6 +165,61 @@ public sealed class SafeDeleterTests : IDisposable
     }
 
     [Fact]
+    public void Tek_dosya_tarifi_de_yas_suzgecine_uyar()
+    {
+        string dump = Sandbox.File(Path.Combine(_sandbox.Paths.Windows, "MEMORY.DMP"), 2048, ageDays: 2);
+        var sweep = new FolderSweep(dump) { MinimumAge = TimeSpan.FromDays(7) };
+
+        Assert.Equal(FolderMeasure.Empty, sweep.Measure(Sandbox.Now));
+        _deleter.Sweep(sweep, Sandbox.Now);
+        Assert.True(File.Exists(dump));
+
+        Sandbox.Age(dump, 8);
+        Assert.Equal(2048, sweep.Measure(Sandbox.Now).Bytes);
+        _deleter.Sweep(sweep, Sandbox.Now);
+        Assert.False(File.Exists(dump));
+    }
+
+    [Fact]
+    public void Baska_yerde_de_kullanilan_dosya_yer_acmis_sayilmaz()
+    {
+        string cache = Path.Combine(_sandbox.Paths.LocalAppData, "uv", "cache");
+        string shared = Sandbox.File(Path.Combine(cache, "ortak.pyd"), 5000);
+        string project = Path.Combine(_sandbox.Paths.Documents, "proje", "ortak.pyd");
+        Sandbox.HardLink(project, shared);
+        Sandbox.File(Path.Combine(cache, "yalniz.pyd"), 300);
+
+        DeletionSummary summary = _deleter.Sweep(new FolderSweep(cache), Sandbox.Now);
+
+        Assert.Equal(2, summary.Deleted);
+        Assert.Equal(300, summary.FreedBytes);
+        Assert.Equal(5000, new FileInfo(project).Length);
+    }
+
+    [Fact]
+    public void Buyuk_agac_paralel_silinirken_sayilar_tutar()
+    {
+        string cache = Path.Combine(_sandbox.Paths.LocalAppData, "npm-cache", "_cacache");
+        for (int i = 0; i < 300; i++)
+        {
+            Sandbox.File(Path.Combine(cache, "v2", $"{i % 20:x2}", $"{i:x4}", "icerik"), 10 + i);
+        }
+
+        var sweep = new FolderSweep(cache);
+        long expected = Enumerable.Range(0, 300).Sum(i => 10 + i);
+        long reported = 0;
+        FolderMeasure measured = sweep.Measure(Sandbox.Now);
+        DeletionSummary summary = _deleter.Sweep(sweep, Sandbox.Now, onFreed: bytes => Interlocked.Add(ref reported, bytes));
+
+        Assert.Equal(expected, measured.Bytes);
+        Assert.Equal(300, measured.Files);
+        Assert.Equal(expected, summary.FreedBytes);
+        Assert.Equal(expected, reported);
+        Assert.Equal(300, summary.Deleted);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(cache));
+    }
+
+    [Fact]
     public void Korunan_klasor_supurulmez()
     {
         string precious = Sandbox.File(Path.Combine(_sandbox.Paths.Desktop, "odev.txt"));
@@ -191,7 +246,7 @@ public sealed class SafeDeleterTests : IDisposable
         source.Cancel();
 
         Assert.Throws<OperationCanceledException>(
-            () => _deleter.Sweep(new FolderSweep(_sandbox.Paths.Temp), Sandbox.Now, source.Token));
+            () => _deleter.Sweep(new FolderSweep(_sandbox.Paths.Temp), Sandbox.Now, cancellation: source.Token));
     }
 
     [Fact]

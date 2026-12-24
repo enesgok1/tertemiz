@@ -6,6 +6,7 @@ namespace Tertemiz.Core.Safety;
 /// <summary>Bir silme işleminin dökümü.</summary>
 public sealed record DeletionSummary
 {
+    /// <summary>Diskte gerçekten boşalan yer. Başka bir klasörde de adı olan (hard link) dosyalar yer açmaz, sayılmaz.</summary>
     public long FreedBytes { get; init; }
 
     public int Deleted { get; init; }
@@ -25,15 +26,23 @@ public sealed record DeletionSummary
 /// <summary>Kalıcı silme. Her silme önce <see cref="PathGuard"/>'dan, sonra tutamaç üzerinden konum doğrulamasından geçer.</summary>
 public sealed class SafeDeleter(PathGuard guard)
 {
+    /// <summary>Bu derinliğe kadar alt klasörler aynı anda silinir; daha derinde kazancı kalmaz.</summary>
+    private const int ParallelDepth = 4;
+
+    private static readonly int Workers = Math.Clamp(Environment.ProcessorCount / 2, 2, 8);
+
     /// <summary>Klasörün kendisini bırakıp tarife uyan içeriğini siler.</summary>
-    public DeletionSummary Sweep(FolderSweep sweep, DateTime nowUtc, CancellationToken cancellation = default)
+    /// <param name="onFreed">Her silinen dosyada boşalan bayt ile çağrılır (birden çok iş parçacığından).</param>
+    public DeletionSummary Sweep(
+        FolderSweep sweep, DateTime nowUtc, Action<long>? onFreed = null, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(sweep);
 
-        // Tarif tek bir dosyayı da gösterebilir (ör. C:\Windows\MEMORY.DMP).
         if (File.Exists(sweep.Root))
         {
-            return DeleteFile(sweep.Root, Path.GetDirectoryName(sweep.Root)!);
+            return sweep.SingleFile(sweep.CutoffUtc(nowUtc)) is { } file
+                ? DeleteFile(file.FullName, file.DirectoryName!)
+                : new DeletionSummary();
         }
 
         if (!Directory.Exists(sweep.Root))
@@ -57,8 +66,8 @@ public sealed class SafeDeleter(PathGuard guard)
             return new DeletionSummary { Refusal = finalVerdict.Reason };
         }
 
-        var counter = new Counter();
-        SweepFolder(finalRoot, sweep, sweep.CutoffUtc(nowUtc), finalRoot, counter, cancellation);
+        var counter = new Counter(onFreed);
+        SweepFolder(finalRoot, new SweepRun(sweep, sweep.CutoffUtc(nowUtc), finalRoot, counter, cancellation), depth: 0);
         return counter.ToSummary();
     }
 
@@ -100,7 +109,8 @@ public sealed class SafeDeleter(PathGuard guard)
         string relative = Path.GetRelativePath(root, target);
         string finalTarget = Path.Combine(finalRoot, relative);
         var counter = new Counter();
-        SweepFolder(finalTarget, new FolderSweep(finalTarget), DateTime.MaxValue, finalRoot, counter, cancellation);
+        SweepFolder(
+            finalTarget, new SweepRun(new FolderSweep(finalTarget), DateTime.MaxValue, finalRoot, counter, cancellation), depth: 0);
         RemoveEntry(finalTarget, isDirectory: true, length: 0, finalRoot, counter);
         return counter.ToSummary();
     }
@@ -133,31 +143,48 @@ public sealed class SafeDeleter(PathGuard guard)
         return counter.ToSummary();
     }
 
-    private static void SweepFolder(
-        string folder, FolderSweep sweep, DateTime cutoffUtc, string finalRoot, Counter counter, CancellationToken cancellation)
+    private sealed record SweepRun(
+        FolderSweep Sweep, DateTime CutoffUtc, string FinalRoot, Counter Counter, CancellationToken Cancellation);
+
+    private static void SweepFolder(string folder, SweepRun run, int depth)
     {
         // Liste baştan alınır: silerken gezilen klasörde giriş atlanmasın.
-        foreach (WalkEntry entry in Snapshot(folder))
+        List<WalkEntry> entries = Snapshot(folder);
+        foreach (WalkEntry file in entries.Where(entry => !entry.IsDirectory))
         {
-            cancellation.ThrowIfCancellationRequested();
-
-            if (entry.IsDirectory)
+            run.Cancellation.ThrowIfCancellationRequested();
+            if (run.Sweep.Matches(file.Name, file.NewestUtc, file.Attributes, run.CutoffUtc))
             {
-                if (!entry.IsLink && sweep.Recurse)
-                {
-                    SweepFolder(entry.Path, sweep, cutoffUtc, finalRoot, counter, cancellation);
-                }
+                RemoveEntry(file.Path, isDirectory: false, file.Length, run.FinalRoot, run.Counter);
+            }
+        }
 
-                // Bağlantının içine girilmez; yalnızca bağlantının kendisi kaldırılır, gösterdiği klasör yerinde kalır.
-                if (sweep.RemovesFolders && entry.NewestUtc < cutoffUtc && (entry.IsLink || IsEmpty(entry.Path)))
-                {
-                    RemoveEntry(entry.Path, isDirectory: true, length: 0, finalRoot, counter);
-                }
-            }
-            else if (sweep.Matches(entry.Name, entry.NewestUtc, entry.Attributes, cutoffUtc))
-            {
-                RemoveEntry(entry.Path, isDirectory: false, entry.Length, finalRoot, counter);
-            }
+        List<WalkEntry> folders = [.. entries.Where(entry => entry.IsDirectory)];
+        if (depth < ParallelDepth && folders.Count > 1)
+        {
+            Parallel.ForEach(
+                folders,
+                new ParallelOptions { MaxDegreeOfParallelism = Workers, CancellationToken = run.Cancellation },
+                child => SweepChild(child, run, depth + 1));
+        }
+        else
+        {
+            folders.ForEach(child => SweepChild(child, run, depth + 1));
+        }
+    }
+
+    private static void SweepChild(WalkEntry folder, SweepRun run, int depth)
+    {
+        run.Cancellation.ThrowIfCancellationRequested();
+        if (!folder.IsLink && run.Sweep.Recurse)
+        {
+            SweepFolder(folder.Path, run, depth);
+        }
+
+        // Bağlantının içine girilmez; yalnızca bağlantının kendisi kaldırılır, gösterdiği klasör yerinde kalır.
+        if (run.Sweep.RemovesFolders && folder.NewestUtc < run.CutoffUtc && (folder.IsLink || IsEmpty(folder.Path)))
+        {
+            RemoveEntry(folder.Path, isDirectory: true, length: 0, run.FinalRoot, run.Counter);
         }
     }
 
@@ -194,8 +221,13 @@ public sealed class SafeDeleter(PathGuard guard)
             string? finalPath = FileHandle.GetFinalPath(handle);
             if (finalPath is null || finalPath.Length <= finalRoot.Length || !PathGuard.IsSameOrInside(finalPath, finalRoot))
             {
-                counter.Denied++;
+                counter.AddDenied();
                 return;
+            }
+
+            if (!isDirectory && FileHandle.HasOtherNames(handle))
+            {
+                length = 0;
             }
 
             error = FileHandle.Delete(handle);
@@ -204,31 +236,50 @@ public sealed class SafeDeleter(PathGuard guard)
         switch (error)
         {
             case Win32.ERROR_SUCCESS:
-                counter.FreedBytes += length;
-                counter.Deleted += isDirectory ? 0 : 1;
+                if (!isDirectory)
+                {
+                    counter.AddDeleted(length);
+                }
+
                 break;
             case Win32.ERROR_FILE_NOT_FOUND or Win32.ERROR_PATH_NOT_FOUND:
                 break;
             case Win32.ERROR_SHARING_VIOLATION or Win32.ERROR_LOCK_VIOLATION or Win32.ERROR_USER_MAPPED_FILE:
-                counter.InUse++;
+                counter.AddInUse();
                 break;
             case Win32.ERROR_DIR_NOT_EMPTY:
                 break;
             default:
                 // Boş klasörün kaldırılamaması kullanıcıyı ilgilendirmez, dosya kalmışsa sayılır.
-                counter.Denied += isDirectory ? 0 : 1;
+                if (!isDirectory)
+                {
+                    counter.AddDenied();
+                }
+
                 break;
         }
     }
 
-    private sealed class Counter
+    /// <summary>Birden çok iş parçacığı aynı anda yazar.</summary>
+    private sealed class Counter(Action<long>? onFreed = null)
     {
-        public long FreedBytes;
-        public int Deleted;
-        public int InUse;
-        public int Denied;
+        private long _freedBytes;
+        private int _deleted;
+        private int _inUse;
+        private int _denied;
+
+        public void AddDeleted(long bytes)
+        {
+            Interlocked.Add(ref _freedBytes, bytes);
+            Interlocked.Increment(ref _deleted);
+            onFreed?.Invoke(bytes);
+        }
+
+        public void AddInUse() => Interlocked.Increment(ref _inUse);
+
+        public void AddDenied() => Interlocked.Increment(ref _denied);
 
         public DeletionSummary ToSummary() =>
-            new() { FreedBytes = FreedBytes, Deleted = Deleted, InUse = InUse, Denied = Denied };
+            new() { FreedBytes = _freedBytes, Deleted = _deleted, InUse = _inUse, Denied = _denied };
     }
 }

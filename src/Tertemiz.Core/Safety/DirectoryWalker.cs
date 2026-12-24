@@ -19,6 +19,9 @@ public readonly record struct WalkEntry(string Path, string Name, long Length, D
     public bool IsCloudOnly => DirectoryWalker.IsCloudOnly(Attributes);
 }
 
+/// <summary>Dosya ölçüme ya da temizliğe girsin mi?</summary>
+internal delegate bool FileFilter(ReadOnlySpan<char> fileName, DateTime newestUtc, FileAttributes attributes);
+
 /// <summary>Klasörleri bağlantıların içine girmeden, erişilemeyen yerleri atlayarak gezer.</summary>
 public static class DirectoryWalker
 {
@@ -48,12 +51,12 @@ public static class DirectoryWalker
     /// Dosyanın yaşı. Arşivden çıkan dosyanın değiştirilme tarihi yıllar öncesini gösterebilir;
     /// oluşturulma tarihiyle birlikte en yenisi alınır ki yeni açılmış dosya "eski" sayılmasın.
     /// </summary>
-    internal static DateTime NewestTimeUtc(ref FileSystemEntry entry)
-    {
-        DateTime written = entry.LastWriteTimeUtc.UtcDateTime;
-        DateTime created = entry.CreationTimeUtc.UtcDateTime;
-        return created > written ? created : written;
-    }
+    internal static DateTime NewestTimeUtc(ref FileSystemEntry entry) =>
+        Newest(entry.LastWriteTimeUtc.UtcDateTime, entry.CreationTimeUtc.UtcDateTime);
+
+    internal static DateTime NewestTimeUtc(FileInfo file) => Newest(file.LastWriteTimeUtc, file.CreationTimeUtc);
+
+    private static DateTime Newest(DateTime written, DateTime created) => created > written ? created : written;
 
     /// <summary>Klasörün hemen altındakileri verir. Klasör yoksa ya da okunamıyorsa boş döner.</summary>
     public static IEnumerable<WalkEntry> List(string folder) => Enumerate(folder, TopLevel, null);
@@ -118,50 +121,42 @@ public static class DirectoryWalker
         entry.IsDirectory);
 
     /// <summary>Klasörün toplam boyutunu ve en yeni dosyasını bulur. Bağlantıların içi sayılmaz.</summary>
-    public static FolderMeasure Measure(string folder, CancellationToken cancellation = default)
+    public static FolderMeasure Measure(string folder, CancellationToken cancellation = default) =>
+        Measure(folder, recurse: true, static (_, _, attributes) => !IsCloudOnly(attributes), cancellation);
+
+    /// <summary>Yalnızca süzgece uyan dosyaları ölçer.</summary>
+    internal static FolderMeasure Measure(string folder, bool recurse, FileFilter include, CancellationToken cancellation)
     {
         if (!Directory.Exists(folder))
         {
             return FolderMeasure.Empty;
         }
 
-        long bytes = 0;
-        int files = 0;
-        DateTime newest = DateTime.MinValue;
-
-        try
-        {
-            var sizes = new FileSystemEnumerable<(long Length, DateTime Newest)>(
-                folder,
-                static (ref FileSystemEntry entry) => (entry.Length, NewestTimeUtc(ref entry)),
-                Recursive)
+        IReadOnlyCollection<Total> totals = FolderCrawler.Crawl<Total>(
+            [folder],
+            recurse,
+            enter: null,
+            (ref FileSystemEntry entry, Total total) =>
             {
-                ShouldIncludePredicate = static (ref FileSystemEntry entry) =>
-                    !entry.IsDirectory && !IsCloudOnly(entry.Attributes),
-                ShouldRecursePredicate = static (ref FileSystemEntry entry) =>
-                    (entry.Attributes & FileAttributes.ReparsePoint) == 0,
-            };
-
-            foreach ((long length, DateTime time) in sizes)
-            {
-                if ((files & 0x3FF) == 0)
+                DateTime newest = NewestTimeUtc(ref entry);
+                if (include(entry.FileName, newest, entry.Attributes))
                 {
-                    cancellation.ThrowIfCancellationRequested();
+                    total.Bytes += entry.Length;
+                    total.Files++;
+                    total.Newest = Newest(total.Newest, newest);
                 }
+            },
+            cancellation);
 
-                bytes += length;
-                files++;
-                if (time > newest)
-                {
-                    newest = time;
-                }
-            }
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // Tarama sırasında silinen ya da kilitlenen klasör: o ana kadar ölçülen yeterli.
-        }
+        int files = totals.Sum(total => total.Files);
+        return new FolderMeasure(
+            totals.Sum(total => total.Bytes), files, files == 0 ? null : totals.Max(total => total.Newest).ToLocalTime());
+    }
 
-        return new FolderMeasure(bytes, files, files == 0 ? null : newest.ToLocalTime());
+    private sealed class Total
+    {
+        public long Bytes;
+        public int Files;
+        public DateTime Newest = DateTime.MinValue;
     }
 }

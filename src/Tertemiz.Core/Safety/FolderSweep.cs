@@ -27,63 +27,25 @@ public sealed record FolderSweep(string Root)
         && !DirectoryWalker.IsCloudOnly(attributes)
         && (Pattern is null || FileSystemName.MatchesSimpleExpression(Pattern, fileName));
 
+    /// <summary>Tarif tek bir dosyayı da gösterebilir (ör. C:\Windows\MEMORY.DMP). Uymuyorsa ya da yoksa null.</summary>
+    internal FileInfo? SingleFile(DateTime cutoffUtc)
+    {
+        var file = new FileInfo(Root);
+        return file.Exists && Matches(file.Name, DirectoryWalker.NewestTimeUtc(file), file.Attributes, cutoffUtc) ? file : null;
+    }
+
     /// <summary>Silinecek dosyaları ölçer. Hiçbir şeyi değiştirmez.</summary>
     public FolderMeasure Measure(DateTime nowUtc, CancellationToken cancellation = default)
     {
         DateTime cutoff = CutoffUtc(nowUtc);
         if (!Directory.Exists(Root))
         {
-            // Tarif tek bir dosyayı da gösterebilir (ör. C:\Windows\MEMORY.DMP).
-            var file = new FileInfo(Root);
-            return file.Exists
-                ? new FolderMeasure(file.Length, 1, file.LastWriteTime)
+            return SingleFile(cutoff) is { } file
+                ? new FolderMeasure(file.Length, 1, DirectoryWalker.NewestTimeUtc(file).ToLocalTime())
                 : FolderMeasure.Empty;
         }
 
-        long bytes = 0;
-        int files = 0;
-        DateTime newest = DateTime.MinValue;
-        var options = new EnumerationOptions
-        {
-            RecurseSubdirectories = Recurse,
-            IgnoreInaccessible = true,
-            AttributesToSkip = 0,
-        };
-
-        try
-        {
-            var matching = new FileSystemEnumerable<(long Length, DateTime Newest)>(
-                Root,
-                static (ref FileSystemEntry entry) => (entry.Length, DirectoryWalker.NewestTimeUtc(ref entry)),
-                options)
-            {
-                ShouldIncludePredicate = (ref FileSystemEntry entry) =>
-                    !entry.IsDirectory
-                    && Matches(entry.FileName, DirectoryWalker.NewestTimeUtc(ref entry), entry.Attributes, cutoff),
-                ShouldRecursePredicate = static (ref FileSystemEntry entry) =>
-                    (entry.Attributes & FileAttributes.ReparsePoint) == 0,
-            };
-
-            foreach ((long length, DateTime time) in matching)
-            {
-                if ((files & 0x3FF) == 0)
-                {
-                    cancellation.ThrowIfCancellationRequested();
-                }
-
-                bytes += length;
-                files++;
-                if (time > newest)
-                {
-                    newest = time;
-                }
-            }
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // Klasör tarama sırasında silindi ya da okunamıyor: ölçülen kadarı gösterilir.
-        }
-
-        return new FolderMeasure(bytes, files, files == 0 ? null : newest.ToLocalTime());
+        return DirectoryWalker.Measure(
+            Root, Recurse, (name, newestUtc, attributes) => Matches(name, newestUtc, attributes, cutoff), cancellation);
     }
 }

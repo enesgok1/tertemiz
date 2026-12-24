@@ -74,7 +74,12 @@ public sealed class Sandbox : IDisposable
     }
 
     /// <summary>Klasör bağlantısı (junction) oluşturur; yönetici izni gerektirmez.</summary>
-    public static void Junction(string link, string target)
+    public static void Junction(string link, string target) => MakeLink("/J", link, target);
+
+    /// <summary>Aynı dosyaya ikinci bir ad (hard link) verir.</summary>
+    public static void HardLink(string link, string target) => MakeLink("/H", link, target);
+
+    private static void MakeLink(string kind, string link, string target)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(link)!);
         var start = new ProcessStartInfo("cmd.exe")
@@ -83,7 +88,7 @@ public sealed class Sandbox : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (string argument in (string[])["/c", "mklink", "/J", link, target])
+        foreach (string argument in (string[])["/c", "mklink", kind, link, target])
         {
             start.ArgumentList.Add(argument);
         }
@@ -92,7 +97,7 @@ public sealed class Sandbox : IDisposable
         process.WaitForExit();
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException("Junction oluşturulamadı: " + process.StandardError.ReadToEnd());
+            throw new InvalidOperationException("Bağlantı oluşturulamadı: " + process.StandardError.ReadToEnd());
         }
     }
 

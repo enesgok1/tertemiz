@@ -134,6 +134,17 @@ internal static unsafe class FileHandle
         }
     }
 
+    /// <summary>
+    /// Dosyanın diskte başka bir adı daha var mı (hard link)? Varsa bu ad silinince yer boşalmaz:
+    /// uv gibi araçlar önbellekteki dosyayı projelerle böyle paylaşır.
+    /// </summary>
+    public static bool HasOtherNames(SafeFileHandle handle)
+    {
+        var info = default(Win32.FILE_STANDARD_INFO);
+        return Win32.GetFileInformationByHandleEx(handle, Win32.FileStandardInfo, &info, (uint)sizeof(Win32.FILE_STANDARD_INFO))
+            && info.NumberOfLinks > 1;
+    }
+
     /// <summary>Dosyanın diskteki kimliği. Aynı kimlik, iki adın aynı dosya olduğunu (hard link) gösterir.</summary>
     public static (ulong Volume, ulong Low, ulong High)? GetFileId(string path)
     {
