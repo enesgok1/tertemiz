@@ -60,6 +60,24 @@
       </Border>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type pages:ThreatRow}">
+      <Border Padding="16,10,16,12" Style="{StaticResource Row}">
+        <StackPanel>
+          <WrapPanel>
+            <TextBlock Margin="0,0,8,0" Style="{StaticResource Strong}" Text="{Binding Title}" />
+            <ui:Badge Text="{Binding BadgeText}" Tone="{Binding Tone}" />
+          </WrapPanel>
+          <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="{Binding Detail}" />
+          <TextBlock Margin="0,2,0,0" Style="{StaticResource Body}" Text="{Binding Place}"
+                     Visibility="{Binding Place, Converter={ui:ShowIf}}" />
+          <ui:Banner Style="{StaticResource Note}" Text="{Binding Note}" Tone="Warn" />
+          <Button Margin="0,10,0,0" HorizontalAlignment="Left" AutomationProperties.Name="{Binding Detail, StringFormat='Klasörde göster: {0}'}"
+                  ui:Icon.Glyph="{x:Static ui:Glyphs.OpenFolder}" Command="{Binding ShowInFolder}" Content="Klasörde göster"
+                  Visibility="{Binding ShowInFolder, Converter={ui:ShowIf}}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
     <DataTemplate x:Key="GoodRow" DataType="{x:Type pages:ProtectionRow}">
       <Border Padding="16,10,16,12" Style="{StaticResource Row}">
         <StackPanel>
@@ -86,11 +104,15 @@
     <ScrollViewer Visibility="{Binding Stage, Converter={ui:ShowIf Is=Ready}}">
       <StackPanel Style="{StaticResource PageBody}">
         <ui:PageHeader Title="Koruma"
-                       Description="Hile ya da crack kurulurken kapatılan güvenlik ayarları açık mı, ona bakar. Hiçbir ayarı kendiliğinden değiştirmez." />
+                       Description="Hile ya da crack kurulurken kapatılan güvenlik ayarlarına ve Windows'un yakaladığı virüslere bakar. Hiçbir ayarı kendiliğinden değiştirmez." />
+        <ui:Banner Margin="0,0,0,16" Text="{Binding Threats.ActiveNotice}" Tone="Danger">
+          <Button HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.Defender}" AutomationProperties.Name="Etkin tehdit için Windows Güvenliği'ni aç"
+                  Command="{Binding OpenWindowsSecurity}" Content="Windows Güvenliği'ni aç" />
+        </ui:Banner>
         <TextBlock Margin="0,0,0,16" ui:Live.Text="{Binding Summary}" FontSize="15" Style="{StaticResource Strong}"
                    Visibility="{Binding Summary, Converter={ui:ShowIf}}" />
         <ui:Repeater ItemTemplate="{StaticResource ProblemCard}" ItemsSource="{Binding Problems}" />
-        <ui:EmptyState Margin="0,0,0,12" Title="Her şey yolunda" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
+        <ui:EmptyState Margin="0,0,0,12" Title="Ayarlar yolunda" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
                        Description="Bakılan güvenlik ayarlarının hepsi açık."
                        Visibility="{Binding Problems, Converter={ui:ShowIf Not=True}}" />
 
@@ -112,6 +134,39 @@
             </ToggleButton>
             <ui:Repeater ItemTemplate="{StaticResource GoodRow}" ItemsSource="{Binding Good}"
                           Visibility="{Binding IsGoodExpanded, Converter={ui:ShowIf}}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Kayıt yoksa ya da okunamadıysa açılacak bir şey yoktur, kart yalnızca bunu söyler. -->
+        <Border Margin="0,0,0,12" Padding="0" DataContext="{Binding Threats}" Style="{StaticResource Card}">
+          <StackPanel>
+            <StackPanel Margin="16" Visibility="{Binding Rows, Converter={ui:ShowIf Not=True}}">
+              <TextBlock FontSize="15" Style="{StaticResource Strong}" Text="Virüs geçmişi" />
+              <TextBlock Margin="0,4,0,0" Style="{StaticResource Body}" Text="{Binding Summary}" />
+            </StackPanel>
+            <StackPanel Visibility="{Binding Rows, Converter={ui:ShowIf}}">
+              <ToggleButton Margin="4,6" AutomationProperties.Name="Virüs geçmişi" AutomationProperties.HelpText="{Binding Summary}"
+                            IsChecked="{Binding IsExpanded}" Style="{StaticResource Fold}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <ui:Symbol Margin="4,0,14,0" FontSize="20" Foreground="{DynamicResource Accent}" Text="{x:Static ui:Glyphs.History}" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock FontSize="15" Style="{StaticResource Strong}" Text="Virüs geçmişi" />
+                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Summary}" />
+                  </StackPanel>
+                </Grid>
+              </ToggleButton>
+              <StackPanel Visibility="{Binding IsExpanded, Converter={ui:ShowIf}}">
+                <TextBlock Margin="16,0,16,14" Style="{StaticResource Muted}"
+                           Text="Microsoft Defender'ın bu bilgisayarda yakaladıkları. Başka bir virüs programının kayıtları burada görünmez, Windows eski kayıtları zamanla silebilir." />
+                <ui:Repeater ItemsSource="{Binding Rows}" />
+                <TextBlock Margin="16,10,16,14" Style="{StaticResource Muted}" Text="{Binding MoreText}"
+                           Visibility="{Binding MoreText, Converter={ui:ShowIf}}" />
+              </StackPanel>
+            </StackPanel>
           </StackPanel>
         </Border>
 

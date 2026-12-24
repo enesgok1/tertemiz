@@ -182,6 +182,27 @@ internal static class Samples
         ],
     };
 
+    /// <summary>Defender'ın sırayla: karantinaya aldığı, izin verilen, sonucu bilinmeyen ve sildiği tehditler.</summary>
+    public static IReadOnlyList<CaughtThreat> Threats { get; } =
+    [
+        new(
+            "Trojan:Win32/Wacatac.B!ml",
+            DateTime.Now.AddDays(-3),
+            ThreatOutcome.Quarantined,
+            false,
+            [Home + @"\Downloads\Loader.zip", Home + @"\Downloads\Loader\Loader.exe", Home + @"\Downloads\Loader\d3d11.dll"],
+            []),
+        new(
+            "HackTool:Win32/AutoKMS",
+            DateTime.Now.AddDays(-20),
+            ThreatOutcome.Allowed,
+            false,
+            [Home + @"\Downloads\Anahtar\kms.exe"],
+            [Home + @"\Downloads\Anahtar\kms.exe"]),
+        new("Behavior:Win32/Persistence.A!ml", DateTime.Now.AddDays(-41), ThreatOutcome.Unfinished, false, [], []),
+        new("PUA:Win32/Packunwan", DateTime.Now.AddDays(-60), ThreatOutcome.Removed, false, [Home + @"\Downloads\ucretsiz-oyun.exe"], []),
+    ];
+
     public static QuarantineEntry Quarantined(string title, FindingCategory category, int daysAgo, bool requiresAdmin = false) => new(
         Home + @"\AppData\Local\Tertemiz\Karantina\" + title,
         new QuarantineRecord(

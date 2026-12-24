@@ -85,6 +85,9 @@ public interface IComputer
 
     Task<IReadOnlyList<ProtectionCheck>> CheckProtectionAsync();
 
+    /// <summary>Microsoft Defender'ın yakaladıkları, en yenisi önde. Defender cevap vermiyorsa null.</summary>
+    Task<IReadOnlyList<CaughtThreat>?> ReadThreatsAsync();
+
     Task<bool> RemoveExclusionAsync(DefenderExclusion exclusion);
 
     Task<bool> DisableHostsEntryAsync(HostsEntry entry);

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Tertemiz.App.Controls;
 using Tertemiz.App.Pages;
 using Tertemiz.App.Services;
 using Tertemiz.App.Shell;
@@ -22,7 +23,7 @@ public sealed class ProtectionScreenTests(Ui ui)
         MemoryIntegrity = true,
     };
 
-    private readonly FakeComputer _computer = new() { Protection = Checks(Samples.Weakened) };
+    private readonly FakeComputer _computer = new() { Protection = Checks(Samples.Weakened), Threats = Caught(Samples.Threats) };
 
     [Theory]
     [InlineData("koyu", AppTheme.Dark, 1100, 1061, 1.0)]
@@ -77,7 +78,7 @@ public sealed class ProtectionScreenTests(Ui ui)
         using var window = new TestWindow(shell);
         ProtectionPageModel page = Open(shell);
         await window.SaveAsync("koruma-4-yolunda");
-        Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "Her şey yolunda");
+        Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "Ayarlar yolunda");
         Assert.Null(page.Summary);
         Assert.Null(page.Alert);
         await Ui.RunAsync(page.OpenWindowsSecurity);
@@ -221,6 +222,93 @@ public sealed class ProtectionScreenTests(Ui ui)
         await page.ShowAsync();
         Assert.DoesNotContain(page.Problems, row => row.Title.StartsWith("Kullanıcı Hesabı", StringComparison.Ordinal));
     });
+
+    [Fact]
+    public Task Virüs_geçmişi_yalnızca_bakılacak_bir_kayıt_varsa_kendiliğinden_açılır() => ui.Run(async () =>
+    {
+        var shell = new ShellViewModel(_computer);
+        using var window = new TestWindow(shell, height: 1061);
+        ProtectionPageModel page = Open(shell);
+        await Ui.SettleAsync();
+        Assert.True(page.Threats.IsExpanded);
+        Assert.Equal("4 kayıt, sonuncusu 3 gün önce. 1 tanesine bakman iyi olur.", page.Threats.Summary);
+        Assert.Equal(["Windows karantinasında", "İzin verilmiş", "Sonucu bilinmiyor", "Silindi"], page.Threats.Rows.Select(row => row.BadgeText));
+        Assert.EndsWith(@"Loader.zip ve 2 dosya daha", page.Threats.Rows[0].Place, StringComparison.Ordinal);
+        Assert.Null(page.Threats.Rows[0].ShowInFolder);
+
+        ThreatRow allowed = page.Threats.Rows[1];
+        await Ui.RunAsync(allowed.ShowInFolder!);
+        Assert.Equal([$"göster: {allowed.Place}"], _computer.Calls);
+
+        _computer.Threats = Caught([Samples.Threats[0]]);
+        shell = new ShellViewModel(_computer);
+        page = Open(shell);
+        await Ui.SettleAsync();
+        Assert.False(page.Threats.IsExpanded);
+        Assert.Equal("1 kayıt, sonuncusu 3 gün önce.", page.Threats.Summary);
+    });
+
+    [Fact]
+    public Task Etkin_tehdit_sayfanın_başında_ve_menüde_görünür() => ui.Run(async () =>
+    {
+        CaughtThreat threat = Samples.Threats[0];
+        _computer.Protection = Checks(Sound);
+        _computer.Threats = Caught([threat with { Outcome = ThreatOutcome.Unfinished, IsActive = true, Remaining = [threat.Files[0]] }]);
+        var shell = new ShellViewModel(_computer);
+        using var window = new TestWindow(shell);
+        await Ui.SettleAsync();
+        Assert.Equal("Koruma, 1 önemli sorun", shell.Pages.Single(page => page.Kind == PageKind.Protection).Announcement);
+
+        ProtectionPageModel page = Open(shell);
+        await window.SaveAsync("koruma-8-etkin-tehdit");
+        Assert.Contains(window.Visible<Banner>(), banner => banner.Tone == Tone.Danger && banner.Text == page.Threats.ActiveNotice);
+        Assert.Equal("Hâlâ etkin", Assert.Single(page.Threats.Rows).BadgeText);
+
+        // Windows temizleyince uyarı da menüdeki işaret de kalkar.
+        _computer.Threats = Caught([threat]);
+        await page.ShowAsync();
+        Assert.Null(page.Threats.ActiveNotice);
+        Assert.Null(page.Alert);
+    });
+
+    [Fact]
+    public Task Virüs_geçmişi_boşsa_ya_da_okunamazsa_bunu_söyler() => ui.Run(async () =>
+    {
+        _computer.Threats = Caught([]);
+        var shell = new ShellViewModel(_computer);
+        using var window = new TestWindow(shell);
+        ProtectionPageModel page = Open(shell);
+        await Ui.SettleAsync();
+        Assert.StartsWith("Microsoft Defender'ın kayıtlarında yakalanmış virüs yok.", page.Threats.Summary, StringComparison.Ordinal);
+
+        _computer.Threats = Caught(null);
+        await page.ShowAsync();
+        Assert.StartsWith("Okunamadı.", page.Threats.Summary, StringComparison.Ordinal);
+        window.Visible<ScrollViewer>().First(scroll => scroll.ScrollableHeight > 0).ScrollToEnd();
+        await window.SaveAsync("koruma-9-gecmis-okunamadi");
+        Assert.Contains(window.Visible<TextBlock>(), text => text.Text == page.Threats.Summary);
+    });
+
+    [Fact]
+    public Task Değişmeyen_virüs_geçmişi_yeniden_kurulmaz_uzunsa_başı_gösterilir() => ui.Run(async () =>
+    {
+        var shell = new ShellViewModel(_computer);
+        ProtectionPageModel page = Open(shell);
+        await Ui.SettleAsync();
+        IReadOnlyList<ThreatRow> before = page.Threats.Rows;
+        page.Threats.IsExpanded = false;
+        _computer.Threats = Caught([.. Samples.Threats.Select(threat => threat with { Files = [.. threat.Files] })]);
+        await page.ShowAsync();
+        Assert.Same(before, page.Threats.Rows);
+        Assert.False(page.Threats.IsExpanded);
+
+        _computer.Threats = Caught([.. Enumerable.Repeat(Samples.Threats[0], 53)]);
+        await page.ShowAsync();
+        Assert.Equal(50, page.Threats.Rows.Count);
+        Assert.Equal("3 eski kayıt daha var.", page.Threats.MoreText);
+    });
+
+    private static Task<IReadOnlyList<CaughtThreat>?> Caught(IReadOnlyList<CaughtThreat>? threats) => Task.FromResult(threats);
 
     private static Task<IReadOnlyList<ProtectionCheck>> Checks(ProtectionState state) =>
         Task.FromResult(ProtectionReport.Create(state, DateTime.Now));

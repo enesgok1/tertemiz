@@ -59,6 +59,9 @@ internal sealed class FakeComputer : IComputer
     /// <summary>Koruma ayarları. Menüdeki işaret için açılışta da okunur, o yüzden <see cref="Gate"/>'i beklemez; bekletmek için bitmeyen görev verilir.</summary>
     public Task<IReadOnlyList<ProtectionCheck>> Protection { get; set; } = Task.FromResult<IReadOnlyList<ProtectionCheck>>([]);
 
+    /// <summary>Defender'ın yakaladıkları; koruma ayarları gibi açılışta da okunur.</summary>
+    public Task<IReadOnlyList<CaughtThreat>?> Threats { get; set; } = Task.FromResult<IReadOnlyList<CaughtThreat>?>([]);
+
     /// <summary>Tertemiz'in kısayolunun durduğu yerler.</summary>
     public List<ShortcutPlace> Shortcuts { get; } = [];
 
@@ -217,6 +220,8 @@ internal sealed class FakeComputer : IComputer
         usage.Where(program => program.Path == entry.ExecutablePath).Sum(program => program.Memory);
 
     public Task<IReadOnlyList<ProtectionCheck>> CheckProtectionAsync() => Protection;
+
+    public Task<IReadOnlyList<CaughtThreat>?> ReadThreatsAsync() => Threats;
 
     public Task<bool> RemoveExclusionAsync(DefenderExclusion exclusion) => Task.FromResult(Record("tarama dışından çıkar: " + exclusion.Value));
 

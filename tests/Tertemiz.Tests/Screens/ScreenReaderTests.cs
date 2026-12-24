@@ -29,6 +29,7 @@ public sealed class ScreenReaderTests(Ui ui)
         Startup = Samples.Startup,
         Programs = Samples.Programs,
         Protection = Task.FromResult(ProtectionReport.Create(Samples.Weakened, DateTime.Now)),
+        Threats = Task.FromResult<IReadOnlyList<CaughtThreat>?>(Samples.Threats),
         History = Samples.History,
     };
 
@@ -60,6 +61,7 @@ public sealed class ScreenReaderTests(Ui ui)
     {
         _computer.Gate = new TaskCompletionSource().Task;
         _computer.Protection = new TaskCompletionSource<IReadOnlyList<ProtectionCheck>>().Task;
+        _computer.Threats = new TaskCompletionSource<IReadOnlyList<CaughtThreat>?>().Task;
         return CheckAsync(new ShellViewModel(_computer), kind, UseAsync);
     });
 
@@ -71,6 +73,7 @@ public sealed class ScreenReaderTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         _computer.Gate = Task.FromException(new IOException("deneme"));
         _computer.Protection = Task.FromException<IReadOnlyList<ProtectionCheck>>(new IOException("deneme"));
+        _computer.Threats = Task.FromException<IReadOnlyList<CaughtThreat>?>(new IOException("deneme"));
         await CheckAsync(shell, kind, UseAsync);
     });
 
@@ -119,7 +122,7 @@ public sealed class ScreenReaderTests(Ui ui)
                 startup.Sections.ToList().ForEach(section => section.IsExpanded = true);
                 break;
             case ProtectionPageModel protection:
-                protection.IsGoodExpanded = true;
+                (protection.IsGoodExpanded, protection.Threats.IsExpanded) = (true, true);
                 break;
             case QuarantinePageModel quarantine:
                 quarantine.History.ToList().ForEach(cleanup => cleanup.IsExpanded = true);

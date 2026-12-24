@@ -178,6 +178,8 @@ public sealed class Computer : IComputer
     public Task<IReadOnlyList<ProtectionCheck>> CheckProtectionAsync() =>
         Task.Run(() => ProtectionReport.Create(ProtectionState.Read(new HostsFile(_paths)), DateTime.Now));
 
+    public Task<IReadOnlyList<CaughtThreat>?> ReadThreatsAsync() => Task.Run(ThreatHistory.Read);
+
     public Task<bool> RemoveExclusionAsync(DefenderExclusion exclusion) =>
         Task.Run(() => DefenderExclusions.RemoveAsync(exclusion, CancellationToken.None));
 

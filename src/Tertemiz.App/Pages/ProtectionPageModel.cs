@@ -15,7 +15,10 @@ public enum ProtectionStage
     Failed,
 }
 
-/// <summary>Hile ya da crack kurulurken kapatılan güvenlik ayarları açık mı? Hiçbir ayarı kendiliğinden değiştirmez.</summary>
+/// <summary>
+/// Hile ya da crack kurulurken kapatılan güvenlik ayarları açık mı, Defender daha önce virüs yakalamış mı?
+/// Hiçbir ayarı kendiliğinden değiştirmez.
+/// </summary>
 public sealed class ProtectionPageModel : PageModel
 {
     private const string WindowsSecurity = "windowsdefender://threat/";
@@ -29,7 +32,8 @@ public sealed class ProtectionPageModel : PageModel
     {
         _computer = computer;
         _prompts = prompts;
-        Read = new AsyncCommand(ReadAsync);
+        Threats = new ThreatHistoryModel(computer, prompts);
+        Read = new AsyncCommand(ShowAsync);
         OpenWindowsSecurity = new Command(() =>
         {
             if (!_computer.Open(WindowsSecurity))
@@ -79,14 +83,23 @@ public sealed class ProtectionPageModel : PageModel
         set => Set(ref field, value);
     }
 
+    /// <summary>Microsoft Defender'ın daha önce yakaladıkları.</summary>
+    public ThreatHistoryModel Threats { get; }
+
     public ICommand Read { get; }
 
     public ICommand OpenWindowsSecurity { get; }
 
     /// <summary>Kullanıcı ayarı Windows'ta değiştirip dönünce sayfa kendiliğinden güncellensin diye her gelişte okunur.</summary>
-    public override Task ShowAsync() => ReadAsync();
+    public override Task ShowAsync() => Task.WhenAll(ReadChecksAsync(), ReadThreatsAsync());
 
-    private async Task ReadAsync()
+    private async Task ReadThreatsAsync()
+    {
+        await Threats.ReadAsync();
+        UpdateAlert();
+    }
+
+    private async Task ReadChecksAsync()
     {
         try
         {
@@ -110,14 +123,14 @@ public sealed class ProtectionPageModel : PageModel
     private void Show(IReadOnlyList<ProtectionCheck> checks)
     {
         _checks = checks;
-        ProtectionRow[] rows = [.. checks.Select(check => new ProtectionRow(check, _computer, _prompts, ReadAsync))];
+        ProtectionRow[] rows = [.. checks.Select(check => new ProtectionRow(check, _computer, _prompts, ReadChecksAsync))];
         Problems = [.. rows.Where(row => row.Level != ProtectionLevel.Good)];
         Good = [.. rows.Where(row => row.Level == ProtectionLevel.Good)];
 
         int important = checks.Count(check => check.Level == ProtectionLevel.Danger);
         int others = checks.Count(check => check.Level == ProtectionLevel.Attention);
         int unknown = Problems.Count - important - others;
-        Alert = important == 0 ? null : $"{Format.Number(important)} önemli sorun";
+        UpdateAlert();
         Summary = (important, others) switch
         {
             (0, 0) => unknown == 0 ? null : $"{Format.Number(unknown)} ayar okunamadı, geri kalanı yolunda.",
@@ -125,6 +138,12 @@ public sealed class ProtectionPageModel : PageModel
             (_, 0) => $"{Format.Number(important)} önemli sorun var.",
             _ => $"{Format.Number(important + others)} ayara bakman iyi olur, {Format.Number(important)} tanesi önemli.",
         };
+    }
+
+    private void UpdateAlert()
+    {
+        int important = _checks.Count(check => check.Level == ProtectionLevel.Danger) + Threats.ActiveCount;
+        Alert = important == 0 ? null : $"{Format.Number(important)} önemli sorun";
     }
 
     /// <summary>Kayıtların listeleri başvuruyla karşılaştırıldığı için içerikleri ayrıca karşılaştırılır.</summary>
