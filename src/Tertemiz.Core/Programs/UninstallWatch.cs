@@ -16,22 +16,26 @@ public static class UninstallWatch
     /// kopyaya bırakır. Bu yüzden açılan sürece değil, kayda ve dosyalara bakılır. Kullanıcı kaldırmaktan vazgeçerse
     /// bekleyiş ancak iptal edilince biter.
     /// </summary>
-    public static async Task WaitAsync(InstalledApp app, TimeSpan interval, CancellationToken cancellation)
+    public static Task WaitAsync(InstalledApp app, TimeSpan interval, CancellationToken cancellation) =>
+        WaitAsync(app, () => Task.Delay(interval, cancellation), cancellation);
+
+    /// <param name="pause">İki bakış arasındaki bekleyiş.</param>
+    internal static async Task WaitAsync(InstalledApp app, Func<Task> pause, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(app);
         do
         {
             while (app.Removal.IsGone() != true)
             {
-                await Task.Delay(interval, cancellation).ConfigureAwait(false);
+                await pause().ConfigureAwait(false);
             }
 
-            await WaitForFilesAsync(app.Folder, interval, cancellation).ConfigureAwait(false);
+            await WaitForFilesAsync(app.Folder, pause, cancellation).ConfigureAwait(false);
         }
         while (app.Removal.IsGone() != true); // Güncelleme eskisini kaldırıp yenisini kurar: kayıt geri geldiyse kaldırılmamıştır.
     }
 
-    private static async Task WaitForFilesAsync(string? folder, TimeSpan interval, CancellationToken cancellation)
+    private static async Task WaitForFilesAsync(string? folder, Func<Task> pause, CancellationToken cancellation)
     {
         int last = -1;
         int quiet = 0;
@@ -40,7 +44,7 @@ public static class UninstallWatch
             int files = folder is null ? 0 : DirectoryWalker.Measure(folder, cancellation).Files;
             quiet = files == last ? quiet + 1 : 0;
             last = files;
-            await Task.Delay(interval, cancellation).ConfigureAwait(false);
+            await pause().ConfigureAwait(false);
         }
     }
 }

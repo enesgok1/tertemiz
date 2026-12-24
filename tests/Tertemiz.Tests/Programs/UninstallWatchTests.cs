@@ -47,19 +47,22 @@ public sealed class UninstallWatchTests : IDisposable
     public async Task Kaldırıcı_dosyaları_silmeyi_bitirmeden_arama_başlamaz()
     {
         string folder = Path.Combine(_pc.Paths.ProgramFiles, "Oynatıcı");
-        string[] files = [.. Enumerable.Range(0, 6).Select(number => Sandbox.File(Path.Combine(folder, $"{number}.dll")))];
-        Task remover = Task.Run(async () =>
+        var files = new Queue<string>(Enumerable.Range(0, 6).Select(number => Sandbox.File(Path.Combine(folder, $"{number}.dll"))));
+
+        // Kaldırıcı her iki bakış arasında bir dosya siler.
+        Task DeleteNext()
         {
-            foreach (string file in files)
+            if (files.TryDequeue(out string? file))
             {
-                await Task.Delay(60);
                 File.Delete(file);
             }
-        });
 
-        await UninstallWatch.WaitAsync(App(new Scripted(_ => true), folder), TimeSpan.FromMilliseconds(50), CancellationToken.None).WaitAsync(Patience);
+            return Task.CompletedTask;
+        }
 
-        Assert.True(remover.IsCompleted);
+        await UninstallWatch.WaitAsync(App(new Scripted(_ => true), folder), DeleteNext, CancellationToken.None);
+
+        Assert.Empty(files);
     }
 
     [Fact]
