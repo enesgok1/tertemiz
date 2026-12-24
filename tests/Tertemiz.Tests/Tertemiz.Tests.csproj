@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Yöneticinin ve sıradan kullanıcının aynı anda açtığı programları denemek için. -->
+    <Compile Include="..\Tertemiz.SmokeTest\NormalUser.cs" Link="Support\NormalUser.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Tertemiz.Core\Tertemiz.Core.csproj" />
     <ProjectReference Include="..\..\src\Tertemiz.App\Tertemiz.App.csproj" />
   </ItemGroup>

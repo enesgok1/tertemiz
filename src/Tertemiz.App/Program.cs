@@ -27,15 +27,13 @@ public static class Program
 
         LaunchOptions options = LaunchOptions.Parse(arguments);
         WaitForPrevious(options.PreviousProcess);
-        using SingleInstance? instance = SingleInstance.TryStart(InstanceName, notifyFirst: !options.Remind);
-        if (instance is null)
-        {
-            return;
-        }
-
         try
         {
-            Run(paths, options, instance);
+            using SingleInstance? instance = SingleInstance.TryStart(InstanceName, notifyFirst: !options.Remind);
+            if (instance is not null)
+            {
+                Run(paths, options, instance);
+            }
         }
         catch (Exception error)
         {

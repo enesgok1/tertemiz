@@ -46,6 +46,26 @@ public sealed class ProtectionReportTests
     }
 
     [Fact]
+    public void Uac_acildi_ama_bilgisayar_yeniden_baslamadiysa_calisiyor_denmez()
+    {
+        ProtectionCheck check = Find(Healthy with { ElevatesSilently = true }, "Kullanıcı Hesabı");
+
+        Assert.Equal(ProtectionLevel.Attention, check.Level);
+        Assert.Contains("şu an çalışmıyor", check.Detail, StringComparison.Ordinal);
+        Assert.Contains("yeniden başlat", check.Detail, StringComparison.Ordinal);
+        Assert.Null(check.SettingsPage);
+    }
+
+    [Fact]
+    public void Uac_kapaliysa_yeniden_baslatmak_yetmez_once_acilmasi_istenir()
+    {
+        ProtectionCheck check = Find(Healthy with { AccountControl = false, ElevatesSilently = true }, "Kullanıcı Hesabı");
+
+        Assert.Equal(ProtectionLevel.Danger, check.Level);
+        Assert.NotNull(check.SettingsPage);
+    }
+
+    [Fact]
     public void Test_kipinde_kapatma_komutu_verilir()
     {
         ProtectionCheck check = Find(Healthy with { DriverSignatures = false }, "Sürücü imza");
@@ -176,6 +196,7 @@ public sealed class ProtectionReportTests
 
         Assert.NotNull(state.DriverSignatures);
         Assert.NotNull(state.MemoryIntegrity);
+        Assert.False(state.ElevatesSilently && !Core.Platform.KnownPaths.IsElevated);
         Assert.NotEmpty(ProtectionReport.Create(state, DateTime.Now));
     }
 

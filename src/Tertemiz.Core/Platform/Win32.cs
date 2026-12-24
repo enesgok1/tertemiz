@@ -57,6 +57,9 @@ internal static unsafe partial class Win32
     internal const uint CODEINTEGRITY_OPTION_TESTSIGN = 0x002;
     internal const uint CODEINTEGRITY_OPTION_HVCI_KMCI_ENABLED = 0x400;
 
+    internal const int TokenElevationType = 18;
+    internal const int TokenElevationTypeDefault = 1;
+
     internal const uint WSC_SECURITY_PROVIDER_FIREWALL = 1;
     internal const uint WSC_SECURITY_PROVIDER_ANTIVIRUS = 4;
 
@@ -212,6 +215,10 @@ internal static unsafe partial class Win32
 
     [LibraryImport("wintrust.dll")]
     internal static partial int WinVerifyTrust(nint window, in Guid action, void* data);
+
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GetTokenInformation(SafeAccessTokenHandle token, int infoClass, void* info, uint length, out uint returnLength);
 
     [LibraryImport("advapi32.dll", EntryPoint = "OpenSCManagerW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     internal static partial nint OpenSCManager(string? machine, string? database, uint access);

@@ -224,15 +224,16 @@ public sealed class QuarantineScreenTests(Ui ui)
     });
 
     [Theory]
-    [InlineData(30, 0, "Hile kalıntıları · 95 MB · bugün alındı · 30 gün daha saklanır")]
-    [InlineData(30, 9, "Hile kalıntıları · 95 MB · 1 hafta önce alındı · 21 gün daha saklanır")]
-    [InlineData(7, 9, "Hile kalıntıları · 95 MB · 1 hafta önce alındı · süresi doldu, Tertemiz bir daha açılınca silinir")]
-    [InlineData(0, 9, "Hile kalıntıları · 95 MB · 1 hafta önce alındı · sen silene kadar saklanır")]
-    public Task Ne_kadar_daha_saklanacağı_yazar(int keepDays, int daysAgo, string expected) => ui.Run(async () =>
+    [InlineData(30, 0, false, "Hile kalıntıları · 95 MB · bugün alındı · 30 gün daha saklanır")]
+    [InlineData(30, 9, false, "Hile kalıntıları · 95 MB · 1 hafta önce alındı · 21 gün daha saklanır")]
+    [InlineData(7, 9, false, "Hile kalıntıları · 95 MB · 1 hafta önce alındı · süresi doldu, Tertemiz bir daha açılınca silinir")]
+    [InlineData(7, 9, true, "Hile kalıntıları · 95 MB · 1 hafta önce alındı · süresi doldu, Tertemiz yönetici olarak açılınca silinir")]
+    [InlineData(0, 9, false, "Hile kalıntıları · 95 MB · 1 hafta önce alındı · sen silene kadar saklanır")]
+    public Task Ne_kadar_daha_saklanacağı_yazar(int keepDays, int daysAgo, bool isLocked, string expected) => ui.Run(async () =>
     {
         _computer.Settings.QuarantineDays = keepDays;
         _computer.Quarantine.Clear();
-        _computer.Quarantine.Add(Samples.Quarantined("OrbitMenu", FindingCategory.Cheats, daysAgo));
+        _computer.Quarantine.Add(Samples.Quarantined("OrbitMenu", FindingCategory.Cheats, daysAgo, requiresAdmin: isLocked));
         var shell = new ShellViewModel(_computer);
         QuarantinePageModel page = Open(shell);
         await Ui.RunAsync(page.Read);

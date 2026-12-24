@@ -93,7 +93,8 @@ public static class ScheduledTasks
 
     /// <summary>Görevi tanımından oluşturur.</summary>
     /// <param name="replace">Aynı adla bir görev varsa yerine geçsin mi? Geçmeyecekse yanlış döner ve ona dokunulmaz.</param>
-    public static bool Create(string taskPath, string xml, bool replace = false)
+    /// <param name="access">Görevi kimlerin değiştirebileceği (SDDL). Verilmezse Windows karar verir.</param>
+    public static bool Create(string taskPath, string xml, bool replace = false, string? access = null)
     {
         const int CreateOnly = 2;
         const int CreateOrUpdate = 6;
@@ -101,7 +102,7 @@ public static class ScheduledTasks
         try
         {
             dynamic service = Connect();
-            service.GetFolder("\\").RegisterTask(taskPath, xml, replace ? CreateOrUpdate : CreateOnly, null, null, LogonInteractiveToken, null);
+            service.GetFolder("\\").RegisterTask(taskPath, xml, replace ? CreateOrUpdate : CreateOnly, null, null, LogonInteractiveToken, access);
             return true;
         }
         catch (Exception error) when (IsExpected(error))

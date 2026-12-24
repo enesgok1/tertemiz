@@ -20,19 +20,11 @@ public sealed partial class SingleInstance : IDisposable
     /// <param name="notifyFirst">Açık olan kopyaya haber verilsin mi? Hatırlatma, açık pencereyi kullanıcının önüne getirmez.</param>
     public static SingleInstance? TryStart(string name, bool notifyFirst)
     {
-        EventWaitHandle signal;
-        try
+        // "Local\" adlarına aynı oturumdaki her program erişir: yönetici olarak açık kopyaya sıradan kopya da haber verir.
+        var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\" + name, out bool isFirst);
+        if (isFirst)
         {
-            signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\" + name, out bool isFirst);
-            if (isFirst)
-            {
-                return new SingleInstance(signal);
-            }
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Açık olan kopya yönetici, biz değiliz: ona haber veremeyiz ama ikinci kopya olarak da açılmayız.
-            return null;
+            return new SingleInstance(signal);
         }
 
         if (notifyFirst)

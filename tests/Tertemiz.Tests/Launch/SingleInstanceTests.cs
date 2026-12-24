@@ -1,4 +1,8 @@
+using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
 using Tertemiz.App.Services;
+using Tertemiz.SmokeTest;
+using Tertemiz.Tests.Support;
 
 namespace Tertemiz.Tests.Launch;
 
@@ -15,6 +19,21 @@ public sealed class SingleInstanceTests
         first.Listen(isTold.Set);
 
         Assert.Null(SingleInstance.TryStart(_name, notifyFirst: true));
+
+        Assert.True(isTold.Wait(TimeSpan.FromSeconds(10)));
+    }
+
+    [AdminFact]
+    public void Yonetici_olarak_acik_kopyaya_yonetici_olmayan_ikincisi_de_haber_verir()
+    {
+        using SafeAccessTokenHandle admin = ElevatedUser.CreateToken();
+        using SafeAccessTokenHandle user = NormalUser.CreateToken();
+        using var isTold = new ManualResetEventSlim();
+        using SingleInstance? first = WindowsIdentity.RunImpersonated(admin, () => SingleInstance.TryStart(_name, notifyFirst: true));
+        Assert.NotNull(first);
+        first.Listen(isTold.Set);
+
+        Assert.Null(WindowsIdentity.RunImpersonated(user, () => SingleInstance.TryStart(_name, notifyFirst: true)));
 
         Assert.True(isTold.Wait(TimeSpan.FromSeconds(10)));
     }

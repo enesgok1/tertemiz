@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Principal;
 using System.Xml.Linq;
 using Tertemiz.Core.Platform;
 
@@ -15,9 +16,23 @@ public static class ReminderTask
     private const string TaskPath = @"\Tertemiz hatırlatma";
 
     /// <summary>Hatırlatmayı seçilen sıklığa getirir; kapalıysa görevi siler.</summary>
-    public static bool Apply(ReminderFrequency frequency, string programPath, DateTime now) => frequency == ReminderFrequency.Off
-        ? ScheduledTasks.Delete(TaskPath)
-        : ScheduledTasks.Create(TaskPath, Describe(frequency, programPath, now), replace: true);
+    public static bool Apply(ReminderFrequency frequency, string programPath, DateTime now) =>
+        Apply(TaskPath, frequency, programPath, now);
+
+    internal static bool Apply(string taskPath, ReminderFrequency frequency, string programPath, DateTime now) =>
+        frequency == ReminderFrequency.Off
+            ? ScheduledTasks.Delete(taskPath)
+            : ScheduledTasks.Create(taskPath, Describe(frequency, programPath, now), replace: true, OwnAccess());
+
+    /// <summary>
+    /// Yönetici olarak açıkken kurulan görev Yöneticiler grubunun olur; hatırlatmayı sonradan yönetici olmadan açılan Tertemiz de
+    /// değiştirebilsin diye kullanıcıya açıkça izin verilir. Görev düşük yetkiyle çalıştığı için bu izin kimseye yetki kazandırmaz.
+    /// </summary>
+    private static string OwnAccess()
+    {
+        using WindowsIdentity user = WindowsIdentity.GetCurrent();
+        return $"D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;{user.User})";
+    }
 
     /// <summary>Kurulu görev bu programı mı açıyor? Tertemiz.exe başka klasöre taşındıysa ya da görev silindiyse yanlış döner.</summary>
     public static bool Opens(string programPath) =>

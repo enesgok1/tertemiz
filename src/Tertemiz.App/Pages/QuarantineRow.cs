@@ -95,7 +95,7 @@ public sealed class QuarantineRow : Observable
             CategoryInfo.For(entry.Record.Category).Title,
             Size == 0 ? null : Format.Size(Size),
             $"{Format.Ago(taken, DateTime.Now)} alındı",
-            DescribeRemaining(DateTime.Now - taken, _computer.Settings.QuarantineDays),
+            DescribeRemaining(DateTime.Now - taken, _computer.Settings.QuarantineDays, IsLocked),
         ];
         Details = string.Join(" · ", details.OfType<string>());
     }
@@ -109,11 +109,12 @@ public sealed class QuarantineRow : Observable
     }
 
     /// <summary>Süresi dolanlar program açılırken silinir; o yüzden "silinecek" değil "daha saklanır" denir.</summary>
-    private static string DescribeRemaining(TimeSpan age, int keepDays)
+    private static string DescribeRemaining(TimeSpan age, int keepDays, bool isLocked)
     {
         int remaining = keepDays - Math.Max(0, (int)age.TotalDays);
         return keepDays == 0 ? "sen silene kadar saklanır"
             : remaining > 0 ? $"{Format.Number(remaining)} gün daha saklanır"
+            : isLocked ? "süresi doldu, Tertemiz yönetici olarak açılınca silinir"
             : "süresi doldu, Tertemiz bir daha açılınca silinir";
     }
 

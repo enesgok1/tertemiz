@@ -13,6 +13,15 @@ namespace Tertemiz.Tests.Screens;
 [Collection(UiTests.Name)]
 public sealed class ProtectionScreenTests(Ui ui)
 {
+    private static readonly ProtectionState Sound = new()
+    {
+        Antivirus = true,
+        Firewall = true,
+        AccountControl = true,
+        DriverSignatures = true,
+        MemoryIntegrity = true,
+    };
+
     private readonly FakeComputer _computer = new() { Protection = Checks(Samples.Weakened) };
 
     [Theory]
@@ -63,14 +72,7 @@ public sealed class ProtectionScreenTests(Ui ui)
     [Fact]
     public Task Her_şey_açıksa_bunu_söyler() => ui.Run(async () =>
     {
-        _computer.Protection = Checks(new ProtectionState
-        {
-            Antivirus = true,
-            Firewall = true,
-            AccountControl = true,
-            DriverSignatures = true,
-            MemoryIntegrity = true,
-        });
+        _computer.Protection = Checks(Sound);
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         ProtectionPageModel page = Open(shell);
@@ -80,6 +82,18 @@ public sealed class ProtectionScreenTests(Ui ui)
         Assert.Null(page.Alert);
         await Ui.RunAsync(page.OpenWindowsSecurity);
         Assert.Equal(["aç: windowsdefender://threat/"], _computer.Calls);
+    });
+
+    [Fact]
+    public Task Yalnızca_yeniden_başlatma_bekleyen_ayarda_düğme_çıkmaz() => ui.Run(async () =>
+    {
+        _computer.Protection = Checks(Sound with { ElevatesSilently = true });
+        var shell = new ShellViewModel(_computer);
+        using var window = new TestWindow(shell);
+        ProtectionPageModel page = Open(shell);
+        await window.SaveAsync("koruma-7-yeniden-baslat");
+        Assert.Equal("1 ayara bakman iyi olur.", page.Summary);
+        Assert.DoesNotContain(window.Visible<Button>(), button => button.Content is "Ayarı aç");
     });
 
     [Fact]

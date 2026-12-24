@@ -106,19 +106,25 @@ public static class ProtectionReport
     private static ProtectionCheck AccountControl(ProtectionState state)
     {
         const string Title = "Kullanıcı Hesabı Denetimi (UAC)";
-        return state is { AccountControl: true, AsksBeforeElevating: false }
-            ? new ProtectionCheck(
+        return state switch
+        {
+            { AccountControl: true, AsksBeforeElevating: false } => new ProtectionCheck(
                 ProtectionLevel.Attention,
                 Title,
                 "Açık ama sana sormuyor. Yönetici yetkisi isteyen her program bunu sessizce alıyor.")
-            { SettingsPage = AccountControlProgram }
-            : Switch(
+            { SettingsPage = AccountControlProgram },
+            { AccountControl: true, ElevatesSilently: true } => new ProtectionCheck(
+                ProtectionLevel.Attention,
+                Title,
+                "Açık ama şu an çalışmıyor: açtığın her program sana sormadan yönetici yetkisi alıyor. Yeni açtıysan bilgisayarı yeniden başlat."),
+            _ => Switch(
                 state.AccountControl,
                 Title,
                 "Açık. Yönetici yetkisi isteyen programlar önce sana soruyor.",
                 ProtectionLevel.Danger,
                 "Kapalı. Açtığın her program sana sormadan yönetici yetkisi alıyor; zararlı bir program da alır. Açtıktan sonra bilgisayarı yeniden başlat.",
-                AccountControlProgram);
+                AccountControlProgram),
+        };
     }
 
     private static ProtectionCheck DriverSignatures(ProtectionState state) => Switch(
@@ -145,7 +151,8 @@ public static class ProtectionReport
         "Bellek bütünlüğü",
         "Açık.",
         ProtectionLevel.Attention,
-        "Kapalı. Açıkken zararlı sürücüler Windows'un belleğini değiştiremez. Eski bilgisayarlarda oyunları biraz yavaşlatabilir.",
+        "Kapalı. Açıkken zararlı sürücüler Windows'un belleğini değiştiremez. Eski bilgisayarlarda oyunları biraz yavaşlatabilir. "
+            + "Açtıktan sonra bilgisayarı yeniden başlat.",
         CoreIsolationPage);
 
     private static ProtectionCheck? SecureBoot(ProtectionState state) => state.SecureBoot is null

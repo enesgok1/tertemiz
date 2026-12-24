@@ -1,5 +1,8 @@
+using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
 using Tertemiz.Core.Platform;
 using Tertemiz.Core.Settings;
+using Tertemiz.SmokeTest;
 using Tertemiz.Tests.Support;
 
 namespace Tertemiz.Tests.Settings;
@@ -77,20 +80,36 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void Hatirlatma_tanimini_windows_kabul_eder()
+    public void Hatirlatma_kurulur_sikligi_degisir_kapatilir()
     {
-        // Deneme görevi birkaç saniye bile yaşasa tetiklenmez: ilk çalışması günler sonra.
-        foreach (ReminderFrequency frequency in new[] { ReminderFrequency.Weekly, ReminderFrequency.Monthly })
-        {
-            string task = $@"\TertemizTest-{Guid.NewGuid():N}";
-            try
-            {
-                Assert.True(ScheduledTasks.Create(task, ReminderTask.Describe(frequency, @"C:\yok\Tertemiz.exe", DateTime.Now)));
-            }
-            finally
-            {
-                Assert.True(ScheduledTasks.Delete(task));
-            }
-        }
+        using var task = new TestTask();
+
+        Assert.True(task.Apply(ReminderFrequency.Weekly));
+        Assert.True(task.Apply(ReminderFrequency.Monthly));
+        Assert.True(ScheduledTasks.Exists(task.Path));
+        Assert.True(task.Apply(ReminderFrequency.Off));
+        Assert.False(ScheduledTasks.Exists(task.Path));
+    }
+
+    [AdminFact]
+    public void Yonetici_olarak_kurulan_hatirlatma_yonetici_olmadan_da_degistirilir()
+    {
+        using SafeAccessTokenHandle admin = ElevatedUser.CreateToken();
+        using SafeAccessTokenHandle user = NormalUser.CreateToken();
+        using var task = new TestTask();
+
+        Assert.True(WindowsIdentity.RunImpersonated(admin, () => task.Apply(ReminderFrequency.Weekly)));
+        Assert.True(WindowsIdentity.RunImpersonated(user, () => task.Apply(ReminderFrequency.Monthly)));
+        Assert.True(WindowsIdentity.RunImpersonated(user, () => task.Apply(ReminderFrequency.Off)));
+    }
+
+    /// <summary>Sahibin gerçek hatırlatmasına dokunmayan deneme görevi. Tetiklenmez: ilk çalışması günler sonra.</summary>
+    private sealed class TestTask : IDisposable
+    {
+        public string Path { get; } = $@"\TertemizTest-{Guid.NewGuid():N}";
+
+        public bool Apply(ReminderFrequency frequency) => ReminderTask.Apply(Path, frequency, @"C:\yok\Tertemiz.exe", DateTime.Now);
+
+        public void Dispose() => Assert.True(ScheduledTasks.Delete(Path));
     }
 }
