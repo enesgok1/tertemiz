@@ -56,6 +56,13 @@ public sealed class ScheduledTasksTests
 
             // Silinenin tanımı geri getirilebilir olmalı.
             Assert.True(ScheduledTasks.Create(path, xml));
+
+            Assert.True(ScheduledTasks.Create(path, Xml("", @"<Exec><Command>C:\yeni\yeni.exe</Command></Exec>"), replace: true));
+            Assert.Equal(@"C:\yeni\yeni.exe", ScheduledTasks.Parse(path, ScheduledTasks.ReadXml(path)!, enabled: true).Command);
+
+            // Yeni tanım bozuksa eskisi yerinde kalır.
+            Assert.False(ScheduledTasks.Create(path, "bozuk", replace: true));
+            Assert.Equal(@"C:\yeni\yeni.exe", ScheduledTasks.Parse(path, ScheduledTasks.ReadXml(path)!, enabled: true).Command);
         }
         finally
         {

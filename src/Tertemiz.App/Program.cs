@@ -56,6 +56,7 @@ public static class Program
         appearance.Apply(computer.Settings.Theme);
 
         var shell = new ShellViewModel(computer);
+        shell.Settings.ThemeChanged += (_, _) => appearance.Apply(computer.Settings.Theme);
         app.DispatcherUnhandledException += (_, failure) =>
         {
             Trace.TraceError($"{failure.Exception}");

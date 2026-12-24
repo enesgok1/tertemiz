@@ -15,13 +15,9 @@ public static class ReminderTask
     private const string TaskPath = @"\Tertemiz hatırlatma";
 
     /// <summary>Hatırlatmayı seçilen sıklığa getirir; kapalıysa görevi siler.</summary>
-    public static bool Apply(ReminderFrequency frequency, string programPath, DateTime now)
-    {
-        bool removed = ScheduledTasks.Delete(TaskPath);
-        return frequency == ReminderFrequency.Off
-            ? removed
-            : removed && ScheduledTasks.Create(TaskPath, Describe(frequency, programPath, now));
-    }
+    public static bool Apply(ReminderFrequency frequency, string programPath, DateTime now) => frequency == ReminderFrequency.Off
+        ? ScheduledTasks.Delete(TaskPath)
+        : ScheduledTasks.Create(TaskPath, Describe(frequency, programPath, now), replace: true);
 
     /// <summary>Görev tanımı. Bilgisayar o saatte kapalıysa kontrol, açıldıktan sonra yapılır.</summary>
     internal static string Describe(ReminderFrequency frequency, string programPath, DateTime now)

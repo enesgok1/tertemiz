@@ -24,8 +24,8 @@ public interface IComputer
     /// <summary>Ayarları diske yazar. Yazılamazsa yanlış döner; ayar yine de program kapanana kadar geçerlidir.</summary>
     bool SaveSettings();
 
-    /// <summary>Hatırlatmayı ayarlardaki sıklığa getirir.</summary>
-    Task<bool> ApplyReminderAsync();
+    /// <summary>Hatırlatma görevini verilen sıklığa getirir. Olmazsa yanlış döner, eski görev yerinde kalır.</summary>
+    Task<bool> ApplyReminderAsync(ReminderFrequency frequency);
 
     Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync();
 
@@ -77,11 +77,11 @@ public interface IComputer
 
     Task<bool> DisableHostsEntryAsync(HostsEntry entry);
 
-    /// <summary>Tertemiz'in ayar, geçmiş ve karantina dosyalarının durduğu klasör.</summary>
-    string AppFolder { get; }
-
     /// <summary>Klasörü, Windows ayar sayfasını ya da programı açar.</summary>
     bool Open(string target);
+
+    /// <summary>Tertemiz'in ayar, geçmiş ve karantina dosyalarının durduğu klasörü açar.</summary>
+    bool OpenAppFolder();
 
     /// <summary>Dosyayı Dosya Gezgini'nde seçili olarak gösterir.</summary>
     bool ShowInFolder(string path);

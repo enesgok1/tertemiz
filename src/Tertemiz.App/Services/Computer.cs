@@ -47,8 +47,6 @@ public sealed class Computer : IComputer
 
     public AppSettings Settings { get; }
 
-    public string AppFolder => _paths.AppHome;
-
     public IReadOnlyList<string> DefaultSearchFolders { get; }
 
     /// <summary>Tertemiz.exe'nin tam yolu.</summary>
@@ -56,11 +54,8 @@ public sealed class Computer : IComputer
 
     public bool SaveSettings() => _settings.Write(Settings);
 
-    public Task<bool> ApplyReminderAsync()
-    {
-        ReminderFrequency frequency = Settings.Reminder;
-        return Task.Run(() => ReminderTask.Apply(frequency, ProgramPath, DateTime.Now));
-    }
+    public Task<bool> ApplyReminderAsync(ReminderFrequency frequency) =>
+        Task.Run(() => ReminderTask.Apply(frequency, ProgramPath, DateTime.Now));
 
     public Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync() => Task.Run(() => DriveUsage.ReadAll(_paths));
 
@@ -178,6 +173,21 @@ public sealed class Computer : IComputer
         bool isProgram = target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
         string path = isProgram ? Path.Combine(_paths.Windows, "System32", Path.GetFileName(target)) : target;
         return (isProgram || !File.Exists(path)) && Start(new ProcessStartInfo(path) { UseShellExecute = true });
+    }
+
+    public bool OpenAppFolder()
+    {
+        try
+        {
+            // Henüz bir ayar değişmediyse ve temizlik yapılmadıysa klasör yoktur.
+            Directory.CreateDirectory(_paths.AppHome);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        return Start(new ProcessStartInfo(_paths.AppHome) { UseShellExecute = true });
     }
 
     public bool ShowInFolder(string path) => Path.Exists(path)

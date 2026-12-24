@@ -60,11 +60,14 @@ internal sealed class FakeComputer : IComputer
 
     public IReadOnlyList<string> DefaultSearchFolders { get; set; } = [@"C:\Users\deneme\Desktop", @"C:\Users\deneme\Downloads", @"D:\"];
 
-    public string AppFolder => @"C:\Users\deneme\AppData\Local\Tertemiz";
-
     public bool SaveSettings() => Record("ayarları yaz");
 
-    public Task<bool> ApplyReminderAsync() => Task.FromResult(Record($"hatırlatma: {Settings.Reminder}"));
+    public async Task<bool> ApplyReminderAsync(ReminderFrequency frequency)
+    {
+        bool succeeds = Record($"hatırlatma: {frequency}");
+        await WaitAsync(CancellationToken.None);
+        return succeeds;
+    }
 
     public Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync() => Task.FromResult<IReadOnlyList<DriveUsage>>(
     [
@@ -186,6 +189,8 @@ internal sealed class FakeComputer : IComputer
     public Task<bool> DisableHostsEntryAsync(HostsEntry entry) => Task.FromResult(Record("hosts kapat: " + entry.Text));
 
     public bool Open(string target) => Record("aç: " + target);
+
+    public bool OpenAppFolder() => Record("kayıt klasörünü aç");
 
     public bool ShowInFolder(string path) => Record("göster: " + path);
 

@@ -206,11 +206,11 @@ public sealed class ScanPageModel : PageModel
         var ignored = new IgnoredItem(row.Finding.Key, row.Title);
         List<IgnoredItem> list = _computer.Settings.Ignored;
         list.Add(ignored);
-        _computer.SaveSettings();
+        string notice = _computer.SaveSettings() ? "Bir daha önerilmeyecek" : "Ayar kaydedilemedi, yalnızca Tertemiz kapanana kadar önerilmeyecek";
 
         (FindingGroup group, int index) = Remove(row);
         Refresh();
-        _prompts.Notify($"Bir daha önerilmeyecek: {row.Title}", "Geri al", () =>
+        _prompts.Notify($"{notice}: {row.Title}", "Geri al", () =>
         {
             list.Remove(ignored);
             _computer.SaveSettings();

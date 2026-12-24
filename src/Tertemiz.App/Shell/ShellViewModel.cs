@@ -11,6 +11,7 @@ public sealed class ShellViewModel : Observable
     public ShellViewModel(IComputer computer)
     {
         Flow = new CleanupFlow(computer, () => Open(PageKind.Quarantine));
+        Settings = new SettingsPageModel(computer, Prompts);
         var protection = new ProtectionPageModel(computer, Prompts);
         Pages =
         [
@@ -20,6 +21,7 @@ public sealed class ShellViewModel : Observable
             new StartupPageModel(computer, Prompts),
             protection,
             new QuarantinePageModel(computer, Prompts),
+            Settings,
         ];
         Current = Pages[0];
 
@@ -38,6 +40,8 @@ public sealed class ShellViewModel : Observable
     public Prompts Prompts { get; } = new();
 
     public CleanupFlow Flow { get; }
+
+    public SettingsPageModel Settings { get; }
 
     public PageModel Current
     {

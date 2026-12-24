@@ -1,0 +1,73 @@
+<UserControl x:Class="Tertemiz.App.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:Tertemiz.App.Pages"
+             xmlns:ui="clr-namespace:Tertemiz.App.Controls">
+
+  <UserControl.Resources>
+    <DataTemplate DataType="{x:Type pages:SettingRow}">
+      <Border Padding="16,14,16,16" Style="{StaticResource Row}">
+        <StackPanel>
+          <TextBlock x:Name="Label" Style="{StaticResource Strong}" Text="{Binding Title}" />
+          <TextBlock MaxWidth="680" Margin="0,2,0,0" HorizontalAlignment="Left" Style="{StaticResource Muted}" Text="{Binding Description}"
+                     Visibility="{Binding Description, Converter={ui:ShowIf}}" />
+          <ui:ChoiceList Margin="0,10,0,0" AutomationProperties.Name="{Binding Text, ElementName=Label}" DataContext="{Binding Options}"
+                         Style="{StaticResource Choices}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:IgnoredRow}">
+      <Border Padding="16,6,6,6" Style="{StaticResource Row}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="{Binding Item.Title}" />
+          <Button Grid.Column="1" Margin="16,0,0,0" AutomationProperties.Name="{Binding RestoreAnnouncement}" Command="{Binding Restore}"
+                  Content="Yeniden öner" Style="{StaticResource Quiet}" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer>
+    <StackPanel Style="{StaticResource PageBody}">
+      <ui:PageHeader Title="Ayarlar" Description="Seçtiğin hemen geçerli olur." />
+
+      <Border Padding="0" Style="{StaticResource Card}">
+        <!-- İlk satırın üst çizgisi kesilir; kalsaydı kartın yuvarlak köşelerinden taşardı. -->
+        <Grid ClipToBounds="True">
+          <ItemsControl Margin="0,-1,0,0" Focusable="False" ItemsSource="{Binding Rows}" />
+        </Grid>
+      </Border>
+
+      <Border Margin="0,16,0,0" Padding="0" Style="{StaticResource Card}">
+        <StackPanel>
+          <StackPanel Margin="16,16,16,14">
+            <TextBlock Style="{StaticResource Heading}" Text="Bir daha önerilmeyecekler" />
+            <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}"
+                       Text="Temizlik sonuçlarında “Bir daha önerme” dediklerin. Yanlışlıkla gizlediğini buradan geri getirirsin."
+                       Visibility="{Binding Ignored, Converter={ui:ShowIf}}" />
+            <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}"
+                       Text="Şu an gizlediğin bir şey yok. Temizlik sonuçlarında bir öğenin menüsünden “Bir daha önerme” dersen burada görünür."
+                       Visibility="{Binding Ignored, Converter={ui:ShowIf Not=True}}" />
+          </StackPanel>
+          <ItemsControl Focusable="False" ItemsSource="{Binding Ignored}" />
+        </StackPanel>
+      </Border>
+
+      <Border Margin="0,16,0,0" Padding="16" Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource Heading}" Text="{Binding Version}" />
+          <TextBlock Margin="0,4,0,0" Style="{StaticResource Body}" Text="İnternete bağlanmaz, hiçbir bilgiyi dışarı göndermez." />
+          <TextBlock MaxWidth="680" Margin="0,4,0,0" HorizontalAlignment="Left" Style="{StaticResource Muted}"
+                     Text="Kaldırmak istersen hatırlatmayı kapat, karantinayı boşalt, sonra Tertemiz.exe'yi ve kayıt klasörünü sil." />
+          <Button Margin="0,14,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.OpenFolder}" Command="{Binding OpenAppFolder}"
+                  Content="Kayıt klasörünü aç" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

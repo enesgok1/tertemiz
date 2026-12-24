@@ -100,15 +100,17 @@ public static class ScheduledTasks
         }
     }
 
-    /// <summary>Görevi tanımından yeniden oluşturur. Aynı adla bir görev varsa üzerine yazmaz.</summary>
-    public static bool Create(string taskPath, string xml)
+    /// <summary>Görevi tanımından oluşturur.</summary>
+    /// <param name="replace">Aynı adla bir görev varsa yerine geçsin mi? Geçmeyecekse yanlış döner ve ona dokunulmaz.</param>
+    public static bool Create(string taskPath, string xml, bool replace = false)
     {
         const int CreateOnly = 2;
+        const int CreateOrUpdate = 6;
         const int LogonInteractiveToken = 3;
         try
         {
             dynamic service = Connect();
-            service.GetFolder("\\").RegisterTask(taskPath, xml, CreateOnly, null, null, LogonInteractiveToken, null);
+            service.GetFolder("\\").RegisterTask(taskPath, xml, replace ? CreateOrUpdate : CreateOnly, null, null, LogonInteractiveToken, null);
             return true;
         }
         catch (Exception error) when (IsExpected(error))

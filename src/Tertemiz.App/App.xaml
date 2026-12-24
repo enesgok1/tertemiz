@@ -32,6 +32,9 @@
       <DataTemplate DataType="{x:Type pages:QuarantinePageModel}">
         <pages:QuarantinePage />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type pages:SettingsPageModel}">
+        <pages:SettingsPage />
+      </DataTemplate>
     </ResourceDictionary>
   </Application.Resources>
 </Application>
