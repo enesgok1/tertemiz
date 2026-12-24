@@ -31,7 +31,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ui:Repeater">
-          <ScrollViewer CanContentScroll="True">
+          <ScrollViewer x:Name="Scroller" CanContentScroll="True">
             <ItemsPresenter MaxWidth="1000" Margin="28,0" />
           </ScrollViewer>
         </ControlTemplate>

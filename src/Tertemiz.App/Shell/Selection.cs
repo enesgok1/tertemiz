@@ -34,6 +34,14 @@ public abstract class SelectableRow(bool isSelectable, bool isSelected, Action o
         get;
         set => Set(ref field, value);
     }
+
+    /// <summary>"Hepsini seç" kutusunun hali: hepsi seçiliyse doğru, hiçbiri değilse yanlış, bir kısmıysa null.</summary>
+    public static bool? StateOf(IReadOnlyCollection<SelectableRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        int selected = rows.Count(row => row.IsSelected);
+        return selected == 0 ? false : selected == rows.Count(row => row.IsSelectable) ? true : null;
+    }
 }
 
 /// <summary>Sayfanın altındaki şerit: kaç öğe seçili, ne kadar yer tutuyorlar ve "sil" düğmesi.</summary>

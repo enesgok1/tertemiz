@@ -3,6 +3,7 @@ using Tertemiz.Core.Cleaning;
 using Tertemiz.Core.Files;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Platform;
+using Tertemiz.Core.Programs;
 using Tertemiz.Core.Safety;
 using Tertemiz.Core.Scanning;
 using Tertemiz.Core.Security;
@@ -55,6 +56,15 @@ internal sealed class FakeComputer : IComputer
     public IReadOnlyList<StartupInfo> Startup { get; set; } = [];
 
     public IReadOnlyList<ProgramUsage> Programs { get; set; } = [];
+
+    /// <summary>Kurulu programlar; bekletmek ya da hata verdirmek için başka bir görev verilir.</summary>
+    public Task<AppList> Apps { get; set; } = Task.FromResult(AppList.Empty);
+
+    /// <summary>Bitince, kaldırıcısı açılan program kaldırılmış sayılır.</summary>
+    public Task Uninstalling { get; set; } = Task.CompletedTask;
+
+    /// <summary>Kaldırılan programdan geride kalanlar.</summary>
+    public Task<IReadOnlyList<Finding>> AppLeftovers { get; set; } = Task.FromResult<IReadOnlyList<Finding>>([]);
 
     /// <summary>Koruma ayarları. Menüdeki işaret için açılışta da okunur, o yüzden <see cref="Gate"/>'i beklemez; bekletmek için bitmeyen görev verilir.</summary>
     public Task<IReadOnlyList<ProtectionCheck>> Protection { get; set; } = Task.FromResult<IReadOnlyList<ProtectionCheck>>([]);
@@ -204,6 +214,20 @@ internal sealed class FakeComputer : IComputer
         await WaitAsync(cancellation);
         return Duplicates;
     }
+
+    public async Task<AppList> ReadAppsAsync(IProgress<double> progress)
+    {
+        progress.Report(0.35);
+        await WaitAsync(CancellationToken.None);
+        return await Apps;
+    }
+
+    public Task<bool> StartUninstallAsync(InstalledApp app) => Task.FromResult(Record("kaldırıcıyı aç: " + app.Name));
+
+    public Task WaitUntilRemovedAsync(InstalledApp app, CancellationToken cancellation) => Uninstalling.WaitAsync(cancellation);
+
+    public Task<IReadOnlyList<Finding>> FindAppLeftoversAsync(InstalledApp app, CancellationToken cancellation) =>
+        AppLeftovers.WaitAsync(cancellation);
 
     public async Task<IReadOnlyList<StartupInfo>> ReadStartupAsync()
     {

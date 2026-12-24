@@ -29,6 +29,7 @@ public static class Glyphs
     public const string EyeOff = "\uED1A";
     public const string File = "\uE7C3";
     public const string Folder = "\uE8B7";
+    public const string Game = "\uE7FC";
     public const string History = "\uE81C";
     public const string Info = "\uE946";
     public const string Lock = "\uE72E";

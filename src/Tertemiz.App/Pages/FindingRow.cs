@@ -5,6 +5,7 @@ using Tertemiz.App.Services;
 using Tertemiz.App.Shell;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Security;
+using Tertemiz.Core.Settings;
 using Tertemiz.Core.Text;
 
 namespace Tertemiz.App.Pages;
@@ -15,12 +16,15 @@ public sealed class FindingRow : SelectableRow
     private const int LocationLength = 90;
 
     private readonly IComputer _computer;
+    private readonly Prompts _prompts;
 
+    /// <param name="ignore">"Bir daha önerme" seçilince çağrılır: satırı listeden çıkarır, sonra <see cref="StopSuggesting"/>.</param>
     public FindingRow(Finding finding, IComputer computer, Prompts prompts, Action<FindingRow> ignore, Action onSelectionChanged)
         : base(computer.IsElevated || !finding.RequiresAdmin, finding.Recommended, onSelectionChanged)
     {
         Finding = finding;
         _computer = computer;
+        _prompts = prompts;
         string path = finding.OpenablePath ?? finding.Location ?? finding.Title;
         ShowInFolder = PathCommands.Show(path, computer, prompts);
         CopyLocation = PathCommands.Copy(path, computer, prompts);
@@ -109,6 +113,25 @@ public sealed class FindingRow : SelectableRow
         "Muhtemel" => 1,
         _ => 2,
     };
+
+    /// <summary>Öneriyi "Bir daha önerme" listesine yazar ve geri alma düğmesiyle haber verir.</summary>
+    /// <param name="restore">Geri alınırsa satırı listedeki yerine koyar.</param>
+    public void StopSuggesting(Action restore)
+    {
+        var ignored = new IgnoredItem(Finding.Key, Title);
+        List<IgnoredItem> list = _computer.Settings.Ignored;
+        list.Add(ignored);
+        string notice = _computer.SaveSettings() ? "Bir daha önerilmeyecek" : "Ayar kaydedilemedi, yalnızca Tertemiz kapanana kadar önerilmeyecek";
+        _prompts.Notify($"{notice}: {Title}", "Geri al", () =>
+        {
+            list.Remove(ignored);
+            restore();
+            if (!_computer.SaveSettings())
+            {
+                _prompts.Notify($"Ayar kaydedilemedi, sonraki açılışta yine önerilmeyecek: {Title}");
+            }
+        });
+    }
 
     private async Task ScanWithDefenderAsync()
     {

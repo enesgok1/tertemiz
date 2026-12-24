@@ -1,0 +1,175 @@
+<UserControl x:Class="Tertemiz.App.Pages.ProgramsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:Tertemiz.App.Pages"
+             xmlns:ui="clr-namespace:Tertemiz.App.Controls">
+
+  <UserControl.Resources>
+    <!-- Kaldırılmakta olan program ve ondan geride kalanlar. -->
+    <DataTemplate DataType="{x:Type pages:RemovalCard}">
+      <Border Margin="0,0,0,16" Padding="0" Style="{StaticResource Card}">
+        <StackPanel>
+          <Grid Margin="16,16,20,16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ui:Symbol Margin="0,2,14,0" VerticalAlignment="Top" FontSize="20" Foreground="{DynamicResource Accent}" Text="{Binding Icon}" />
+            <StackPanel Grid.Column="1">
+              <TextBlock Style="{StaticResource Heading}" Text="{Binding Title}" />
+              <TextBlock Margin="0,4,0,0" ui:Live.Text="{Binding Text}" Style="{StaticResource Body}" />
+              <ProgressBar Margin="0,14,0,0" AutomationProperties.Name="{Binding Title}" IsIndeterminate="True"
+                           Visibility="{Binding IsWorking, Converter={ui:ShowIf}}" />
+            </StackPanel>
+          </Grid>
+          <CheckBox Margin="16,0,16,8" AutomationProperties.Name="{Binding App.Name, StringFormat='Hepsini seç: {0}'}"
+                    IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsSelectable}"
+                    Visibility="{Binding HasManyRows, Converter={ui:ShowIf}}">
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" Text="Hepsini seç" />
+          </CheckBox>
+          <ui:Repeater ItemsSource="{Binding Rows}" />
+          <Border Padding="16,14,20,16" Style="{StaticResource Row}">
+            <WrapPanel Margin="0,0,-10,-8">
+              <TextBlock Margin="0,0,16,8" VerticalAlignment="Center" ui:Live.Text="{Binding Selection.Text}" Style="{StaticResource Strong}"
+                         Visibility="{Binding Selection.IsVisible, Converter={ui:ShowIf}}" />
+              <Button Margin="0,0,10,8" ui:Icon.Glyph="{x:Static ui:Glyphs.Bin}" Command="{Binding Selection.Delete}" Content="Seçilenleri sil"
+                      Style="{StaticResource Primary}" Visibility="{Binding Selection.IsVisible, Converter={ui:ShowIf}}" />
+              <Button Margin="0,0,10,8" ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Search}" Content="Tekrar ara"
+                      Visibility="{Binding Stage, Converter={ui:ShowIf Is=Failed}}" />
+              <Button Margin="0,0,10,8" Command="{Binding Close}" Content="{Binding CloseText}" />
+            </WrapPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:ProgramsHead}">
+      <StackPanel Margin="0,24,0,0" DataContext="{Binding Page}">
+        <ui:PageHeader Title="Programlar"
+                       Description="Kurulu programların ve oyunların. Kaldırmak için programın kendi kaldırıcısı açılır, ardından geride kalanlar bulunur.">
+          <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Read}" Content="Yenile" />
+        </ui:PageHeader>
+        <ui:Repeater ItemsSource="{Binding Removals}" />
+        <TextBlock ui:Live.Text="{Binding Summary}" FontSize="15" Style="{StaticResource Strong}"
+                   Visibility="{Binding Summary, Converter={ui:ShowIf}}" />
+        <TextBlock Margin="0,2,0,0" Style="{StaticResource Body}" Text="{Binding UnusedSummary}"
+                   Visibility="{Binding UnusedSummary, Converter={ui:ShowIf}}" />
+        <StackPanel Margin="0,16,0,0">
+          <ui:Banner Text="{Binding AdminNotice}">
+            <Button Command="{Binding RestartElevated}" ui:Icon.Glyph="{x:Static ui:Glyphs.Admin}" Content="Yönetici olarak yeniden başlat" />
+          </ui:Banner>
+          <ui:Banner Text="{Binding RunNotice}" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding HasApps, Converter={ui:ShowIf}}">
+          <ui:SearchBox Hint="Program ara" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" />
+          <ui:ChoiceList Margin="0,10,0,16" AutomationProperties.Name="Sıralama" DataContext="{Binding Order}" Style="{StaticResource Choices}" />
+        </StackPanel>
+        <ui:EmptyState Title="Aramana uyan program yok" ui:Icon.Glyph="{x:Static ui:Glyphs.Search}"
+                       Description="Adının ya da yayımcısının bir parçasını yazmak yeter."
+                       Visibility="{Binding HasNoMatch, Converter={ui:ShowIf}}" />
+        <ui:EmptyState Title="Kurulu program yok" ui:Icon.Glyph="{x:Static ui:Glyphs.Apps}"
+                       Description="Sonradan kurulmuş bir program ya da oyun bulunamadı."
+                       Visibility="{Binding HasApps, Converter={ui:ShowIf Not=True}}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:AppRow}">
+      <Border Margin="0,0,0,8" Padding="0" Style="{StaticResource Card}">
+        <Grid Margin="16,12,6,14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="44" />
+          </Grid.ColumnDefinitions>
+          <ui:Symbol Margin="0,2,14,0" VerticalAlignment="Top" FontSize="20" Foreground="{DynamicResource Accent}" Text="{Binding Icon}" />
+          <StackPanel Grid.Column="1">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <WrapPanel>
+                <TextBlock Margin="0,0,8,0" Style="{StaticResource Strong}" Text="{Binding Name}" />
+                <ui:Badge Text="{Binding BadgeText}" />
+              </WrapPanel>
+              <TextBlock Grid.Column="1" Margin="16,0,0,0" Style="{StaticResource Strong}" Text="{Binding Size}" />
+            </Grid>
+            <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="{Binding Details}"
+                       Visibility="{Binding Details, Converter={ui:ShowIf}}" />
+            <ui:ShareBar Height="4" Margin="0,10,0,0" Value="{Binding Share, Mode=OneWay}" Visibility="{Binding Size, Converter={ui:ShowIf}}" />
+            <ui:Banner Style="{StaticResource Note}" Text="{Binding Caution}" Tone="Warn" />
+          </StackPanel>
+          <Button Grid.Column="2" Margin="16,0,4,0" VerticalAlignment="Top" AutomationProperties.Name="{Binding Name, StringFormat='Kaldır: {0}'}"
+                  Command="{Binding Uninstall}" Content="Kaldır" />
+          <ui:MenuButton Grid.Column="3" VerticalAlignment="Top" AutomationProperties.Name="{Binding Name, StringFormat='Diğer işlemler: {0}'}"
+                         ui:Icon.Glyph="{x:Static ui:Glyphs.More}" Style="{StaticResource IconOnly}" ToolTip="Diğer işlemler"
+                         Visibility="{Binding ShowInFolder, Converter={ui:ShowIf}}">
+            <ui:MenuButton.ContextMenu>
+              <ContextMenu>
+                <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.OpenFolder}" Command="{Binding ShowInFolder}" Header="Klasörde göster" />
+                <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.Copy}" Command="{Binding CopyLocation}" Header="Konumu kopyala" />
+              </ContextMenu>
+            </ui:MenuButton.ContextMenu>
+          </ui:MenuButton>
+        </Grid>
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:ComponentSection}">
+      <Border Margin="0,8,0,8" Padding="0" Style="{StaticResource Card}">
+        <StackPanel>
+          <ToggleButton Margin="4,6" AutomationProperties.HelpText="Çoğu başka programların kullandığı parçalar."
+                        AutomationProperties.Name="{Binding CountText, StringFormat='Yardımcı parçalar, {0}'}" IsChecked="{Binding IsExpanded}"
+                        Style="{StaticResource Fold}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <ui:Symbol Margin="4,0,14,0" FontSize="20" Foreground="{DynamicResource Accent}" Text="{x:Static ui:Glyphs.Chip}" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock FontSize="15" Style="{StaticResource Strong}" Text="Yardımcı parçalar" />
+                <TextBlock Style="{StaticResource Muted}" Text="{Binding CountText}" />
+              </StackPanel>
+            </Grid>
+          </ToggleButton>
+          <TextBlock Margin="16,0,16,14" Style="{StaticResource Muted}"
+                     Text="Başlat menüsünde yeri olmayan, çoğu başka programların kullandığı parçalar. Ne olduğunu bilmiyorsan kaldırma."
+                     Visibility="{Binding IsExpanded, Converter={ui:ShowIf}}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:ProgramsFoot}">
+      <Border Margin="0,8,0,24" DataContext="{Binding Page}" Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource Heading}" Text="Aradığın burada yok mu?" />
+          <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}"
+                     Text="Microsoft Store uygulamaları burada görünmez. Onları Windows'un kendi listesinden kaldırabilirsin." />
+          <Button Margin="0,16,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.OpenOutside}"
+                  Command="{Binding OpenWindowsList}" Content="Windows'un listesini aç" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <StackPanel MaxWidth="460" Margin="28" VerticalAlignment="Center" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Reading}}">
+      <TextBlock ui:Live.Text="Programlar okunuyor…" Style="{StaticResource LoneHeading}" />
+      <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Style="{StaticResource Muted}" Text="Ne kadar yer kapladıkları ölçülüyor." />
+      <ProgressBar Margin="0,20,0,0" AutomationProperties.Name="Programlar okunuyor" Value="{Binding Progress, Mode=OneWay}" />
+    </StackPanel>
+
+    <ui:EmptyState Margin="28" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" Title="Programlar okunamadı"
+                   ui:Icon.Glyph="{x:Static ui:Glyphs.Warning}"
+                   Description="Tekrar dene. Yine olmazsa bilgisayarı yeniden başlat."
+                   Visibility="{Binding Stage, Converter={ui:ShowIf Is=Failed}}">
+      <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Read}" Content="Tekrar dene" />
+    </ui:EmptyState>
+
+    <!-- Listede beş ayrı türden öğe var: başka tür için kullanılmış kart yeniden kullanılırsa bağlamaları boşa düşer. -->
+    <ui:Repeater x:Name="List" VirtualizingPanel.VirtualizationMode="Standard" ItemsSource="{Binding Items}"
+                 Style="{StaticResource PageList}" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Ready}}" />
+  </Grid>
+</UserControl>

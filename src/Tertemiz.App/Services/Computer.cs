@@ -8,6 +8,7 @@ using Tertemiz.Core.Files;
 using Tertemiz.Core.Inventory;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Platform;
+using Tertemiz.Core.Programs;
 using Tertemiz.Core.Safety;
 using Tertemiz.Core.Scanning;
 using Tertemiz.Core.Scanning.Broken;
@@ -90,7 +91,7 @@ public sealed class Computer : IComputer
         {
             LeftoverAgeDays = Settings.LeftoverAgeDays,
             DownloadAgeDays = Settings.DownloadAgeDays,
-            IgnoredKeys = Settings.Ignored.Select(item => item.Key).ToHashSet(),
+            IgnoredKeys = ReadIgnoredKeys(),
         };
         return new ScanEngine(
             _paths,
@@ -159,6 +160,24 @@ public sealed class Computer : IComputer
         IReadOnlyList<string> folders, long minimumBytes, IProgress<SearchProgress> progress, CancellationToken cancellation) =>
         Task.Run(
             () => new DuplicateFinder(_paths, ReadFileScope(cancellation)).Find(folders, minimumBytes, progress, cancellation), cancellation);
+
+    public Task<AppList> ReadAppsAsync(IProgress<double> progress) =>
+        Task.Run(() => new AppCatalog(_paths, _guard, KnownPaths.IsElevated && !KnownPaths.IsElevatedSilently).Read(progress));
+
+    public Task<bool> StartUninstallAsync(InstalledApp app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        // Windows'un yönetici sorusu ekrandayken pencere donmasın diye arkada.
+        return Task.Run(() => app.Uninstall.Target is { } target
+            && Start(new ProcessStartInfo(target, app.Uninstall.Arguments) { UseShellExecute = true }));
+    }
+
+    public Task WaitUntilRemovedAsync(InstalledApp app, CancellationToken cancellation) =>
+        Task.Run(() => UninstallWatch.WaitAsync(app, TimeSpan.FromSeconds(1), cancellation), cancellation);
+
+    public Task<IReadOnlyList<Finding>> FindAppLeftoversAsync(InstalledApp app, CancellationToken cancellation) =>
+        RemovedApp.FindLeftoversAsync(_paths, _guard, app, ReadIgnoredKeys(), cancellation);
 
     public Task<IReadOnlyList<StartupInfo>> ReadStartupAsync() => Task.Run<IReadOnlyList<StartupInfo>>(
         () => [.. new StartupManager(_paths).List(ScheduledTasks.List()).AsParallel().AsOrdered().Select(_startupAdvisor.Describe)]);
@@ -272,6 +291,8 @@ public sealed class Computer : IComputer
         thread.Start();
         return completion.Task;
     }
+
+    private HashSet<string> ReadIgnoredKeys() => Settings.Ignored.Select(item => item.Key).ToHashSet();
 
     /// <summary>Kurulu programlar arada değişebildiği için her aramada yeniden okunur.</summary>
     private FileScope ReadFileScope(CancellationToken cancellation) => new(_paths, _guard, InventorySources.Read(_paths, cancellation));

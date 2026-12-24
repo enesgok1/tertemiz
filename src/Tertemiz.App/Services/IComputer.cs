@@ -2,6 +2,7 @@ using Tertemiz.Core.Cleaning;
 using Tertemiz.Core.Files;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Platform;
+using Tertemiz.Core.Programs;
 using Tertemiz.Core.Safety;
 using Tertemiz.Core.Scanning;
 using Tertemiz.Core.Security;
@@ -73,6 +74,21 @@ public interface IComputer
 
     Task<IReadOnlyList<DuplicateGroup>> FindDuplicatesAsync(
         IReadOnlyList<string> folders, long minimumBytes, IProgress<SearchProgress> progress, CancellationToken cancellation);
+
+    /// <summary>Kurulu programlar, oyunlar ve yardımcı parçalar. Boyutları ölçüldüğü için birkaç saniye sürebilir.</summary>
+    Task<AppList> ReadAppsAsync(IProgress<double> progress);
+
+    /// <summary>
+    /// Programın kendi kaldırıcısını açar; kaldırmayı o yapar. Açılamazsa ya da kullanıcı Windows'un sorusuna hayır derse
+    /// yanlış döner.
+    /// </summary>
+    Task<bool> StartUninstallAsync(InstalledApp app);
+
+    /// <summary>Program kaldırılana kadar bekler. Kullanıcı kaldırmaktan vazgeçerse bekleyiş ancak iptal edilince biter.</summary>
+    Task WaitUntilRemovedAsync(InstalledApp app, CancellationToken cancellation);
+
+    /// <summary>Kaldırılan programdan geride kalanlar.</summary>
+    Task<IReadOnlyList<Finding>> FindAppLeftoversAsync(InstalledApp app, CancellationToken cancellation);
 
     Task<IReadOnlyList<StartupInfo>> ReadStartupAsync();
 

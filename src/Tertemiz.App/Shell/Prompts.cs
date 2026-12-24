@@ -6,7 +6,8 @@ namespace Tertemiz.App.Shell;
 
 /// <summary>Kullanıcıya sorulan evet/hayır sorusu.</summary>
 /// <param name="Confirm">Onay düğmesi; yapılacak işi söyler, ör. "Kalıcı sil".</param>
-public sealed record Question(string Title, string Detail, string Confirm);
+/// <param name="IsDestructive">Onaylanınca bir şey siliniyor ya da değişiyor mu? Öyleyse onay düğmesi kırmızıdır.</param>
+public sealed record Question(string Title, string Detail, string Confirm, bool IsDestructive = true);
 
 /// <summary>Altta kısa süre görünen bildirim.</summary>
 /// <param name="ActionText">Yanındaki düğme, ör. "Geri al". Yoksa null.</param>

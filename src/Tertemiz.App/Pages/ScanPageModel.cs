@@ -8,7 +8,6 @@ using Tertemiz.Core.Cleaning;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Platform;
 using Tertemiz.Core.Scanning;
-using Tertemiz.Core.Settings;
 using Tertemiz.Core.Text;
 
 namespace Tertemiz.App.Pages;
@@ -203,22 +202,9 @@ public sealed class ScanPageModel : PageModel
 
     private void IgnoreRow(FindingRow row)
     {
-        var ignored = new IgnoredItem(row.Finding.Key, row.Title);
-        List<IgnoredItem> list = _computer.Settings.Ignored;
-        list.Add(ignored);
-        string notice = _computer.SaveSettings() ? "Bir daha önerilmeyecek" : "Ayar kaydedilemedi, yalnızca Tertemiz kapanana kadar önerilmeyecek";
-
         (FindingGroup group, int index) = Remove(row);
         Refresh();
-        _prompts.Notify($"{notice}: {row.Title}", "Geri al", () =>
-        {
-            list.Remove(ignored);
-            Restore(group, index, row);
-            if (!_computer.SaveSettings())
-            {
-                _prompts.Notify($"Ayar kaydedilemedi, sonraki açılışta yine önerilmeyecek: {row.Title}");
-            }
-        });
+        row.StopSuggesting(() => Restore(group, index, row));
     }
 
     private (FindingGroup Group, int Index) Remove(FindingRow row)

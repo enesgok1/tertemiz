@@ -1,0 +1,57 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:pages="clr-namespace:Tertemiz.App.Pages"
+                    xmlns:ui="clr-namespace:Tertemiz.App.Controls">
+
+  <!-- Tek öneri; Temizlik ve Programlar sayfalarında aynıdır. Satırın her yeri seçim kutusunun parçasıdır. -->
+  <DataTemplate DataType="{x:Type pages:FindingRow}">
+    <Border Style="{StaticResource Row}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <CheckBox Margin="16,12,0,12" VerticalContentAlignment="Top" AutomationProperties.HelpText="{Binding Reason}"
+                  AutomationProperties.Name="{Binding Announcement}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsSelectable}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <WrapPanel>
+                <TextBlock Margin="0,0,8,0" Style="{StaticResource Strong}" Text="{Binding Title}" />
+                <ui:Badge Text="{Binding BadgeText}" Tone="{Binding BadgeTone}" />
+              </WrapPanel>
+              <TextBlock Margin="0,2,0,0" Style="{StaticResource Body}" Text="{Binding Reason}" />
+              <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="{Binding Place}" ToolTip="{Binding Finding.Location}"
+                         Visibility="{Binding Place, Converter={ui:ShowIf}}" />
+              <ui:Banner Style="{StaticResource Note}" Text="{Binding Warning}" Tone="Warn" />
+              <ui:Banner Style="{StaticResource Note}" Text="Program şu an açık. Temizlemeden önce kapat." Tone="Warn"
+                         Visibility="{Binding IsProgramOpen, Converter={ui:ShowIf}}" />
+              <ui:Banner Style="{StaticResource Note}" Text="Silmek için Tertemiz'i yönetici olarak aç."
+                         Visibility="{Binding NeedsAdmin, Converter={ui:ShowIf}}" />
+              <ui:Banner Style="{StaticResource Note}" Text="{Binding Problem}" Tone="Danger" />
+              <ui:Banner Style="{StaticResource Note}" Text="{Binding DefenderText}" Tone="{Binding DefenderTone}" />
+            </StackPanel>
+            <TextBlock Grid.Column="1" Margin="16,0,4,0" Style="{StaticResource Strong}" Text="{Binding Size}" />
+          </Grid>
+        </CheckBox>
+        <ui:MenuButton Grid.Column="1" Margin="0,4,6,0" VerticalAlignment="Top"
+                       AutomationProperties.Name="{Binding Title, StringFormat='Diğer işlemler: {0}'}"
+                       ui:Icon.Glyph="{x:Static ui:Glyphs.More}" Style="{StaticResource IconOnly}" ToolTip="Diğer işlemler">
+          <ui:MenuButton.ContextMenu>
+            <ContextMenu>
+              <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.OpenFolder}" Command="{Binding ShowInFolder}" Header="Klasörde göster"
+                        Visibility="{Binding HasFolder, Converter={ui:ShowIf}}" />
+              <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.Defender}" Command="{Binding ScanWithDefender}" Header="Microsoft Defender ile tara"
+                        Visibility="{Binding HasFolder, Converter={ui:ShowIf}}" />
+              <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.Copy}" Command="{Binding CopyLocation}" Header="Konumu kopyala" />
+              <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.EyeOff}" Command="{Binding Ignore}" Header="Bir daha önerme" />
+            </ContextMenu>
+          </ui:MenuButton.ContextMenu>
+        </ui:MenuButton>
+      </Grid>
+    </Border>
+  </DataTemplate>
+</ResourceDictionary>

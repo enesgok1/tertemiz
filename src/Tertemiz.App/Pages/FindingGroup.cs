@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Tertemiz.App.Controls;
 using Tertemiz.App.Mvvm;
+using Tertemiz.App.Shell;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Text;
 
@@ -75,12 +76,7 @@ public sealed class FindingGroup : Observable
     /// <summary>Hepsi seçiliyse doğru, hiçbiri değilse yanlış, bir kısmıysa null.</summary>
     public bool? IsSelected
     {
-        get
-        {
-            int selected = Rows.Count(row => row.IsSelected);
-            return selected == 0 ? false : selected == Rows.Count(row => row.IsSelectable) ? true : null;
-        }
-
+        get => SelectableRow.StateOf(Rows);
         set
         {
             foreach (FindingRow row in Rows)

@@ -12,6 +12,9 @@ public sealed class Repeater : ItemsControl
 {
     static Repeater() => FocusableProperty.OverrideMetadata(typeof(Repeater), new FrameworkPropertyMetadata(false));
 
+    /// <summary>Kendi kaydırma çubuğu olan listeyi ("PageList") başa sarar.</summary>
+    public void ScrollToTop() => (GetTemplateChild("Scroller") as ScrollViewer)?.ScrollToTop();
+
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
 
     private sealed class Peer(Repeater owner) : FrameworkElementAutomationPeer(owner)

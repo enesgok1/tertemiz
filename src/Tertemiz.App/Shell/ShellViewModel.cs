@@ -19,6 +19,7 @@ public sealed class ShellViewModel : Observable
             new ScanPageModel(computer, Prompts, Flow),
             new LargeFilesPageModel(computer, Prompts, Flow),
             new DuplicatesPageModel(computer, Prompts, Flow),
+            new ProgramsPageModel(computer, Prompts, Flow),
             new StartupPageModel(computer, Prompts),
             protection,
             new QuarantinePageModel(computer, Prompts),

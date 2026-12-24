@@ -45,7 +45,10 @@ public sealed class Ui : IDisposable
     public async Task Run(Func<Task> test)
     {
         await _dispatcher.InvokeAsync(test).Task.Unwrap();
-        Assert.Empty(_errors.Take());
+        if (_errors.Take() is { Count: > 0 } errors)
+        {
+            Assert.Fail(string.Join(Environment.NewLine, errors));
+        }
     }
 
     /// <summary>Düğmeye basar, başlattığı iş bitene ya da kullanıcıdan cevap bekleyene kadar bekler.</summary>

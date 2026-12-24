@@ -28,6 +28,8 @@ public sealed class ScreenReaderTests(Ui ui)
         Duplicates = Samples.Duplicates,
         Startup = Samples.Startup,
         Programs = Samples.Programs,
+        Apps = Task.FromResult(Samples.Apps),
+        AppLeftovers = Task.FromResult<IReadOnlyList<Finding>>([Samples.Leftover, Samples.Broken]),
         Protection = Task.FromResult(ProtectionReport.Create(Samples.Weakened, DateTime.Now)),
         Threats = Task.FromResult<IReadOnlyList<CaughtThreat>?>(Samples.Threats),
         History = Samples.History,
@@ -97,19 +99,19 @@ public sealed class ScreenReaderTests(Ui ui)
         await CheckAsync(window);
     });
 
-    private static async Task CheckAsync(ShellViewModel shell, PageKind kind, Func<PageModel, Task>? use = null)
+    private static async Task CheckAsync(ShellViewModel shell, PageKind kind, Func<ShellViewModel, Task>? use = null)
     {
         using var window = new TestWindow(shell);
         shell.Open(kind);
         await Ui.SettleAsync();
-        await (use?.Invoke(shell.Current) ?? Task.CompletedTask);
+        await (use?.Invoke(shell) ?? Task.CompletedTask);
         await CheckAsync(window);
     }
 
     /// <summary>Sayfanın işini başlatır ve içindeki kapalı kartları açar.</summary>
-    private static async Task UseAsync(PageModel page)
+    private static async Task UseAsync(ShellViewModel shell)
     {
-        switch (page)
+        switch (shell.Current)
         {
             case ScanPageModel scan:
                 await Ui.RunAsync(scan.Scan);
@@ -117,6 +119,11 @@ public sealed class ScreenReaderTests(Ui ui)
                 break;
             case FileSearchModel search:
                 await Ui.RunAsync(search.Search);
+                break;
+            case ProgramsPageModel programs when programs.Items.OfType<AppRow>().FirstOrDefault() is { } row:
+                await Ui.RunAsync(row.Uninstall);
+                await Ui.RunAsync(shell.Prompts.Accept);
+                programs.Items.OfType<ComponentSection>().Single().IsExpanded = true;
                 break;
             case StartupPageModel startup:
                 startup.Sections.ToList().ForEach(section => section.IsExpanded = true);

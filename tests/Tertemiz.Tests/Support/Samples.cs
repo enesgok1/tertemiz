@@ -2,6 +2,7 @@ using Tertemiz.Core.Cleaning;
 using Tertemiz.Core.Files;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Platform;
+using Tertemiz.Core.Programs;
 using Tertemiz.Core.Safety;
 using Tertemiz.Core.Scanning;
 using Tertemiz.Core.Security;
@@ -159,6 +160,26 @@ internal static class Samples
     ];
 
     /// <summary>Hile kurarken korumaları kapatılmış bir bilgisayar.</summary>
+    /// <summary>Üç program, iki oyun, iki yardımcı parça. Toplam (yardımcı parçasız) 88 GB.</summary>
+    public static AppList Apps { get; } = new(
+        [
+            App("Discord", AppKind.Program, 1 * Giga, 2, "Discord Inc."),
+            App("Çizim Atölyesi: Profesyonel Görüntü ve Ses Düzenleyici 2024 Deneme Sürümü", AppKind.Program, 6 * Giga, 214, "Örnek Yazılım ve Bilişim"),
+            App("Riot Vanguard", AppKind.Program, null, null, "Riot Games, Inc."),
+            App("Işık Yolu", AppKind.Game, 63 * Giga, 126) with { Uninstall = new UninstallStart(UninstallRoute.Steam, "steam://uninstall/570") },
+            App("Fırtına Adası", AppKind.Game, 18 * Giga, null, "Örnek Oyun") with
+            {
+                Uninstall = new UninstallStart(UninstallRoute.Epic, "com.epicgames.launcher://store/library"),
+            },
+            App("Microsoft Visual C++ 2015-2022 Redistributable (x64)", AppKind.Component, 24 * Mega, null, "Microsoft Corporation") with
+            {
+                Folder = null,
+                IsSizeEstimated = true,
+            },
+            App("PhysX", AppKind.Component, 150 * Mega, null, "NVIDIA Corporation"),
+        ],
+        KnowsRuns: true);
+
     public static ProtectionState Weakened { get; } = new()
     {
         Antivirus = true,
@@ -234,6 +255,19 @@ internal static class Samples
 
     private static DuplicateFile Copy(string path, long bytes, int ageDays, bool inProject = false) =>
         new(new FileStamp(path, bytes, DateTime.UtcNow.AddDays(-ageDays)), DateTime.Now.AddDays(-ageDays), inProject);
+
+    private static InstalledApp App(string name, AppKind kind, long? size, int? daysAgo, string? publisher = null) => new()
+    {
+        Id = name,
+        Name = name,
+        Publisher = publisher,
+        Kind = kind,
+        Folder = @"C:\Program Files\" + name.Split(':')[0],
+        Size = size,
+        LastRun = daysAgo is { } days ? DateTime.Now.AddDays(-days) : null,
+        Removal = new EpicRemoval(@"C:\yok"),
+        Uninstall = new UninstallStart(UninstallRoute.Uninstaller, @"C:\Program Files\kaldir.exe"),
+    };
 
     private static StartupEntry Entry(string name, string path, bool enabled = true, bool requiresAdmin = false) => new()
     {

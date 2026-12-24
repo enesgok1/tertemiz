@@ -11,6 +11,7 @@
         <ResourceDictionary Source="Theme/Buttons.xaml" />
         <ResourceDictionary Source="Theme/Inputs.xaml" />
         <ResourceDictionary Source="Theme/Parts.xaml" />
+        <ResourceDictionary Source="Pages/FindingTemplate.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
       <!-- Hangi sayfanın hangi ekranı var. -->
@@ -22,6 +23,9 @@
       </DataTemplate>
       <DataTemplate DataType="{x:Type pages:DuplicatesPageModel}">
         <pages:DuplicatesPage />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type pages:ProgramsPageModel}">
+        <pages:ProgramsPage />
       </DataTemplate>
       <DataTemplate DataType="{x:Type pages:StartupPageModel}">
         <pages:StartupPage />

@@ -9,6 +9,7 @@ public enum PageKind
     Scan,
     LargeFiles,
     Duplicates,
+    Programs,
     Startup,
     Protection,
     Quarantine,
