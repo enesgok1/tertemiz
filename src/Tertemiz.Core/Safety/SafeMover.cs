@@ -22,6 +22,9 @@ internal enum MoveOutcome
 
     /// <summary>Yol, izin verilen klasörün dışına çıkıyor.</summary>
     Outside,
+
+    /// <summary>Yol üzerindeki bir bağlantı, dokunulmaması gereken bir yeri gösteriyor.</summary>
+    Redirected,
 }
 
 /// <summary>
@@ -34,13 +37,16 @@ internal static class SafeMover
     private const long SpareBytes = 512L * 1024 * 1024;
 
     /// <param name="sourceRoot">Kaynağın içinde olması gereken klasör; bağlantı oyunuyla dışına çıkılamaz.</param>
-    public static MoveOutcome Move(string source, string sourceRoot, string destination, CancellationToken cancellation = default)
+    /// <param name="guard">Kaynağın gerçek yeri için son koruma kararı. Karantinadan geri alırken gerekmez.</param>
+    public static MoveOutcome Move(
+        string source, string sourceRoot, string destination, PathGuard? guard = null, CancellationToken cancellation = default)
     {
         if (FileHandle.ResolveFinalPath(sourceRoot) is not { } finalRoot)
         {
             return Path.Exists(sourceRoot) ? MoveOutcome.Denied : MoveOutcome.Missing;
         }
 
+        string? finalPath;
         bool isFolder = Directory.Exists(source);
         using (SafeFileHandle? handle = FileHandle.OpenForRemoval(source, exclusive: !isFolder, out int error))
         {
@@ -49,11 +55,15 @@ internal static class SafeMover
                 return Translate(error);
             }
 
-            if (FileHandle.GetFinalPath(handle) is not { } finalPath
-                || finalPath.Length <= finalRoot.Length
-                || !PathGuard.IsSameOrInside(finalPath, finalRoot))
+            finalPath = FileHandle.GetFinalPath(handle);
+            if (finalPath is null || finalPath.Length <= finalRoot.Length || !PathGuard.IsSameOrInside(finalPath, finalRoot))
             {
                 return MoveOutcome.Outside;
+            }
+
+            if (guard?.CanRemoveReal(source, finalPath, finalRoot) is { Allowed: false })
+            {
+                return MoveOutcome.Redirected;
             }
 
             error = FileHandle.Rename(handle, destination);
@@ -63,10 +73,10 @@ internal static class SafeMover
             }
         }
 
-        return MoveByCopy(source, finalRoot, destination, cancellation);
+        return MoveByCopy(finalPath, finalRoot, destination, cancellation);
     }
 
-    /// <summary>Başka diske taşır: kopyala, boyutları karşılaştır, sonra aslını sil.</summary>
+    /// <summary>Başka diske taşır: kopyala, boyutları karşılaştır, sonra aslını sil. Yollar bağlantısı çözülmüş gerçek yollardır.</summary>
     internal static MoveOutcome MoveByCopy(string source, string sourceRoot, string destination, CancellationToken cancellation = default)
     {
         // Aşağıda yarım kalan kopya silinir; hedefte önceden duran bir şey kopya sanılmasın.
@@ -124,7 +134,7 @@ internal static class SafeMover
         }
 
         // Aslı hiç silinemediyse kopyası da kalmasın: aynı şey iki yerde yer kaplardı.
-        if (Remove(source, sourceRoot, isFolder) is { Deleted: 0, Skipped: > 0 })
+        if (Remove(source, sourceRoot, isFolder) is { Deleted: 0, Problem: not null })
         {
             Remove(destination, Path.GetDirectoryName(destination)!, isFolder);
             return MoveOutcome.InUse;
@@ -142,13 +152,22 @@ internal static class SafeMover
         MoveOutcome.TargetExists => "Aynı adda başka bir şey var.",
         MoveOutcome.HasLinks => "İçinde klasör bağlantısı olduğu için başka diske taşınamadı.",
         MoveOutcome.Outside => "Dosya, taranan klasörün dışında.",
+        MoveOutcome.Redirected => "Klasör başka bir yere bağlanmış, güvenlik için dokunulmadı.",
         _ => null,
     };
 
     private static void Copy(string source, string target)
     {
         File.Copy(source, target);
-        File.SetCreationTimeUtc(target, File.GetCreationTimeUtc(source));
+        try
+        {
+            File.SetCreationTimeUtc(target, File.GetCreationTimeUtc(source));
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            // Aslının tarihi bozuk (9999'dan sonrası); kopya kendi tarihiyle kalır.
+        }
+
         if (new FileInfo(source).Length != new FileInfo(target).Length)
         {
             throw new IOException("Dosya kopyalanırken değişti.");

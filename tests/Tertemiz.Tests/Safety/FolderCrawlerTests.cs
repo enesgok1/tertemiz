@@ -1,3 +1,4 @@
+using System.IO.Enumeration;
 using Tertemiz.Core.Safety;
 using Tertemiz.Tests.Support;
 
@@ -63,5 +64,29 @@ public sealed class FolderCrawlerTests : IDisposable
         source.Cancel();
 
         Assert.ThrowsAny<OperationCanceledException>(() => DirectoryWalker.Measure(root, source.Token));
+    }
+
+    [Fact]
+    public async Task Tek_dosyadaki_beklenmeyen_hata_taramayi_kilitlemez()
+    {
+        string root = BigTree(400);
+        int seen = 0;
+
+        Task crawl = Task.Run(() => FolderCrawler.Crawl<object>(
+            [root],
+            recurse: true,
+            enter: null,
+            (ref FileSystemEntry _, object _) =>
+            {
+                // İlk 64 klasörden sonra: yardımcılar çalışmaya başlamış olsun.
+                if (Interlocked.Increment(ref seen) == 300)
+                {
+                    throw new InvalidOperationException("deneme");
+                }
+            },
+            CancellationToken.None));
+
+        Assert.Same(crawl, await Task.WhenAny(crawl, Task.Delay(TimeSpan.FromSeconds(10))));
+        await Assert.ThrowsAnyAsync<Exception>(() => crawl);
     }
 }

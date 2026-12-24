@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using Microsoft.Win32.SafeHandles;
 using Tertemiz.Core.Platform;
 using Tertemiz.Core.Safety;
 
@@ -71,6 +73,16 @@ public sealed class Sandbox : IDisposable
 
         System.IO.File.SetCreationTimeUtc(path, time);
         System.IO.File.SetLastWriteTimeUtc(path, time);
+    }
+
+    /// <summary>Dosyanın tarihlerini 9999'dan sonrasına alır: Windows kabul eder ama .NET bu tarihi okurken hata verir.</summary>
+    public static unsafe string BreakDates(string path)
+    {
+        using SafeFileHandle handle = System.IO.File.OpenHandle(path, FileMode.Open, FileAccess.Write);
+        var basic = new Win32.FILE_BASIC_INFO { CreationTime = long.MaxValue, LastWriteTime = long.MaxValue };
+        return Win32.SetFileInformationByHandle(handle, Win32.FileBasicInfo, &basic, (uint)sizeof(Win32.FILE_BASIC_INFO))
+            ? path
+            : throw new Win32Exception();
     }
 
     /// <summary>Windows'un kendi bileşeniyle gerçek bir kısayol (.lnk) oluşturur.</summary>

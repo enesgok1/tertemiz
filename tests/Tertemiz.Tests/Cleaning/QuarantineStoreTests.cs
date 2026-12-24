@@ -456,4 +456,90 @@ public sealed class QuarantineStoreTests : IDisposable
             CoreJson.Readable.QuarantineRecord);
         return folder;
     }
+
+    [Fact]
+    public void Bağlantıyla_korunan_yere_çıkan_dosya_alınmaz()
+    {
+        string system = Sandbox.File(Path.Combine(_pc.Paths.Windows, "System32", "a.dll"));
+        string link = Path.Combine(_pc.Root, "geçiş");
+        Sandbox.Junction(link, Path.GetDirectoryName(system)!);
+
+        DeletionSummary taken = _store.Take(
+            Leftover(new PathsTarget([new ScopedPath(Path.Combine(link, "a.dll"), _pc.Root, 100)], RemovalMethod.Quarantine)),
+            Sandbox.Now);
+
+        Assert.NotNull(taken.Refusal);
+        Assert.True(File.Exists(system));
+        Assert.Empty(_store.List());
+    }
+
+    [Fact]
+    public void Karantina_başka_klasöre_bağlanmışsa_oradakiler_silinmez()
+    {
+        string thesis = Sandbox.File(Path.Combine(_pc.Paths.Documents, "Eski proje", "tez.docx"), ageDays: 400);
+        Sandbox.Age(Path.GetDirectoryName(thesis)!, 400);
+        Sandbox.Junction(Path.Combine(_pc.Paths.AppHome, "Karantina"), _pc.Paths.Documents);
+
+        DeletionSummary deleted = _store.DeleteOlderThan(Sandbox.Now.AddDays(-30));
+
+        Assert.Equal(0, deleted.Deleted);
+        Assert.True(File.Exists(thesis));
+    }
+
+    [Fact]
+    public void Kaydı_okunamayan_klasör_adındaki_tarihe_göre_silinir()
+    {
+        string store = Path.Combine(_pc.Paths.AppHome, "Karantina");
+        string old = Sandbox.TextFile(Path.Combine(store, "20250101-120000-0123abcd", "kayit.json"), "bozuk");
+        string fresh = Sandbox.TextFile(
+            Path.Combine(store, $"{Sandbox.Now.ToLocalTime():yyyyMMdd-HHmmss}-0123abcd", "kayit.json"), "bozuk", ageDays: 400);
+        Sandbox.Age(Path.GetDirectoryName(fresh)!, 400);
+
+        _store.DeleteOlderThan(Sandbox.Now.AddDays(-30));
+
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(fresh));
+    }
+
+    [Fact]
+    public void Silinmiş_üst_klasörler_geri_yüklenirken_yeniden_oluşturulur()
+    {
+        string file = Sandbox.TextFile(App("alt", "daha alt", "a.txt"), "a");
+        _store.Take(Files(file), Sandbox.Now);
+        Directory.Delete(App(), recursive: true);
+
+        Assert.True(_store.Restore(Assert.Single(_store.List())).IsComplete);
+
+        Assert.Equal("a", File.ReadAllText(file));
+    }
+
+    [Fact]
+    public void Geri_yüklenmeyecek_dosya_için_klasör_de_oluşturulmaz()
+    {
+        string program = Path.Combine(_pc.Paths.ProgramFiles, "Yeni", "x.dll");
+        string folder = WriteRecord(new StoredFile(program, "1", IsFolder: false, 10));
+        Sandbox.File(Path.Combine(folder, "1"), 10);
+        QuarantineStore elevated = Store(isElevated: true);
+
+        Assert.False(elevated.Restore(Assert.Single(elevated.List())).IsComplete);
+
+        Assert.False(Directory.Exists(Path.GetDirectoryName(program)));
+    }
+
+    [Fact]
+    public void Eski_yerine_ulaşılamıyorsa_dosya_karantinada_kalır_nedeni_söylenir()
+    {
+        char unplugged = "QXYZW".First(letter => !Directory.Exists(letter + @":\"));
+        string folder = WriteRecord(
+            new StoredFile(unplugged + @":\Eski\a.txt", "1", IsFolder: false, 10),
+            new StoredFile(Path.GetPathRoot(_pc.Root)!, "2", IsFolder: false, 10));
+        Sandbox.File(Path.Combine(folder, "1"), 10);
+        Sandbox.File(Path.Combine(folder, "2"), 10);
+
+        RestoreResult restored = _store.Restore(Assert.Single(_store.List()));
+
+        Assert.Equal(2, restored.Problems.Count);
+        Assert.All(restored.Problems, problem => Assert.Contains("Eski yerine ulaşılamadı", problem, StringComparison.Ordinal));
+        Assert.Equal(2, Assert.Single(_store.List()).Record.Items.Count);
+    }
 }

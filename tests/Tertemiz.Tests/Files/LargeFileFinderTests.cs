@@ -85,4 +85,17 @@ public sealed class LargeFileFinderTests : IDisposable
 
         Assert.ThrowsAny<OperationCanceledException>(() => finder.Find(1000, cancellation: source.Token));
     }
+
+    [Fact]
+    public void Tarihi_bozuk_dosya_da_bulunur_ve_taramadaki_haliyle_karşılaştırılır()
+    {
+        string file = Sandbox.BreakDates(Sandbox.File(Path.Combine(_pc.Paths.Videos, "tatil.mp4"), 5000));
+
+        Assert.Equal(file, Assert.Single(Find()).Path);
+        FileStamp stamp = FileStamp.Read(file)!;
+        Assert.True(stamp.IsUnchanged());
+
+        File.AppendAllText(file, "x");
+        Assert.False(stamp.IsUnchanged());
+    }
 }

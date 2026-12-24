@@ -50,11 +50,32 @@ public static class DirectoryWalker
     /// <summary>
     /// Dosyanın yaşı. Arşivden çıkan dosyanın değiştirilme tarihi yıllar öncesini gösterebilir;
     /// oluşturulma tarihiyle birlikte en yenisi alınır ki yeni açılmış dosya "eski" sayılmasın.
+    /// Tarihi bozuk (9999'dan sonrasını gösteren) dosya da yeni sayılır: yaşına güvenip silinemez.
     /// </summary>
-    internal static DateTime NewestTimeUtc(ref FileSystemEntry entry) =>
-        Newest(entry.LastWriteTimeUtc.UtcDateTime, entry.CreationTimeUtc.UtcDateTime);
+    internal static DateTime NewestTimeUtc(ref FileSystemEntry entry)
+    {
+        try
+        {
+            return Newest(entry.LastWriteTimeUtc.UtcDateTime, entry.CreationTimeUtc.UtcDateTime);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return DateTime.UtcNow;
+        }
+    }
 
-    internal static DateTime NewestTimeUtc(FileInfo file) => Newest(file.LastWriteTimeUtc, file.CreationTimeUtc);
+    /// <inheritdoc cref="NewestTimeUtc(ref FileSystemEntry)"/>
+    internal static DateTime NewestTimeUtc(FileInfo file)
+    {
+        try
+        {
+            return Newest(file.LastWriteTimeUtc, file.CreationTimeUtc);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return DateTime.UtcNow;
+        }
+    }
 
     private static DateTime Newest(DateTime written, DateTime created) => created > written ? created : written;
 

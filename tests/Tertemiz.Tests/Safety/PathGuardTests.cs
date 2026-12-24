@@ -161,6 +161,38 @@ public sealed class PathGuardTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(ProtectedPlaces))]
+    public void Korunan_yeri_iceren_klasorun_icerigi_topluca_silinemez(string path)
+    {
+        Assert.False(Guard.CanSweep(Path.GetDirectoryName(path) ?? path).Allowed);
+    }
+
+    [Fact]
+    public void Baska_diske_tasinmis_klasor_temizlenir_baska_yere_baglanmis_klasore_dokunulmaz()
+    {
+        string cache = Path.Combine(Real.LocalAppData, "Program", "Cache");
+
+        Assert.True(Guard.CanSweepReal(cache, cache.ToUpperInvariant()).Allowed);
+        Assert.True(Guard.CanSweepReal(cache, @"X:\Tasinan\Cache").Allowed);
+        Assert.True(Guard.CanRemoveReal(Path.Combine(cache, "a"), @"X:\Tasinan\Cache\a", @"X:\Tasinan").Allowed);
+
+        foreach ((string from, string to) in new[]
+        {
+            (cache, Path.Combine(Real.ProgramFiles, "Oyun")),
+            (cache, Path.Combine(Real.LocalAppData, "Baska")),
+            (cache, Path.Combine(Real.SystemDrive, "Arsiv")),
+            (cache, @"X:\"),
+            (@"X:\Cache", Path.Combine(Real.ProgramFiles, "Oyun")),
+            (@"X:\Cache", Path.Combine(Real.LocalAppData, "Baska")),
+            (@"X:\Cache", Path.Combine(Real.ProgramData, "Program")),
+        })
+        {
+            Assert.False(Guard.CanSweepReal(from, to).Allowed, $"{from} > {to}");
+            Assert.False(Guard.CanRemoveReal(from, to, Path.GetPathRoot(to)!).Allowed && to.Length > 3, $"{from} > {to}");
+        }
+    }
+
     [Fact]
     public void Ad_benzerligi_klasorun_icinde_sayilmaz()
     {

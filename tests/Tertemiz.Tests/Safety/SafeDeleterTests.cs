@@ -295,4 +295,46 @@ public sealed class SafeDeleterTests : IDisposable
         Assert.True(Directory.Exists(own));
         Assert.False(Directory.Exists(entry));
     }
+
+    [Fact]
+    public void Bozuk_tarihli_dosya_yeni_sayilir_yas_siniri_yoksa_silinir()
+    {
+        string broken = Sandbox.BreakDates(Sandbox.File(Temp("bozuk.tmp"), 700));
+        string old = Sandbox.File(Temp("eski.tmp"), 1000, ageDays: 30);
+
+        DeletionSummary aged = _deleter.Sweep(
+            new FolderSweep(_sandbox.Paths.Temp) { MinimumAge = TimeSpan.FromHours(24) }, Sandbox.Now);
+
+        Assert.Equal(1000, aged.FreedBytes);
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(broken));
+
+        Assert.Equal(700, _deleter.Sweep(new FolderSweep(_sandbox.Paths.Temp), Sandbox.Now).FreedBytes);
+        Assert.False(File.Exists(broken));
+    }
+
+    [Fact]
+    public void Program_klasorune_baglanmis_onbellek_supurulmez()
+    {
+        string program = Sandbox.File(Path.Combine(_sandbox.Paths.ProgramFiles, "Oyun", "oyun.exe"));
+        string cache = Path.Combine(_sandbox.Paths.LocalAppData, "Program", "Cache");
+        Sandbox.Junction(cache, Path.GetDirectoryName(program)!);
+
+        DeletionSummary summary = _deleter.Sweep(new FolderSweep(cache), Sandbox.Now);
+
+        Assert.NotNull(summary.Refusal);
+        Assert.True(File.Exists(program));
+    }
+
+    [Fact]
+    public void Baglantiyla_korunan_yere_cikan_dosya_silinmez()
+    {
+        string system = Sandbox.File(Path.Combine(_sandbox.Paths.Windows, "System32", "kernel.dll"));
+        Sandbox.Junction(Path.Combine(_sandbox.Root, "gecis"), Path.GetDirectoryName(system)!);
+
+        DeletionSummary summary = _deleter.DeleteFile(Path.Combine(_sandbox.Root, "gecis", "kernel.dll"), _sandbox.Root);
+
+        Assert.NotNull(summary.Refusal);
+        Assert.True(File.Exists(system));
+    }
 }

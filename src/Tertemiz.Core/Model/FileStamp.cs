@@ -9,7 +9,7 @@ public sealed record FileStamp(string Path, long Length, DateTime WrittenUtc)
         try
         {
             var file = new FileInfo(path);
-            return file.Exists ? new FileStamp(path, file.Length, file.LastWriteTimeUtc) : null;
+            return file.Exists ? new FileStamp(path, file.Length, WrittenAt(file)) : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -18,4 +18,17 @@ public sealed record FileStamp(string Path, long Length, DateTime WrittenUtc)
     }
 
     public bool IsUnchanged() => Read(Path) == this;
+
+    private static DateTime WrittenAt(FileInfo file)
+    {
+        try
+        {
+            return file.LastWriteTimeUtc;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            // Bozuk tarih (9999'dan sonrası): hep aynı değer dönsün ki dosya yine karşılaştırılabilsin.
+            return DateTime.MaxValue;
+        }
+    }
 }

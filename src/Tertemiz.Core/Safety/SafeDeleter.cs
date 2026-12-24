@@ -103,7 +103,7 @@ public sealed class SafeDeleter(PathGuard guard)
             return new DeletionSummary { Denied = 1 };
         }
 
-        if (guard.CanSweep(finalRoot) is { Allowed: false } finalVerdict)
+        if (guard.CanSweepReal(sweep.Root, finalRoot) is { Allowed: false } finalVerdict)
         {
             return new DeletionSummary { Refusal = finalVerdict.Reason };
         }
@@ -128,7 +128,7 @@ public sealed class SafeDeleter(PathGuard guard)
             return new DeletionSummary { Refusal = verdict.Reason };
         }
 
-        return DeleteSingle(path, scopeRoot);
+        return DeleteSingle(path, scopeRoot, guard);
     }
 
     /// <summary>
@@ -165,8 +165,9 @@ public sealed class SafeDeleter(PathGuard guard)
         return counter.ToSummary();
     }
 
-    /// <summary>Tek dosyayı koruma kuralına bakmadan siler; yalnızca kökün içinde kaldığı doğrulanır.</summary>
-    internal static DeletionSummary DeleteSingle(string path, string scopeRoot)
+    /// <summary>Tek dosyayı siler; gerçek yerinin kökün içinde kaldığı her durumda doğrulanır.</summary>
+    /// <param name="guard">Dosyanın gerçek yeri için son koruma kararı. Başka diske kopyalanmış dosyanın aslı silinirken gerekmez.</param>
+    internal static DeletionSummary DeleteSingle(string path, string scopeRoot, PathGuard? guard = null)
     {
         long length;
         try
@@ -190,7 +191,7 @@ public sealed class SafeDeleter(PathGuard guard)
         }
 
         var counter = new Counter();
-        RemoveEntry(path, isDirectory: false, length, finalRoot, counter);
+        RemoveEntry(path, isDirectory: false, length, finalRoot, counter, guard);
         return counter.ToSummary();
     }
 
@@ -263,7 +264,8 @@ public sealed class SafeDeleter(PathGuard guard)
         }
     }
 
-    private static void RemoveEntry(string path, bool isDirectory, long length, string finalRoot, Counter counter)
+    private static void RemoveEntry(
+        string path, bool isDirectory, long length, string finalRoot, Counter counter, PathGuard? guard = null)
     {
         using SafeFileHandle? handle = FileHandle.OpenForRemoval(path, exclusive: !isDirectory, out int error);
         if (handle is not null)
@@ -273,6 +275,12 @@ public sealed class SafeDeleter(PathGuard guard)
             if (finalPath is null || finalPath.Length <= finalRoot.Length || !PathGuard.IsSameOrInside(finalPath, finalRoot))
             {
                 counter.AddDenied();
+                return;
+            }
+
+            if (guard?.CanRemoveReal(path, finalPath, finalRoot) is { Allowed: false } verdict)
+            {
+                counter.Refuse(verdict.Reason);
                 return;
             }
 
@@ -318,6 +326,7 @@ public sealed class SafeDeleter(PathGuard guard)
         private int _deleted;
         private int _inUse;
         private int _denied;
+        private string? _refusal;
 
         public void AddDeleted(long bytes)
         {
@@ -330,7 +339,9 @@ public sealed class SafeDeleter(PathGuard guard)
 
         public void AddDenied() => Interlocked.Increment(ref _denied);
 
+        public void Refuse(string? reason) => _refusal = reason;
+
         public DeletionSummary ToSummary() =>
-            new() { FreedBytes = _freedBytes, Deleted = _deleted, InUse = _inUse, Denied = _denied };
+            new() { FreedBytes = _freedBytes, Deleted = _deleted, InUse = _inUse, Denied = _denied, Refusal = _refusal };
     }
 }

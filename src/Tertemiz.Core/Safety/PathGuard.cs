@@ -31,6 +31,9 @@ public sealed class PathGuard
     /// <summary>İçeriği topluca süpürülemeyen kişisel ve ana klasörler.</summary>
     private readonly List<string> _neverSweep;
 
+    /// <summary>Windows'un, programların ve kullanıcıların alanları. Başka bir yerden bağlantıyla buraya çıkan yola dokunulmaz.</summary>
+    private readonly List<string> _areas;
+
     public PathGuard(KnownPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
@@ -40,6 +43,7 @@ public sealed class PathGuard
         string roamingMicrosoft = Path.Combine(paths.RoamingAppData, "Microsoft");
         string localMicrosoft = Path.Combine(paths.LocalAppData, "Microsoft");
         _memoryDump = Path.Combine(windows, "MEMORY.DMP");
+        _areas = [windows, paths.ProgramFiles, paths.ProgramFilesX86, paths.ProgramData, users];
 
         _untouchable =
         [
@@ -170,12 +174,38 @@ public sealed class PathGuard
             return GuardResult.No("Yol geçersiz ya da ağ üzerinde.");
         }
 
-        if (_neverSweep.Exists(keep => IsSameOrInside(keep, target)))
+        if (target.Equals(Path.GetPathRoot(target), StringComparison.Ordinal) || _neverSweep.Exists(keep => IsSameOrInside(keep, target)))
         {
             return GuardResult.No("Bu klasörün içeriği topluca silinemez.");
         }
 
         return CheckUntouchable(target);
+    }
+
+    /// <summary>
+    /// <see cref="CanRemove"/> izin verdikten sonra, açılan dosyanın gerçek yeri için son karar: yol üzerindeki bir klasör
+    /// bağlantı olabilir ve başka bir yeri gösterebilir.
+    /// </summary>
+    internal GuardResult CanRemoveReal(string path, string finalPath, string finalRoot) =>
+        IsRedirected(path, finalPath) ? Redirected : CanRemove(finalPath, finalRoot);
+
+    /// <summary><see cref="CanSweep"/> izin verdikten sonra, klasörün gerçek yeri için son karar.</summary>
+    internal GuardResult CanSweepReal(string folder, string finalFolder) =>
+        IsRedirected(folder, finalFolder) ? Redirected : CanSweep(finalFolder);
+
+    private static GuardResult Redirected { get; } = GuardResult.No("Klasör başka bir yere bağlanmış, güvenlik için dokunulmadı.");
+
+    /// <summary>
+    /// Yol, üzerindeki bir bağlantı yüzünden başka bir yere mi çıkıyor? Yer açmak için başka diske taşınmış klasör kabul edilir.
+    /// Aynı diskte başka bir yere ya da Windows, program ve kullanıcı klasörlerine çıkan yol kabul edilmez: herhangi bir program
+    /// önbelleğinin yerine böyle bir bağlantı koyup yönetici olarak açılmış Tertemiz'e kurulu bir programı sildirebilirdi.
+    /// </summary>
+    private bool IsRedirected(string path, string finalPath)
+    {
+        string? expected = Normalize(path);
+        return !finalPath.Equals(expected, StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(Path.GetPathRoot(finalPath), Path.GetPathRoot(expected), StringComparison.OrdinalIgnoreCase)
+                || _areas.Exists(area => IsSameOrInside(finalPath, area)));
     }
 
     /// <summary>Karantinadaki bir dosya bu konuma geri konabilir mi?</summary>

@@ -18,7 +18,7 @@ public sealed class SafeMoverTests : IDisposable
     /// <summary>Aynı diskte ad değiştirerek ve başka diske taşır gibi kopyalayarak.</summary>
     private MoveOutcome Move(string source, bool byCopy, CancellationToken cancellation = default) => byCopy
         ? SafeMover.MoveByCopy(source, Root, Destination, cancellation)
-        : SafeMover.Move(source, Root, Destination, cancellation);
+        : SafeMover.Move(source, Root, Destination, _pc.Guard, cancellation);
 
     [Theory]
     [InlineData(false)]
@@ -171,5 +171,35 @@ public sealed class SafeMoverTests : IDisposable
 
         Assert.Equal(MoveOutcome.Missing, outcome);
         Assert.Null(SafeMover.Explain(outcome));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Tarihi_bozuk_dosya_da_taşınır(bool byCopy)
+    {
+        string file = Sandbox.BreakDates(Sandbox.TextFile(Source("ayar.json"), "içerik"));
+
+        Assert.Equal(MoveOutcome.Moved, Move(file, byCopy));
+
+        Assert.False(File.Exists(file));
+        Assert.Equal("içerik", File.ReadAllText(Destination));
+    }
+
+    [Theory]
+    [InlineData("a.txt")]
+    [InlineData("alt")]
+    public void Aslı_silinemezse_kopyası_da_kalmaz(string name)
+    {
+        string file = Sandbox.TextFile(Source("a.txt"), "a");
+        string nested = Sandbox.TextFile(Source("alt", "b.txt"), "b");
+        string elsewhere = Sandbox.Folder(Path.Combine(_pc.Root, "başka"));
+
+        // İzin verilen klasörün dışında kaldığı için aslının silinmesi reddedilir.
+        Assert.NotEqual(MoveOutcome.Moved, SafeMover.MoveByCopy(Source(name), elsewhere, Destination));
+
+        Assert.True(File.Exists(file));
+        Assert.True(File.Exists(nested));
+        Assert.False(Path.Exists(Destination));
     }
 }

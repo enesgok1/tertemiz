@@ -16,6 +16,7 @@ public sealed class QuarantineStore
 {
     private const string StoreName = "Karantina";
     private const string RecordName = "kayit.json";
+    private const string DateFormat = "yyyyMMdd-HHmmss";
 
     private readonly PathGuard _guard;
     private readonly RegistryGuard _registryGuard;
@@ -158,7 +159,7 @@ public sealed class QuarantineStore
     public DeletionSummary DeleteOlderThan(DateTime cutoffUtc) =>
         Stores()
             .SelectMany(Folders)
-            .Where(folder => (Load(folder)?.TakenUtc ?? Directory.GetCreationTimeUtc(folder)) < cutoffUtc)
+            .Where(folder => (Load(folder)?.TakenUtc ?? DateOf(folder)) < cutoffUtc)
             .Select(DeleteFolder)
             .Aggregate(new DeletionSummary(), (total, next) => total.Add(next));
 
@@ -220,7 +221,7 @@ public sealed class QuarantineStore
             string name = (steps.Count + 1).ToString(CultureInfo.InvariantCulture);
             steps.Add(new Step(
                 new StoredFile(item.Path, name, Directory.Exists(item.Path), item.Bytes),
-                cancellation => SafeMover.Move(item.Path, item.ScopeRoot, Path.Combine(folder, name), cancellation)));
+                cancellation => SafeMover.Move(item.Path, item.ScopeRoot, Path.Combine(folder, name), _guard, cancellation)));
         }
 
         return new DeletionSummary { Refusal = refusal };
@@ -327,15 +328,14 @@ public sealed class QuarantineStore
             return verdict.Reason;
         }
 
-        string parent = Path.GetDirectoryName(file.Source)!;
-        Directory.CreateDirectory(parent);
-        if (FileHandle.ResolveFinalPath(parent) is not { } finalParent)
+        // Eski klasör bu arada bir bağlantıya çevrilmiş olabilir: gerçek yer de aynı kurallardan geçer, klasör ancak ondan sonra oluşturulur.
+        string source = PathGuard.Normalize(file.Source)!;
+        if (FinalFolder(Path.GetDirectoryName(source)) is not { } parent)
         {
-            return "Eski klasörü açılamadı.";
+            return "Eski yerine ulaşılamadı. Harici bir diskten alındıysa diski takıp tekrar dene.";
         }
 
-        // Eski klasör bu arada bir bağlantıya çevrilmiş olabilir: gerçek yer de aynı kurallardan geçer.
-        string target = FreePath(finalParent, Path.GetFileName(file.Source), file.IsFolder);
+        string target = FreePath(parent, Path.GetFileName(source), file.IsFolder);
         if (_guard.CanRestore(target) is { Allowed: false } finalVerdict)
         {
             return finalVerdict.Reason;
@@ -346,8 +346,9 @@ public sealed class QuarantineStore
             return "Bu kayıt yalnızca kullanıcı klasörüne geri konabilir.";
         }
 
+        Directory.CreateDirectory(parent);
         MoveOutcome outcome = SafeMover.Move(stored, folder, target);
-        if (outcome == MoveOutcome.Moved && !Path.GetFileName(target).Equals(Path.GetFileName(file.Source), StringComparison.OrdinalIgnoreCase))
+        if (outcome == MoveOutcome.Moved && !Path.GetFileName(target).Equals(Path.GetFileName(source), StringComparison.OrdinalIgnoreCase))
         {
             notes.Add($"Eski yerinde aynı adda bir şey olduğu için adı değişti: {target}");
         }
@@ -372,6 +373,22 @@ public sealed class QuarantineStore
 
     private bool IsInsideProfile(string target) =>
         FileHandle.ResolveFinalPath(_paths.UserProfile) is { } profile && PathGuard.IsSameOrInside(target, profile);
+
+    /// <summary>Klasörün bağlantıları çözülmüş yolu. Klasör artık yoksa hâlâ duran en yakın üst klasöründen hesaplanır.</summary>
+    private static string? FinalFolder(string? folder)
+    {
+        for (string? existing = folder; existing is not null; existing = Path.GetDirectoryName(existing))
+        {
+            if (Directory.Exists(existing))
+            {
+                return FileHandle.ResolveFinalPath(existing) is { } final
+                    ? Path.Combine(final, folder![existing.Length..].TrimStart('\\'))
+                    : null;
+            }
+        }
+
+        return null;
+    }
 
     private static string FreePath(string folder, string name, bool isFolder)
     {
@@ -442,13 +459,30 @@ public sealed class QuarantineStore
     }
 
     private static string NewFolderName(DateTime nowUtc) =>
-        nowUtc.ToLocalTime().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..8];
+        nowUtc.ToLocalTime().ToString(DateFormat, CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..8];
 
+    /// <summary>Klasörün adındaki alınma tarihi. Ad <see cref="NewFolderName"/> biçiminde değilse null: o klasör karantinanın değildir.</summary>
+    private static DateTime? DateOf(string folder)
+    {
+        string name = Path.GetFileName(folder);
+        return name.Length == DateFormat.Length + 9
+            && uint.TryParse(name.AsSpan(DateFormat.Length + 1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _)
+            && DateTime.TryParseExact(
+                name.AsSpan(0, DateFormat.Length), DateFormat, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeLocal | DateTimeStyles.AdjustToUniversal, out DateTime taken)
+                ? taken
+                : null;
+    }
+
+    /// <summary>
+    /// Karantinadaki bulgu klasörleri. Yalnızca adını Tertemiz'in verdikleri sayılır: karantina klasörü başka bir yere
+    /// bağlanmışsa oradaki klasörler süresi dolmuş sanılıp silinmesin.
+    /// </summary>
     private static IEnumerable<string> Folders(string store)
     {
         try
         {
-            return Directory.Exists(store) ? Directory.GetDirectories(store) : [];
+            return Directory.Exists(store) ? [.. Directory.GetDirectories(store).Where(folder => DateOf(folder) is not null)] : [];
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

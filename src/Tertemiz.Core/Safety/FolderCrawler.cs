@@ -81,12 +81,14 @@ internal static class FolderCrawler
         }
 
         var collectors = new ConcurrentBag<TCollector> { first };
-        Parallel.For(0, Workers, new ParallelOptions { MaxDegreeOfParallelism = Workers, CancellationToken = cancellation }, _ =>
+        Parallel.For(0, Workers, new ParallelOptions { MaxDegreeOfParallelism = Workers, CancellationToken = cancellation }, (_, loop) =>
         {
             var collector = new TCollector();
             collectors.Add(collector);
             var wait = default(SpinWait);
-            while (Volatile.Read(ref open) > 0)
+
+            // Biri beklenmeyen bir hatayla durursa sayaç sıfıra inmez; ötekiler de çıkmalı, yoksa tarama kilitlenirdi.
+            while (Volatile.Read(ref open) > 0 && !loop.ShouldExitCurrentIteration)
             {
                 cancellation.ThrowIfCancellationRequested();
                 if (ReadNext(collector))

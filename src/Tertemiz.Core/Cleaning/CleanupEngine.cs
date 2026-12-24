@@ -206,7 +206,7 @@ public sealed class CleanupEngine
         GuardResult verdict = _guard.CanRemove(file.Path, file.ScopeRoot);
         if (verdict.Allowed)
         {
-            verdict = _guard.CanRemove(finalPath, finalRoot);
+            verdict = _guard.CanRemoveReal(file.Path, finalPath, finalRoot);
         }
 
         if (!verdict.Allowed)
