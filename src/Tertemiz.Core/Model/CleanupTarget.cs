@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using Tertemiz.Core.Platform;
 using Tertemiz.Core.Safety;
 
 namespace Tertemiz.Core.Model;
@@ -42,6 +43,8 @@ public sealed record SweepTarget(IReadOnlyList<MeasuredSweep> Sweeps) : CleanupT
 
     /// <summary>Bu programlar açıkken temizlenmez (ör. "chrome"): açık programın önbelleği bozulmasın.</summary>
     public IReadOnlyList<string> BlockingProcesses { get; init; } = [];
+
+    public bool IsBlockedBy(RunningProcesses running) => BlockingProcesses.Any(running.IsRunning);
 }
 
 /// <summary>Kaldırılacak bir dosya ya da klasör.</summary>

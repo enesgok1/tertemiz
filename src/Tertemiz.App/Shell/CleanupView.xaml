@@ -1,0 +1,141 @@
+<UserControl x:Class="Tertemiz.App.Shell.CleanupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cleaning="clr-namespace:Tertemiz.Core.Cleaning;assembly=Tertemiz.Core"
+             xmlns:shell="clr-namespace:Tertemiz.App.Shell"
+             xmlns:ui="clr-namespace:Tertemiz.App.Controls">
+
+  <UserControl.Resources>
+    <!-- Ne olacağını anlatan bölüm: "Karantinaya alınacak" gibi. -->
+    <DataTemplate DataType="{x:Type shell:PlanPart}">
+      <Border Padding="0,12" Style="{StaticResource Row}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <ui:Symbol x:Name="Icon" Margin="0,2,12,0" VerticalAlignment="Top" Foreground="{DynamicResource InkMuted}" Text="{Binding Icon}" />
+          <StackPanel Grid.Column="1">
+            <TextBlock Style="{StaticResource Strong}" Text="{Binding Title}" />
+            <TextBlock Style="{StaticResource Body}" Text="{Binding Detail}" />
+            <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="{Binding Names}" />
+          </StackPanel>
+          <TextBlock Grid.Column="2" Margin="16,0,0,0" Style="{StaticResource Strong}" Text="{Binding Size}" />
+        </Grid>
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Tone}" Value="Good">
+          <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Good}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tone}" Value="Warn">
+          <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Warn}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tone}" Value="Danger">
+          <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Danger}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- Silinemeyen ya da bir kısmı kalan öğe. -->
+    <DataTemplate DataType="{x:Type cleaning:CleanupOutcome}">
+      <Border Padding="0,8" Style="{StaticResource Row}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource Strong}" Text="{Binding Finding.Title}" />
+          <TextBlock Style="{StaticResource Muted}" Text="{Binding Message}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <!-- 1. Onay -->
+    <DockPanel Visibility="{Binding Stage, Converter={ui:ShowIf Is=Confirm}}">
+      <Grid Margin="0,0,0,12" DockPanel.Dock="Top">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource Heading}" Text="{Binding Question.Title}" />
+        <TextBlock Grid.Column="1" Margin="16,0,0,0" Style="{StaticResource Heading}" Text="{Binding Question.Total}" />
+      </Grid>
+
+      <!-- İlk odak "Vazgeç"te: kazara basılan Enter hiçbir şey silmez. -->
+      <WrapPanel Margin="0,16,0,0" HorizontalAlignment="Right" DockPanel.Dock="Bottom">
+        <Button Command="{Binding Dismiss}" Content="Vazgeç" />
+        <Button Margin="10,0,0,0" ui:Icon.Glyph="{x:Static ui:Glyphs.Bin}" Command="{Binding Accept}" Content="Sil"
+                Style="{StaticResource Destructive}" />
+      </WrapPanel>
+
+      <!-- Kaydırma çubuğu kartın kenar boşluğunda durur, boyutların üstüne binmez. -->
+      <ScrollViewer Margin="0,0,-18,0" Padding="0,0,18,0">
+        <StackPanel>
+          <ItemsControl Focusable="False" ItemsSource="{Binding Question.Parts}" />
+          <ui:Banner Margin="0,8,0,0" Text="{Binding OpenPrograms}" Tone="Warn" />
+          <ItemsControl Focusable="False" ItemsSource="{Binding Question.Warnings}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <ui:Banner Margin="0,8,0,0" Text="{Binding}" Tone="Warn" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- 2. Siliniyor -->
+    <StackPanel Visibility="{Binding Stage, Converter={ui:ShowIf Is=Running}}">
+      <TextBlock Style="{StaticResource Heading}" Text="Temizleniyor" />
+      <TextBlock Margin="0,12,0,8" ui:Live.Text="{Binding Current}" Style="{StaticResource Body}" />
+      <ProgressBar AutomationProperties.Name="Temizlik ilerlemesi" Value="{Binding Progress, Mode=OneWay}" />
+      <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" Text="{Binding ProgressText}" />
+      <Button Margin="0,20,0,0" HorizontalAlignment="Right" ui:Icon.Glyph="{x:Static ui:Glyphs.Stop}" Command="{Binding Stop}" Content="Durdur" />
+    </StackPanel>
+
+    <!-- 3. Sonuç -->
+    <DockPanel Visibility="{Binding Stage, Converter={ui:ShowIf Is=Done}}">
+      <TextBlock DockPanel.Dock="Top" Style="{StaticResource Heading}" Text="{Binding Summary.Title}" />
+      <Button Margin="0,20,0,0" HorizontalAlignment="Right" Command="{Binding Dismiss}" Content="Kapat" DockPanel.Dock="Bottom"
+              Style="{StaticResource Primary}" />
+      <ScrollViewer Margin="0,0,-18,0" Padding="0,0,18,0">
+        <StackPanel>
+          <StackPanel Visibility="{Binding Summary.Freed, Converter={ui:ShowIf}}">
+            <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource Accent}" Style="{StaticResource Hero}" Text="{Binding Summary.Freed}" />
+            <TextBlock Style="{StaticResource Body}" Text="yer açıldı" />
+          </StackPanel>
+
+          <Grid Margin="0,12,0,0" Visibility="{Binding Summary.Quarantined, Converter={ui:ShowIf}}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource Strong}" Text="Karantinada" />
+              <TextBlock Style="{StaticResource Muted}" Text="{Binding Summary.Quarantined}" />
+            </StackPanel>
+            <Button Grid.Column="1" ui:Icon.Glyph="{x:Static ui:Glyphs.Shield}" Command="{Binding ShowQuarantine}" Content="Karantinayı aç"
+                    Style="{StaticResource Quiet}" />
+          </Grid>
+
+          <Grid Margin="0,12,0,0" Visibility="{Binding Summary.Recycled, Converter={ui:ShowIf}}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource Strong}" Text="Geri Dönüşüm Kutusu'nda" />
+              <TextBlock Style="{StaticResource Muted}" Text="{Binding Summary.Recycled}" />
+            </StackPanel>
+            <Button Grid.Column="1" ui:Icon.Glyph="{x:Static ui:Glyphs.Bin}" Command="{Binding ShowRecycleBin}" Content="Kutuyu aç"
+                    Style="{StaticResource Quiet}" />
+          </Grid>
+
+          <StackPanel Margin="0,20,0,0" Visibility="{Binding Summary.Unfinished, Converter={ui:ShowIf}}">
+            <TextBlock Margin="0,0,0,8" Style="{StaticResource Strong}" Text="Tamamlanamayanlar" />
+            <ItemsControl Focusable="False" ItemsSource="{Binding Summary.Unfinished}" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</UserControl>

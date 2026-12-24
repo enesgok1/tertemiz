@@ -1,3 +1,5 @@
+using Tertemiz.Core.Platform;
+
 namespace Tertemiz.Core.Model;
 
 /// <summary>Silmenin ne kadar düşünülmesi gerektiği.</summary>
@@ -71,6 +73,9 @@ public sealed record Finding
     public long Size => Targets.Sum(target => target.Size);
 
     public int FileCount => Targets.Sum(target => target.FileCount);
+
+    /// <summary>Programı açık olduğu için şu an temizlenemez mi? Kapatılınca temizlenebilir.</summary>
+    public bool IsBlockedBy(RunningProcesses running) => Targets.OfType<SweepTarget>().Any(target => target.IsBlockedBy(running));
 
     /// <summary>"Klasörü aç" için dosya sistemindeki yer; kayıt defteri bulgularında null.</summary>
     public string? OpenablePath => Targets.Select(target => target switch

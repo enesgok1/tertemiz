@@ -15,7 +15,7 @@ public sealed class JunkScannerTests : IDisposable
 
     public void Dispose() => _pc.Dispose();
 
-    private IReadOnlyList<Finding> Scan(InventorySources? sources = null) => Scans.Run(new JunkScanner(), _pc, sources);
+    private IReadOnlyList<Finding> Scan() => Scans.Run(new JunkScanner(), _pc);
 
     private void Clean(Finding finding)
     {
@@ -87,15 +87,15 @@ public sealed class JunkScannerTests : IDisposable
     }
 
     [Fact]
-    public void Açık_programın_önbelleği_kapatma_uyarısıyla_gelir()
+    public void Önbelleğin_temizlenmesini_yalnızca_kendi_programı_engeller()
     {
         string chrome = Path.Combine(_pc.Paths.LocalAppData, "Google", "Chrome", "User Data");
         Sandbox.File(Path.Combine(chrome, "Default", "Cache", "a"), TwoMegabytes);
 
-        Finding finding = Assert.Single(Scan(new InventorySources { Processes = new RunningProcesses(["chrome"], []) }));
+        Finding finding = Assert.Single(Scan());
 
-        Assert.Contains("açık", finding.Warning, StringComparison.Ordinal);
-        Assert.Contains("chrome", Assert.IsType<SweepTarget>(finding.Targets[0]).BlockingProcesses);
+        Assert.True(finding.IsBlockedBy(new RunningProcesses(["chrome"], [])));
+        Assert.False(finding.IsBlockedBy(new RunningProcesses(["discord"], [])));
     }
 
     [Fact]

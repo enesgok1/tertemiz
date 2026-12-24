@@ -52,7 +52,6 @@ public sealed class JunkScanner : IScanner
             return null;
         }
 
-        string? running = rule.BlockingProcesses.FirstOrDefault(context.Inventory.Sources.Processes.IsRunning);
         return new Finding
         {
             Key = "cop:" + rule.Id,
@@ -62,7 +61,7 @@ public sealed class JunkScanner : IScanner
             Location = LocationText.Describe([.. active.Select(measured => measured.Sweep.Root)]),
             LastActivity = newest,
             Risk = rule.Risk,
-            Warning = running is null ? rule.Warning : "Program şu an açık. Temizlemeden önce kapat.",
+            Warning = rule.Warning,
             Recommended = rule.Recommended,
             RequiresAdmin = rule.RequiresAdmin,
             Targets = [target],

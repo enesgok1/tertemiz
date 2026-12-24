@@ -1,0 +1,96 @@
+<Window x:Class="Tertemiz.App.Shell.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:Tertemiz.App.Shell"
+        xmlns:ui="clr-namespace:Tertemiz.App.Controls"
+        Title="Tertemiz"
+        Background="{DynamicResource Canvas}"
+        FontFamily="{StaticResource TextFont}"
+        FontSize="14"
+        Foreground="{DynamicResource Ink}"
+        Icon="/Tertemiz;component/Assets/tertemiz.ico"
+        Language="tr-TR"
+        UseLayoutRounding="True"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid x:Name="Root" LayoutTransform="{DynamicResource TextZoom}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <DockPanel x:Name="Side" Margin="10,16,0,10">
+      <StackPanel Margin="12,0,0,20" DockPanel.Dock="Top" Orientation="Horizontal">
+        <Viewbox Width="28" Height="28">
+          <Grid Width="32" Height="32">
+            <Border Background="#0E8583" CornerRadius="7" />
+            <Path Data="M 23.6,5.2 A 1.7,1.7 0 0 1 26.8,8.4 L 19.2,16 16,12.8 Z M 14.2,11.4 L 20.6,17.8 C 20.2,21.6 17.6,25.4 13.4,27.4 L 4.6,18.6 C 6.6,14.4 10.4,11.8 14.2,11.4 Z"
+                  Fill="White" />
+          </Grid>
+        </Viewbox>
+        <TextBlock x:Name="Brand" Margin="12,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource DisplayFont}" FontSize="17"
+                   FontWeight="SemiBold" Text="Tertemiz" />
+      </StackPanel>
+      <ListBox x:Name="Menu" AutomationProperties.Name="Sayfalar" ItemsSource="{Binding Pages}" SelectedItem="{Binding Current}"
+               Style="{StaticResource Nav}" />
+    </DockPanel>
+
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!-- Açılmış sayfalar üst üste durur, yalnızca seçili olan görünür. -->
+      <ItemsControl Focusable="False" ItemsSource="{Binding Opened}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <Grid />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemContainerStyle>
+          <Style TargetType="ContentPresenter">
+            <Setter Property="Visibility" Value="{Binding IsCurrent, Converter={ui:ShowIf}}" />
+          </Style>
+        </ItemsControl.ItemContainerStyle>
+      </ItemsControl>
+
+      <!-- Kısa haber. İçeriğin üstünü örtmesin diye altında kendi yeri var. -->
+      <Border Grid.Row="1" MaxWidth="1000" Margin="28,8,28,16" Padding="16,6,6,6" Background="{DynamicResource Raised}"
+              BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10"
+              Visibility="{Binding Prompts.Notice, Converter={ui:ShowIf}}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock VerticalAlignment="Center" ui:Live.Text="{Binding Prompts.Notice.Text}" Style="{StaticResource Body}" />
+          <Button Grid.Column="1" Margin="12,0,0,0" Command="{Binding Prompts.Notice.Action}" Content="{Binding Prompts.Notice.ActionText}"
+                  Foreground="{DynamicResource Accent}" Style="{StaticResource Quiet}"
+                  Visibility="{Binding Prompts.Notice.ActionText, Converter={ui:ShowIf}}" />
+          <Button Grid.Column="2" AutomationProperties.Name="Bildirimi kapat" ui:Icon.Glyph="{x:Static ui:Glyphs.Close}"
+                  Command="{Binding Prompts.CloseNotice}" Style="{StaticResource IconOnly}" ToolTip="Bildirimi kapat" />
+        </Grid>
+      </Border>
+    </Grid>
+
+    <ui:Overlay Grid.ColumnSpan="2" AutomationProperties.Name="Silme onayı" CancelCommand="{Binding Flow.Dismiss}"
+                IsOpen="{Binding Flow.IsOpen}" Stage="{Binding Flow.Stage}">
+      <shell:CleanupView DataContext="{Binding Flow}" />
+    </ui:Overlay>
+
+    <ui:Overlay Grid.ColumnSpan="2" AutomationProperties.Name="{Binding Prompts.Question.Title}" CancelCommand="{Binding Prompts.Decline}"
+                IsOpen="{Binding Prompts.IsAsking, Mode=OneWay}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource Heading}" Text="{Binding Prompts.Question.Title}" />
+        <TextBlock Margin="0,8,0,0" Style="{StaticResource Body}" Text="{Binding Prompts.Question.Detail}" />
+        <WrapPanel Margin="0,20,0,0" HorizontalAlignment="Right">
+          <Button Command="{Binding Prompts.Decline}" Content="Vazgeç" />
+          <Button Margin="10,0,0,0" Command="{Binding Prompts.Accept}" Content="{Binding Prompts.Question.Confirm}"
+                  Style="{StaticResource Destructive}" />
+        </WrapPanel>
+      </StackPanel>
+    </ui:Overlay>
+  </Grid>
+</Window>

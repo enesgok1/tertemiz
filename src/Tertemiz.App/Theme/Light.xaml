@@ -1,0 +1,34 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Açık tema. Ekranlar yalnızca bu adları kullanır; yazı kontrastlarını ThemeTests denetler. -->
+
+  <!-- Yüzeyler -->
+  <SolidColorBrush x:Key="Canvas" Color="#F4F5F7" />
+  <SolidColorBrush x:Key="Surface" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Raised" Color="#ECEFF3" />
+  <SolidColorBrush x:Key="Line" Color="#DADEE5" />
+  <SolidColorBrush x:Key="Edge" Color="#737B8A" />
+  <SolidColorBrush x:Key="Track" Color="#DADEE5" />
+  <SolidColorBrush x:Key="Shade" Color="#80101318" />
+
+  <!-- Yazı -->
+  <SolidColorBrush x:Key="Ink" Color="#1A1D23" />
+  <SolidColorBrush x:Key="InkMuted" Color="#555D6C" />
+
+  <!-- Vurgu -->
+  <SolidColorBrush x:Key="Accent" Color="#0A7472" />
+  <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="AccentSoft" Color="#DEF2F0" />
+  <SolidColorBrush x:Key="Focus" Color="#0A5E5C" />
+
+  <!-- Durum -->
+  <SolidColorBrush x:Key="Good" Color="#1B7436" />
+  <SolidColorBrush x:Key="GoodSoft" Color="#E2F4E7" />
+  <SolidColorBrush x:Key="Warn" Color="#855500" />
+  <SolidColorBrush x:Key="WarnSoft" Color="#FFF1D0" />
+  <SolidColorBrush x:Key="Danger" Color="#B3261E" />
+  <SolidColorBrush x:Key="OnDanger" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="DangerSoft" Color="#FCE9E7" />
+
+</ResourceDictionary>

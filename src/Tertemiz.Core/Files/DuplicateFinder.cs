@@ -65,7 +65,7 @@ public sealed partial class DuplicateFinder(KnownPaths paths, FileScope scope)
     private static partial Regex CopyMark { get; }
 
     /// <summary>Kullanıcı klasör seçmediyse aranan yerler: kişisel klasörler ve Windows'un kurulu olmadığı diskler.</summary>
-    public IReadOnlyList<string> DefaultFolders =>
+    public static IReadOnlyList<string> DefaultFolders(KnownPaths paths) =>
     [
         .. new[] { paths.Desktop, paths.Documents, paths.Downloads, paths.Pictures, paths.Videos, paths.Music }
             .Concat(paths.FixedDrives.Where(drive => drive != paths.SystemDrive))

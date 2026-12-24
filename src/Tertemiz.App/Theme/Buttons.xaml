@@ -1,0 +1,192 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="clr-namespace:Tertemiz.App.Controls">
+
+  <Style x:Key="FocusRing">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Rectangle Margin="-2" RadiusX="10" RadiusY="10" Stroke="{DynamicResource Focus}" StrokeThickness="2" SnapsToDevicePixels="True" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Bütün düğmelerin ortak hali. Üzerine gelme ve basma, yazı renginin ince bir örtüsüyle gösterilir. -->
+  <Style x:Key="AnyButton" TargetType="ButtonBase">
+    <Setter Property="Background" Value="{DynamicResource Raised}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="16,8" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="MinWidth" Value="44" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ButtonBase">
+          <Border x:Name="Shell" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" SnapsToDevicePixels="True">
+            <Grid>
+              <Border x:Name="Veil" Background="{DynamicResource Ink}" CornerRadius="7" Opacity="0" />
+              <Grid Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ui:Symbol x:Name="Icon" Margin="0,0,10,0" Text="{TemplateBinding ui:Icon.Glyph}" />
+                <ContentPresenter x:Name="Label" Grid.Column="1" VerticalAlignment="Center">
+                  <ContentPresenter.Resources>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="TextWrapping" Value="Wrap" />
+                    </Style>
+                  </ContentPresenter.Resources>
+                </ContentPresenter>
+              </Grid>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="HasContent" Value="False">
+              <Setter TargetName="Icon" Property="Margin" Value="0" />
+            </Trigger>
+            <Trigger Property="ui:Icon.Glyph" Value="{x:Null}">
+              <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Veil" Property="Opacity" Value="0.07" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Veil" Property="Opacity" Value="0.14" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Shell" Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="Button" BasedOn="{StaticResource AnyButton}" />
+  <Style TargetType="ui:MenuButton" BasedOn="{StaticResource AnyButton}" />
+
+  <!-- Sayfanın asıl işi; ekranda en fazla bir tane. -->
+  <Style x:Key="Primary" TargetType="ButtonBase" BasedOn="{StaticResource AnyButton}">
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+  </Style>
+
+  <Style x:Key="PrimaryLarge" TargetType="ButtonBase" BasedOn="{StaticResource Primary}">
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="MinHeight" Value="52" />
+    <Setter Property="Padding" Value="28,10" />
+  </Style>
+
+  <!-- Silmeyi onaylayan düğme. -->
+  <Style x:Key="Destructive" TargetType="ButtonBase" BasedOn="{StaticResource AnyButton}">
+    <Setter Property="Background" Value="{DynamicResource Danger}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource OnDanger}" />
+  </Style>
+
+  <!-- Kenarlıksız düğme: satır içindeki küçük işler. -->
+  <Style x:Key="Quiet" TargetType="ButtonBase" BasedOn="{StaticResource AnyButton}">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+
+  <!-- Yalnızca simge. Ekran okuyucu için AutomationProperties.Name, fare için ToolTip yazılmalı. -->
+  <Style x:Key="IconOnly" TargetType="ButtonBase" BasedOn="{StaticResource Quiet}">
+    <Setter Property="Foreground" Value="{DynamicResource InkMuted}" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
+  <!-- Başlığına tıklayınca altındakileri açıp kapatan satır. -->
+  <Style x:Key="Fold" TargetType="ToggleButton">
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="8,8" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Grid Background="Transparent">
+            <Border x:Name="Veil" Background="{DynamicResource Ink}" CornerRadius="8" Opacity="0" />
+            <Grid Margin="{TemplateBinding Padding}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ContentPresenter VerticalAlignment="Center" />
+              <ui:Symbol x:Name="Arrow" Grid.Column="1" Margin="14,0,4,0" Foreground="{DynamicResource InkMuted}" RenderTransformOrigin="0.5,0.5" Text="{x:Static ui:Glyphs.ChevronDown}" />
+            </Grid>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Veil" Property="Opacity" Value="0.05" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Veil" Property="Opacity" Value="0.1" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Arrow" Property="RenderTransform">
+                <Setter.Value>
+                  <RotateTransform Angle="180" />
+                </Setter.Value>
+              </Setter>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Aç/kapat düğmesi. Durum yazıyla da söylenir. -->
+  <Style x:Key="Switch" TargetType="ToggleButton">
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Grid x:Name="Shell" Background="Transparent">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="State" MinWidth="44" Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       FontSize="13" Text="Kapalı" TextAlignment="Right" />
+            <Border x:Name="Rail" Grid.Column="1" Width="44" Height="24" VerticalAlignment="Center" Background="Transparent"
+                    BorderBrush="{DynamicResource Edge}" BorderThickness="1.5" CornerRadius="12">
+              <Ellipse x:Name="Knob" Width="12" Height="12" Margin="5,0" HorizontalAlignment="Left" Fill="{DynamicResource Edge}" />
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Rail" Property="BorderBrush" Value="{DynamicResource Ink}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="State" Property="Text" Value="Açık" />
+              <Setter TargetName="Rail" Property="Background" Value="{DynamicResource Accent}" />
+              <Setter TargetName="Rail" Property="BorderBrush" Value="{DynamicResource Accent}" />
+              <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource OnAccent}" />
+              <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Shell" Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+</ResourceDictionary>

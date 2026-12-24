@@ -1,0 +1,97 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Windows;
+using Tertemiz.App.Services;
+using Tertemiz.App.Shell;
+using Tertemiz.Core.Platform;
+using Tertemiz.Core.Text;
+
+namespace Tertemiz.App;
+
+/// <summary>Programın başlangıcı: parçaları birbirine bağlar, pencereyi açar.</summary>
+public static class Program
+{
+    private const string InstanceName = "Tertemiz";
+    private static readonly TimeSpan PreviousProcessTimeout = TimeSpan.FromSeconds(10);
+
+    [STAThread]
+    public static void Main(string[] arguments)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = Format.Turkish;
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = Format.Turkish;
+
+        KnownPaths paths = KnownPaths.ForThisComputer();
+        using var log = new ErrorLog(paths.AppHome);
+        Trace.Listeners.Add(log);
+        AppDomain.CurrentDomain.UnhandledException += (_, failure) => Trace.TraceError($"{failure.ExceptionObject}");
+
+        LaunchOptions options = LaunchOptions.Parse(arguments);
+        WaitForPrevious(options.PreviousProcess);
+        using SingleInstance? instance = SingleInstance.TryStart(InstanceName, ShowWindow);
+        if (instance is null)
+        {
+            return;
+        }
+
+        try
+        {
+            Run(paths, options);
+        }
+        catch (Exception error)
+        {
+            Trace.TraceError($"{error}");
+            MessageBox.Show(
+                $"Tertemiz açılamadı. Bilgisayarı yeniden başlatıp tekrar dene.\n\nAyrıntısı şu klasördeki hata.log dosyasında:\n{paths.AppHome}",
+                "Tertemiz",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private static void Run(KnownPaths paths, LaunchOptions options)
+    {
+        var app = new App();
+        var computer = new Computer(paths);
+        using var appearance = new Appearance(app);
+        appearance.Apply(computer.Settings.Theme);
+
+        var shell = new ShellViewModel(computer);
+        app.DispatcherUnhandledException += (_, failure) =>
+        {
+            Trace.TraceError($"{failure.Exception}");
+            shell.Prompts.Notify("Bir şeyler ters gitti. Tekrar dener misin?");
+            failure.Handled = true;
+        };
+
+        if (options.Page is { } page)
+        {
+            shell.Resume(page);
+        }
+
+        _ = computer.PurgeQuarantineAsync();
+        app.Run(new MainWindow(shell, appearance));
+    }
+
+    /// <summary>Yönetici olarak yeniden açılırken önceki pencerenin kapanmasını bekler.</summary>
+    private static void WaitForPrevious(int? id)
+    {
+        if (id is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using Process previous = Process.GetProcessById(id.Value);
+            previous.WaitForExit(PreviousProcessTimeout);
+        }
+        catch (ArgumentException)
+        {
+            // Çoktan kapanmış.
+        }
+    }
+
+    /// <summary>Kullanıcı programı ikinci kez açmaya çalıştı: açık olan pencere öne gelir.</summary>
+    private static void ShowWindow() =>
+        Application.Current?.Dispatcher.BeginInvoke(() => (Application.Current.MainWindow as MainWindow)?.BringToFront());
+}

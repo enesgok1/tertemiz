@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tertemiz.Core\Tertemiz.Core.csproj" />
-    <ProjectReference Include="..\..\src\Tertemiz.App\Tertemiz.App.csproj" Condition="Exists('..\..\src\Tertemiz.App\Tertemiz.App.csproj')" />
+    <ProjectReference Include="..\..\src\Tertemiz.App\Tertemiz.App.csproj" />
   </ItemGroup>
 
 </Project>

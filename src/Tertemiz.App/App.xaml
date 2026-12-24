@@ -1,0 +1,22 @@
+<Application x:Class="Tertemiz.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:Tertemiz.App.Pages">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <!-- İlk sırada renkler durur; tema değişince Appearance yalnızca onu değiştirir. -->
+        <ResourceDictionary Source="Theme/Dark.xaml" />
+        <ResourceDictionary Source="Theme/Text.xaml" />
+        <ResourceDictionary Source="Theme/Buttons.xaml" />
+        <ResourceDictionary Source="Theme/Inputs.xaml" />
+        <ResourceDictionary Source="Theme/Parts.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Hangi sayfanın hangi ekranı var. -->
+      <DataTemplate DataType="{x:Type pages:ScanPageModel}">
+        <pages:ScanPage />
+      </DataTemplate>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

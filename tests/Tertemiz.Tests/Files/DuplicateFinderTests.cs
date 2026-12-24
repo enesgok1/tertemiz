@@ -16,7 +16,7 @@ public sealed class DuplicateFinderTests : IDisposable
     private DuplicateFinder Finder() => new(_pc.Paths, new FileScope(_pc.Paths, _pc.Guard, new InventorySources()));
 
     private IReadOnlyList<DuplicateGroup> Find(params string[] folders) =>
-        Finder().Find(folders.Length > 0 ? folders : Finder().DefaultFolders);
+        Finder().Find(folders.Length > 0 ? folders : DuplicateFinder.DefaultFolders(_pc.Paths));
 
     /// <summary>Tohumu aynı olan dosyaların içeriği de aynıdır.</summary>
     private static string Write(string folder, string name, int seed = 1, int size = Size, double ageDays = 10)

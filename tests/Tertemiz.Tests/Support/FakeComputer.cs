@@ -1,0 +1,201 @@
+using Tertemiz.App.Services;
+using Tertemiz.Core.Cleaning;
+using Tertemiz.Core.Files;
+using Tertemiz.Core.Model;
+using Tertemiz.Core.Platform;
+using Tertemiz.Core.Safety;
+using Tertemiz.Core.Scanning;
+using Tertemiz.Core.Security;
+using Tertemiz.Core.Settings;
+using Tertemiz.Core.Startup;
+
+namespace Tertemiz.Tests.Support;
+
+/// <summary>
+/// Ekran testlerindeki bilgisayar: her soruya hazır cevap verir, istenen işleri <see cref="Calls"/> listesine yazar,
+/// gerçek bilgisayarda hiçbir şeye dokunmaz.
+/// </summary>
+internal sealed class FakeComputer : IComputer
+{
+    public List<string> Calls { get; } = [];
+
+    public bool IsElevated { get; set; } = true;
+
+    public AppSettings Settings { get; } = new();
+
+    /// <summary>İstenen iş yapılabiliyor mu? Yanlışsa ekranların hata yolu denenir.</summary>
+    public bool Succeeds { get; set; } = true;
+
+    public ScanResult Scan { get; set; } = new([], [], TimeSpan.Zero, DateTime.Now);
+
+    public IReadOnlyList<string> RunningPrograms { get; set; } = [];
+
+    /// <summary>Onaylanan plan için temizliğin sonucu.</summary>
+    public Func<CleanupPlan, CleanupReport> Clean { get; set; } = plan => new CleanupReport(
+        [.. plan.Items.Select(item => new CleanupOutcome(item, CleanupStatus.Done, item.Size, null))], false, TimeSpan.Zero, DateTime.Now);
+
+    public DefenderResult DefenderResult { get; set; } = new(DefenderVerdict.Clean, []);
+
+    public List<QuarantineEntry> Quarantine { get; } = [];
+
+    public RestoreResult RestoreResult { get; set; } = new([], []);
+
+    public CleanupHistory History { get; set; } = CleanupHistory.Empty;
+
+    public IReadOnlyList<LargeFile> LargeFiles { get; set; } = [];
+
+    public IReadOnlyList<DuplicateGroup> Duplicates { get; set; } = [];
+
+    public IReadOnlyList<StartupInfo> Startup { get; set; } = [];
+
+    public IReadOnlyList<ProgramUsage> Programs { get; set; } = [];
+
+    public IReadOnlyList<ProtectionCheck> Protection { get; set; } = [];
+
+    public string? PickedFolder { get; set; }
+
+    /// <summary>Doluysa uzun işler bu görev bitene kadar sürer; "çalışıyor" ekranları böyle denenir.</summary>
+    public Task? Gate { get; set; }
+
+    public IReadOnlyList<string> DefaultSearchFolders { get; set; } = [@"C:\Users\deneme\Desktop", @"C:\Users\deneme\Downloads", @"D:\"];
+
+    public string AppFolder => @"C:\Users\deneme\AppData\Local\Tertemiz";
+
+    public bool SaveSettings() => Record("ayarları yaz");
+
+    public Task<bool> ApplyReminderAsync() => Task.FromResult(Record($"hatırlatma: {Settings.Reminder}"));
+
+    public Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync() => Task.FromResult<IReadOnlyList<DriveUsage>>(
+    [
+        new("C:", "", 1000L << 30, 412L << 30),
+        new("D:", "DEPO", 932L << 30, 41L << 30),
+    ]);
+
+    public async Task<ScanResult> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellation)
+    {
+        progress.Report(new ScanProgress("Eski program kalıntıları aranıyor", 1, 4, 3L << 30, 12));
+        await WaitAsync(cancellation);
+        return Scan;
+    }
+
+    public Task<RunningProcesses> ReadRunningProgramsAsync() => Task.FromResult(new RunningProcesses(RunningPrograms, []));
+
+    public Task<CleanupPlan> PlanAsync(IReadOnlyList<Finding> selected) =>
+        Task.FromResult(CleanupPlan.Create(selected, IsElevated, (_, _) => RecycleBinFit.Fits));
+
+    public async Task<CleanupReport> CleanAsync(CleanupPlan plan, IProgress<CleanupProgress> progress, CancellationToken cancellation)
+    {
+        Calls.Add("sil: " + string.Join(", ", plan.Items.Select(item => item.Title)));
+        progress.Report(new CleanupProgress(plan.Items[0].Title, 0, plan.Items.Count, 0));
+        try
+        {
+            await WaitAsync(cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            // Gerçek motor da durdurulunca hata vermez; o ana kadar yapılanı döner.
+            return new CleanupReport([], true, TimeSpan.Zero, DateTime.Now);
+        }
+
+        return Clean(plan);
+    }
+
+    public Task<DefenderResult> ScanWithDefenderAsync(string path, CancellationToken cancellation) => Task.FromResult(DefenderResult);
+
+    public Task<IReadOnlyList<QuarantineEntry>> ReadQuarantineAsync() => Task.FromResult<IReadOnlyList<QuarantineEntry>>([.. Quarantine]);
+
+    public Task<RestoreResult> RestoreAsync(QuarantineEntry entry)
+    {
+        Calls.Add("geri yükle: " + entry.Record.Title);
+        if (RestoreResult.IsComplete)
+        {
+            Quarantine.Remove(entry);
+        }
+
+        return Task.FromResult(RestoreResult);
+    }
+
+    public Task<DeletionSummary> DeleteAsync(QuarantineEntry entry)
+    {
+        Calls.Add("karantinadan sil: " + entry.Record.Title);
+        if (!Succeeds)
+        {
+            return Task.FromResult(new DeletionSummary { Refusal = "Windows izin vermedi." });
+        }
+
+        Quarantine.Remove(entry);
+        return Task.FromResult(new DeletionSummary { FreedBytes = entry.Size, Deleted = 1 });
+    }
+
+    public Task<CleanupHistory> ReadHistoryAsync() => Task.FromResult(History);
+
+    public Task<bool> ClearHistoryAsync()
+    {
+        if (Succeeds)
+        {
+            History = History with { Recent = [] };
+        }
+
+        return Task.FromResult(Record("geçmişi sil"));
+    }
+
+    public async Task<IReadOnlyList<LargeFile>> FindLargeFilesAsync(
+        long minimumBytes, IProgress<SearchProgress> progress, CancellationToken cancellation)
+    {
+        Calls.Add($"büyük dosya ara: {minimumBytes}");
+        progress.Report(new SearchProgress("Büyük dosyalar aranıyor", null, 120_000));
+        await WaitAsync(cancellation);
+        return LargeFiles;
+    }
+
+    public Task<bool> CanSearchAsync(string folder) => Task.FromResult(Succeeds);
+
+    public async Task<IReadOnlyList<DuplicateGroup>> FindDuplicatesAsync(
+        IReadOnlyList<string> folders, long minimumBytes, IProgress<SearchProgress> progress, CancellationToken cancellation)
+    {
+        Calls.Add($"kopya ara: {string.Join("|", folders)}, {minimumBytes}");
+        progress.Report(new SearchProgress("İçerikler karşılaştırılıyor", 0.4, 84_200));
+        await WaitAsync(cancellation);
+        return Duplicates;
+    }
+
+    public Task<IReadOnlyList<StartupInfo>> ReadStartupAsync() => Task.FromResult(Startup);
+
+    public Task<bool> SetStartupAsync(StartupEntry entry, bool enabled) =>
+        Task.FromResult(Record($"açılış: {entry.Name} {(enabled ? "açık" : "kapalı")}"));
+
+    public Task<IReadOnlyList<ProgramUsage>> MeasureProgramsAsync() => Task.FromResult(Programs);
+
+    public long MemoryOf(StartupEntry entry, IReadOnlyList<ProgramUsage> usage) =>
+        usage.Where(program => program.Path == entry.ExecutablePath).Sum(program => program.Memory);
+
+    public Task<IReadOnlyList<ProtectionCheck>> CheckProtectionAsync() => Task.FromResult(Protection);
+
+    public Task<bool> RemoveExclusionAsync(DefenderExclusion exclusion) => Task.FromResult(Record("tarama dışından çıkar: " + exclusion.Value));
+
+    public Task<bool> DisableHostsEntryAsync(HostsEntry entry) => Task.FromResult(Record("hosts kapat: " + entry.Text));
+
+    public bool Open(string target) => Record("aç: " + target);
+
+    public bool ShowInFolder(string path) => Record("göster: " + path);
+
+    public bool CopyText(string text) => Record("kopyala: " + text);
+
+    public string? PickFolder() => PickedFolder;
+
+    public bool RestartElevated(PageKind page) => Record($"yönetici: {page}");
+
+    private async Task WaitAsync(CancellationToken cancellation)
+    {
+        if (Gate is { } gate)
+        {
+            await gate.WaitAsync(cancellation);
+        }
+    }
+
+    private bool Record(string call)
+    {
+        Calls.Add(call);
+        return Succeeds;
+    }
+}

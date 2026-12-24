@@ -139,13 +139,9 @@ public sealed class CleanupEngine
 
     private DeletionSummary Sweep(SweepTarget target, Action<long> onFreed, CancellationToken cancellation)
     {
-        if (target.BlockingProcesses.Count > 0)
+        if (target.BlockingProcesses.Count > 0 && target.IsBlockedBy(_running()))
         {
-            RunningProcesses running = _running();
-            if (target.BlockingProcesses.Any(running.IsRunning))
-            {
-                return new DeletionSummary { Refusal = "Program açık olduğu için atlandı. Kapatıp yeniden temizleyebilirsin." };
-            }
+            return new DeletionSummary { Refusal = "Program açık olduğu için atlandı. Kapatıp yeniden temizleyebilirsin." };
         }
 
         return target.Sweeps.Aggregate(
