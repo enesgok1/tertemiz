@@ -305,6 +305,41 @@ public sealed class QuarantineStoreTests : IDisposable
         Assert.Equal(2, Assert.Single(elevated.List()).Record.Items.Count);
     }
 
+    /// <summary>Örnekler bilerek bu bilgisayarda zaten var olan ya da kurulamayacak kayıtlar: kural çalışmasa bile bir şey yazılmaz.</summary>
+    [Fact]
+    public void Yönetici_olarak_açıkken_kullanıcının_karantinasından_sisteme_kayıt_yazılmaz()
+    {
+        const string Software = @"SOFTWARE\Microsoft";
+        var empty = new RegistryKeyCopy("Microsoft", [], []);
+        WriteRecord(
+            new StoredKey(RegistryHive.LocalMachine, RegistryView.Registry64, Software, empty),
+            new StoredValue(
+                RegistryHive.LocalMachine, RegistryView.Registry64, Software + @"\Windows NT\CurrentVersion",
+                new RegistryValueCopy("ProductName", RegistryValueKind.String) { Text = "x" }),
+            new StoredService("Schedule", empty),
+            new StoredTask(@"\TertemizTest-bozuk", "görev değil"));
+        QuarantineStore elevated = Store(isElevated: true);
+
+        RestoreResult restored = elevated.Restore(Assert.Single(elevated.List()));
+
+        Assert.Equal(4, restored.Problems.Count);
+        Assert.All(restored.Problems, problem => Assert.EndsWith("yönetici olarak değil, normal aç.", problem, StringComparison.Ordinal));
+        Assert.Equal(4, Assert.Single(elevated.List()).Record.Items.Count);
+    }
+
+    [Fact]
+    public void Yönetici_olarak_açıkken_kullanıcının_kendi_kaydı_geri_yüklenir()
+    {
+        WriteRecord(new StoredValue(
+            RegistryHive.CurrentUser, RegistryView.Default, _registry.Path + @"\Run",
+            new RegistryValueCopy("Eski Program", RegistryValueKind.String) { Text = "eski.exe" }));
+        QuarantineStore elevated = Store(isElevated: true);
+
+        Assert.True(elevated.Restore(Assert.Single(elevated.List())).IsComplete);
+
+        Assert.Equal("eski.exe", _registry.Get("Run", "Eski Program"));
+    }
+
     [Fact]
     public void Eski_klasör_korunan_yere_bağlanmışsa_geri_yüklenmez()
     {

@@ -115,12 +115,13 @@ public sealed class QuarantineStore
         var problems = new List<string>();
         var notes = new List<string>();
         var remaining = new List<QuarantineItem>();
+        bool isUntrusted = IsUntrusted(entry.Folder);
         foreach (QuarantineItem item in entry.Record.Items)
         {
             string? problem;
             try
             {
-                problem = item switch
+                problem = isUntrusted && !IsUserLevel(item) ? "Geri yüklemek için Tertemiz'i yönetici olarak değil, normal aç." : item switch
                 {
                     StoredFile file => RestoreFile(entry.Folder, file, notes),
                     StoredValue value => RestoreValue(value),
@@ -340,7 +341,7 @@ public sealed class QuarantineStore
             return finalVerdict.Reason;
         }
 
-        if (_isElevated && PathGuard.IsSameOrInside(folder, _userStore) && !IsInsideProfile(target))
+        if (IsUntrusted(folder) && !IsInsideProfile(target))
         {
             return "Bu kayıt yalnızca kullanıcı klasörüne geri konabilir.";
         }
@@ -353,6 +354,21 @@ public sealed class QuarantineStore
 
         return SafeMover.Explain(outcome);
     }
+
+    /// <summary>
+    /// Kullanıcının karantinasına başka bir program da kayıt koyabilir. Tertemiz yönetici olarak açıkken oradaki kayıtla yalnızca
+    /// kullanıcının kendi alanına yazılır; yoksa o program yönetici yetkisini dolaylı yoldan almış olurdu.
+    /// </summary>
+    private bool IsUntrusted(string folder) => _isElevated && PathGuard.IsSameOrInside(folder, _userStore);
+
+    /// <summary>Dosyanın gidebileceği yere <see cref="RestoreFile"/> ayrıca bakar.</summary>
+    private static bool IsUserLevel(QuarantineItem item) => item switch
+    {
+        StoredFile => true,
+        StoredValue value => value.Hive == RegistryHive.CurrentUser,
+        StoredKey key => key.Hive == RegistryHive.CurrentUser,
+        _ => false,
+    };
 
     private bool IsInsideProfile(string target) =>
         FileHandle.ResolveFinalPath(_paths.UserProfile) is { } profile && PathGuard.IsSameOrInside(target, profile);
