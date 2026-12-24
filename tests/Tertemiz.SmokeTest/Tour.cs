@@ -3,22 +3,30 @@ using System.Windows.Automation;
 
 namespace Tertemiz.SmokeTest;
 
-/// <summary>Programı ekran okuyucunun gördüğü yerden kullanır: açar, tarar, bütün sayfaları gezer, kapatır.</summary>
+/// <summary>Programı ekran okuyucunun gördüğü yerden kullanır: açar, tarar, bütün sayfaları gezer, kapatır; sonra hatırlatmayı dener.</summary>
 internal sealed class Tour(string program, TextWriter log)
 {
     private static readonly TimeSpan OpenLimit = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ScanLimit = TimeSpan.FromSeconds(100);
     private static readonly TimeSpan PageLimit = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan ReminderLimit = TimeSpan.FromSeconds(45);
 
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private int _failures;
 
     public int Run()
     {
-        using Process app = Process.Start(program);
+        Try([], Walk);
+        Try(["--hatirlat"], Remind);
+        return _failures;
+    }
+
+    private void Try(string[] arguments, Action<Process> steps)
+    {
+        using Process app = Process.Start(program, arguments);
         try
         {
-            Walk(app);
+            steps(app);
         }
 #pragma warning disable CA1031 // Deneme aracı: her türlü hata günlüğe yazılır ve olumsuz sayılır.
         catch (Exception error)
@@ -31,8 +39,6 @@ internal sealed class Tour(string program, TextWriter log)
         {
             app.Kill();
         }
-
-        return _failures;
     }
 
     private void Walk(Process app)
@@ -72,9 +78,35 @@ internal sealed class Tour(string program, TextWriter log)
         app.Refresh();
         Check(true, $"Bellek {app.WorkingSet64 >> 20} MB, harcanan işlemci süresi {app.TotalProcessorTime.TotalSeconds:0.0} saniye");
 
-        ((WindowPattern)window.GetCurrentPattern(WindowPattern.Pattern)).Close();
+        Close(app, window);
+    }
+
+    /// <summary>Hatırlatma sessizce tarar ve köşede haber verir; "Göster" denince bulunanlar yeniden taranmadan gelir.</summary>
+    private void Remind(Process app)
+    {
+        AutomationElement? notice = WaitFor(() => app.HasExited ? null : FindWindow(app), ReminderLimit);
+        if (notice is null)
+        {
+            Note(app.HasExited
+                ? "Hatırlatma söyleyecek bir şey bulmadı, sessizce kapandı"
+                : "Hatırlatma çıkmadı, denenemedi. Bilgisayarın başında kimse yokken ya da tam ekran bir program açıkken beklemesi normaldir");
+            return;
+        }
+
+        Check(Title(notice).Length > 0, $"Hatırlatma haber verdi: {Title(notice)}");
+        Press(notice, "Göster");
+        AutomationElement? window = WaitFor(() => FindWindow(app) is { } found && Find(found, "Yeniden tara") is not null ? found : null, OpenLimit);
+        Check(window is not null, $"Bulunanlar yeniden taranmadan geldi. {(window is null ? "" : Title(window))}");
+        Close(app, window);
+    }
+
+    private void Close(Process app, AutomationElement? window)
+    {
+        ((WindowPattern?)window?.GetCurrentPattern(WindowPattern.Pattern))?.Close();
         Check(app.WaitForExit(PageLimit) && app.ExitCode == 0, "Pencere kapanınca program da kapanıyor");
     }
+
+    private void Note(string text) => log.WriteLine($"– {_clock.Elapsed.TotalSeconds,5:0.0} sn  {text}");
 
     private void Check(bool succeeded, string text)
     {

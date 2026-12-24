@@ -42,6 +42,17 @@ public sealed class Appearance : IDisposable
         Refresh(textScale);
     }
 
+    /// <summary>Pencerenin Windows'un çizdiği başlığını ve yazılarının çizimini görünüme uydurur.</summary>
+    public void ApplyTo(Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        TitleBar.Apply(window, IsDark, (window.TryFindResource("Canvas") as SolidColorBrush)?.Color);
+
+        // Ekrana tam oturan harfler yalnızca büyütme yokken nettir; büyütülünce bozuk durur.
+        bool isUnscaled = TextScale == 1 && VisualTreeHelper.GetDpi(window).DpiScaleX == 1;
+        TextOptions.SetTextFormattingMode(window, isUnscaled ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+    }
+
     public void Dispose() => SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
 
     /// <summary>Windows'un yüksek karşıtlık renklerini uygulamanın renk adlarına dağıtır.</summary>

@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Windows;
-using System.Windows.Media;
 using Tertemiz.App.Services;
 
 namespace Tertemiz.App.Shell;
@@ -98,11 +97,7 @@ public partial class MainWindow : Window
     {
         FitToScreen();
         FitMenu();
-        TitleBar.Apply(this, _appearance.IsDark, (TryFindResource("Canvas") as SolidColorBrush)?.Color);
-
-        // Ekrana tam oturan harfler yalnızca büyütme yokken nettir; büyütülünce bozuk durur.
-        bool isUnscaled = _appearance.TextScale == 1 && VisualTreeHelper.GetDpi(this).DpiScaleX == 1;
-        TextOptions.SetTextFormattingMode(this, isUnscaled ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+        _appearance.ApplyTo(this);
     }
 
     /// <summary>En küçük boyut yazıyla birlikte büyür ama ekrandan taşmaz.</summary>

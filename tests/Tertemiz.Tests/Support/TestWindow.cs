@@ -40,7 +40,9 @@ internal sealed class TestWindow : IDisposable
 
     public MainWindow Window { get; }
 
-    public async Task SaveAsync(string name)
+    public Task SaveAsync(string name) => SaveAsync(Window, name);
+
+    public static async Task SaveAsync(Window window, string name)
     {
         await Ui.SettleAsync();
         if (PictureFolder is null)
@@ -49,7 +51,7 @@ internal sealed class TestWindow : IDisposable
         }
 
         // Pencerenin çerçevesi WPF'in çizimi değildir; yalnızca içi alınır.
-        var inside = (FrameworkElement)VisualTreeHelper.GetChild(Window, 0);
+        var inside = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
         var picture = new RenderTargetBitmap((int)inside.ActualWidth, (int)inside.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         picture.Render(inside);
         var encoder = new PngBitmapEncoder { Frames = { BitmapFrame.Create(picture) } };
@@ -60,13 +62,18 @@ internal sealed class TestWindow : IDisposable
 
     /// <summary>Görünen öğeler; gizli sayfalar ve kapalı katmanlar sayılmaz.</summary>
     public IEnumerable<T> Visible<T>()
-        where T : UIElement => Descendants(Window).OfType<T>().Where(element => element.IsVisible);
+        where T : UIElement => Visible<T>(Window);
+
+    public static IEnumerable<T> Visible<T>(Window window)
+        where T : UIElement => Descendants(window).OfType<T>().Where(element => element.IsVisible);
 
     /// <summary>Ekran okuyucunun gezdiği öğeler, okuma sırasıyla.</summary>
-    public IReadOnlyList<SpokenElement> Spoken()
+    public IReadOnlyList<SpokenElement> Spoken() => Spoken(Window);
+
+    public static IReadOnlyList<SpokenElement> Spoken(Window window)
     {
         var found = new List<SpokenElement>();
-        Read(UIElementAutomationPeer.CreatePeerForElement(Window));
+        Read(UIElementAutomationPeer.CreatePeerForElement(window));
         return found;
 
         void Read(AutomationPeer parent)

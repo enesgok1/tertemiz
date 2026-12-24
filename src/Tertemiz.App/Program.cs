@@ -51,12 +51,16 @@ public static class Program
     private static void Run(KnownPaths paths, LaunchOptions options, SingleInstance instance)
     {
         using BackgroundMode? background = options.Remind ? new BackgroundMode() : null;
-        var app = new App();
+
+        // Ne zaman kapanacağına Session karar verir: hatırlatmanın küçük penceresi kapanınca program kapanmaz.
+        var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var computer = new Computer(paths);
         using var appearance = new Appearance(app);
         appearance.Apply(computer.Settings.Theme);
 
-        var session = new Session(computer, new TrayNotifier(), CreateWindow, app.Shutdown);
+        var notifier = new CornerNotifier(
+            (title, text) => new ReminderWindow(title, text, appearance, SystemParameters.WorkArea), UserAttention.Read);
+        var session = new Session(computer, notifier, CreateWindow, app.Shutdown);
         app.Startup += (_, _) => session.Start(options);
         app.DispatcherUnhandledException += (_, failure) =>
         {

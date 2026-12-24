@@ -14,6 +14,7 @@ public sealed class SessionTests(Ui ui)
 
     private readonly FakeComputer _computer = new() { Scan = Samples.Scan };
     private readonly FakeNotifier _notifier = new();
+    private readonly List<TestWindow> _windows = [];
     private int _exits;
 
     [Fact]
@@ -25,12 +26,22 @@ public sealed class SessionTests(Ui ui)
     });
 
     [Fact]
+    public Task Pencere_kapaninca_program_da_kapanir() => RunAsync(Normal, _ =>
+    {
+        Assert.Equal(0, _exits);
+
+        _windows.ForEach(window => window.Window.Close());
+
+        Assert.Equal(1, _exits);
+    });
+
+    [Fact]
     public Task Yonetici_olarak_yeniden_acilinca_kalinan_sayfa_gelir() =>
         RunAsync(LaunchOptions.Parse(LaunchOptions.ForRestart(PageKind.Startup, 1)), session =>
             Assert.Equal(PageKind.Startup, session.Shell?.Current.Kind));
 
     [Fact]
-    public Task Hatirlatma_tiklanmazsa_pencere_acilmadan_kapanir() => RunAsync(Remind, session =>
+    public Task Hatirlatmaya_bakilmazsa_pencere_acilmadan_kapanir() => RunAsync(Remind, session =>
     {
         Assert.Single(_notifier.Shown);
         Assert.Null(session.Shell);
@@ -41,9 +52,9 @@ public sealed class SessionTests(Ui ui)
     });
 
     [Fact]
-    public Task Bildirime_tiklaninca_sonuclar_yeniden_taranmadan_gelir()
+    public Task Gormek_istenince_sonuclar_yeniden_taranmadan_gelir()
     {
-        _notifier.Answer = Task.FromResult(true);
+        _notifier.Answer = Task.FromResult<bool?>(true);
         return RunAsync(Remind, session =>
         {
             Assert.Equal(ScanStage.Results, Assert.IsType<ScanPageModel>(session.Shell?.Current).Stage);
@@ -64,9 +75,9 @@ public sealed class SessionTests(Ui ui)
     }
 
     [Fact]
-    public Task Bildirim_ekrandayken_program_acilirsa_bulunanlar_gelir()
+    public Task Haber_ekrandayken_program_acilirsa_bulunanlar_gelir()
     {
-        _notifier.Answer = new TaskCompletionSource<bool>().Task;
+        _notifier.Answer = new TaskCompletionSource<bool?>().Task;
         return RunAsync(Remind, session =>
         {
             Assert.Equal(ScanStage.Results, Assert.IsType<ScanPageModel>(session.Shell?.Current).Stage);
@@ -89,7 +100,6 @@ public sealed class SessionTests(Ui ui)
     /// <param name="opensMeanwhile">Hatırlatma sürerken kullanıcı programı açsın mı?</param>
     private Task RunAsync(LaunchOptions options, Action<Session> check, bool opensMeanwhile = false) => ui.Run(async () =>
     {
-        var windows = new List<TestWindow>();
         var session = new Session(_computer, _notifier, CreateWindow, () => _exits++);
         try
         {
@@ -105,13 +115,13 @@ public sealed class SessionTests(Ui ui)
         }
         finally
         {
-            windows.ForEach(window => window.Dispose());
+            _windows.ForEach(window => window.Dispose());
         }
 
         MainWindow CreateWindow(ShellViewModel shell)
         {
-            windows.Add(new TestWindow(shell));
-            return windows[^1].Window;
+            _windows.Add(new TestWindow(shell));
+            return _windows[^1].Window;
         }
     });
 }

@@ -28,7 +28,7 @@ public sealed class ReminderTests
 
         await CreateReminder().RunAsync(CancellationToken.None);
 
-        Assert.Equal(["3,6 GB gereksiz dosya birikti: Neler olduğunu görmek için tıkla. Sen onaylamadan bir şey silinmez."], _notifier.Shown);
+        Assert.Equal(["3,6 GB gereksiz dosya birikti: Sen onaylamadan bir şey silinmez."], _notifier.Shown);
     }
 
     [Fact]
@@ -37,7 +37,8 @@ public sealed class ReminderTests
         await CreateReminder().RunAsync(CancellationToken.None);
 
         Assert.Equal(
-            ["Hile kalıntısı bulundu: 1 öğe hileye ait görünüyor. Ayrıca 4,3 GB gereksiz dosya birikti. Görmek için tıkla."], _notifier.Shown);
+            ["Hile kalıntısı bulundu: 1 öğe hileye ait görünüyor. Ayrıca 4,3 GB gereksiz dosya birikti. Sen onaylamadan bir şey silinmez."],
+            _notifier.Shown);
     }
 
     [Fact]
@@ -47,13 +48,13 @@ public sealed class ReminderTests
 
         await CreateReminder().RunAsync(CancellationToken.None);
 
-        Assert.Equal(["2 şüpheli öğe bulundu: Hile kalıntısı olabilir. Görmek için tıkla."], _notifier.Shown);
+        Assert.Equal(["2 şüpheli öğe bulundu: Hile kalıntısı olabilir. Sen onaylamadan bir şey silinmez."], _notifier.Shown);
     }
 
     [Fact]
-    public async Task Tiklaninca_sonuc_pencere_icin_saklanir()
+    public async Task Gormek_istenince_sonuc_pencere_icin_saklanir()
     {
-        _notifier.Answer = Task.FromResult(true);
+        _notifier.Answer = Task.FromResult<bool?>(true);
         Reminder reminder = CreateReminder();
 
         Assert.True(await reminder.RunAsync(CancellationToken.None));
@@ -69,7 +70,7 @@ public sealed class ReminderTests
         _notifier.State = () =>
         {
             Attention state = states.Dequeue();
-            log.Add($"{state}, tarama {_computer.Scans}, bildirim {_notifier.Shown.Count}");
+            log.Add($"{state}, tarama {_computer.Scans}, haber {_notifier.Shown.Count}");
             return state;
         };
 
@@ -77,15 +78,36 @@ public sealed class ReminderTests
 
         Assert.Equal(
             [
-                "Busy, tarama 0, bildirim 0",
-                "Busy, tarama 0, bildirim 0",
-                "Available, tarama 0, bildirim 0",
-                "Busy, tarama 1, bildirim 0",
-                "Away, tarama 1, bildirim 0",
-                "Available, tarama 1, bildirim 0",
+                "Busy, tarama 0, haber 0",
+                "Busy, tarama 0, haber 0",
+                "Available, tarama 0, haber 0",
+                "Busy, tarama 1, haber 0",
+                "Away, tarama 1, haber 0",
+                "Available, tarama 1, haber 0",
             ],
             log);
         Assert.Single(_notifier.Shown);
+    }
+
+    [Fact]
+    public async Task Oyun_baslayinca_cekilen_haber_oyun_bitince_yeniden_gosterilir()
+    {
+        var states = new Queue<Attention>([Attention.Available, Attention.Available, Attention.Busy, Attention.Available]);
+        _notifier.Answer = Task.FromResult<bool?>(null);
+        _notifier.State = () =>
+        {
+            Attention state = states.Dequeue();
+            if (state == Attention.Busy)
+            {
+                _notifier.Answer = Task.FromResult<bool?>(true);
+            }
+
+            return state;
+        };
+
+        Assert.True(await CreateReminder().RunAsync(CancellationToken.None));
+
+        Assert.Equal((2, 1), (_notifier.Shown.Count, _computer.Scans));
     }
 
     [Fact]
@@ -109,10 +131,10 @@ public sealed class ReminderTests
     }
 
     [Fact]
-    public async Task Pencere_acilinca_tarama_da_bildirim_de_birakilir()
+    public async Task Pencere_acilinca_tarama_da_haber_de_birakilir()
     {
         using var stop = new CancellationTokenSource();
-        _notifier.Answer = new TaskCompletionSource<bool>().Task;
+        _notifier.Answer = new TaskCompletionSource<bool?>().Task;
         Task<bool> reminder = CreateReminder().RunAsync(stop.Token);
         Assert.Single(_notifier.Shown);
 

@@ -3,7 +3,7 @@ using System.Text;
 using Tertemiz.SmokeTest;
 
 // Derlenmiş Tertemiz.exe'yi görünmeyen bir masaüstünde açıp dener: ekrana pencere gelmez, o sırada bilgisayarı kullanan
-// kişi rahatsız olmaz. Gerçek bilgisayarı tarar ve bütün sayfaları gezer; hiçbir silme düğmesine basmaz.
+// kişi rahatsız olmaz. Gerçek bilgisayarı tarar, bütün sayfaları gezer, hatırlatmayı dener; hiçbir silme düğmesine basmaz.
 //
 //   dotnet run --project tests/Tertemiz.SmokeTest [-- <Tertemiz.exe>]   yol verilmezse bulunulan klasördeki Tertemiz.exe
 //

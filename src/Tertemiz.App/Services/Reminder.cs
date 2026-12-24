@@ -25,7 +25,7 @@ internal sealed class Reminder(IComputer computer, INotifier notifier)
     /// <summary>Biten taramanın sonucu. Kullanıcı pencereyi açarsa yeniden taranmaz, bu gösterilir.</summary>
     public ScanResult? Result { get; private set; }
 
-    /// <summary>Kullanıcı bildirime tıkladıysa doğru döner.</summary>
+    /// <summary>Kullanıcı bulunanları görmek isterse doğru döner.</summary>
     public async Task<bool> RunAsync(CancellationToken cancellation)
     {
         if (!await WaitForAsync(attention => attention != Attention.Busy, cancellation))
@@ -34,25 +34,36 @@ internal sealed class Reminder(IComputer computer, INotifier notifier)
         }
 
         Result = await computer.ScanAsync(new Progress<ScanProgress>(), cancellation).WaitAsync(LongestScan, cancellation);
-        return Describe(Result) is var (title, text)
-            && await WaitForAsync(attention => attention == Attention.Available, cancellation)
-            && await notifier.ShowAsync(title, text, cancellation);
+        if (Describe(Result) is var (title, text))
+        {
+            // Haber ekrandayken oyun ya da film başlarsa çekilir, bitince yeniden gösterilir.
+            while (await WaitForAsync(attention => attention == Attention.Available, cancellation))
+            {
+                if (await notifier.ShowAsync(title, text, cancellation) is { } isWanted)
+                {
+                    return isWanted;
+                }
+            }
+        }
+
+        return false;
     }
 
-    /// <summary>Bildirimin başlığı ve metni; söylemeye değer bir şey yoksa null.</summary>
+    /// <summary>Haberin başlığı ve metni; söylemeye değer bir şey yoksa null.</summary>
     internal static (string Title, string Text)? Describe(ScanResult result)
     {
         Finding[] cheats = [.. result.Findings.Where(finding => finding.Category == FindingCategory.Cheats)];
         int certain = cheats.Count(finding => FindingRow.CertaintyOf(finding) < 2);
         long junk = result.Findings.Where(finding => finding.Recommended).Sum(finding => finding.Size);
         string? pile = junk < WorthMentioning ? null : $"{Format.Size(junk)} gereksiz dosya birikti";
+        const string Promise = "Sen onaylamadan bir şey silinmez.";
 
         return (certain, cheats.Length, pile) switch
         {
             (0, 0, null) => null,
-            (0, 0, { } title) => (title, "Neler olduğunu görmek için tıkla. Sen onaylamadan bir şey silinmez."),
-            (0, _, _) => ($"{cheats.Length} şüpheli öğe bulundu", $"Hile kalıntısı olabilir. {Also(pile)}Görmek için tıkla."),
-            _ => ("Hile kalıntısı bulundu", $"{certain} öğe hileye ait görünüyor. {Also(pile)}Görmek için tıkla."),
+            (0, 0, { } title) => (title, Promise),
+            (0, _, _) => ($"{cheats.Length} şüpheli öğe bulundu", $"Hile kalıntısı olabilir. {Also(pile)}{Promise}"),
+            _ => ("Hile kalıntısı bulundu", $"{certain} öğe hileye ait görünüyor. {Also(pile)}{Promise}"),
         };
 
         static string Also(string? pile) => pile is null ? "" : $"Ayrıca {pile}. ";

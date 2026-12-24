@@ -7,22 +7,15 @@
     <AssemblyTitle>Tertemiz</AssemblyTitle>
     <Description>Bilgisayar temizliği: hile kalıntıları, eski kalıntılar, gereksiz ve büyük dosyalar.</Description>
     <UseWPF>true</UseWPF>
-    <!-- Yalnızca hatırlatma bildirimi (NotifyIcon) için. -->
-    <UseWindowsForms>true</UseWindowsForms>
     <!-- Başlangıç noktası Program.cs; App.xaml yalnızca görünümün kaynaklarını tutar. -->
     <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\tertemiz.ico</ApplicationIcon>
-    <!-- Ekran ölçeklemesi manifestte: pencereyi WPF çiziyor, Windows Forms'un kendi ayarı burada geçmez. -->
-    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <!-- LibraryImport'un ürettiği kod için. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- WPF ile aynı adlı Windows Forms türleri (Application, Button, Color…) karışmasın. -->
-    <Using Remove="System.Windows.Forms" />
-    <Using Remove="System.Drawing" />
     <Using Include="System.IO" />
   </ItemGroup>
 

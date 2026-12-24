@@ -6,7 +6,7 @@ namespace Tertemiz.App;
 
 /// <summary>
 /// Programın bir açılışı: ya pencere açılır ya da hatırlatma için sessizce bakılır. Hatırlatma sürerken kullanıcı
-/// programı açarsa ya da bildirime tıklarsa pencereye geçilir.
+/// programı açarsa ya da bulunanları görmek isterse pencereye geçilir.
 /// </summary>
 internal sealed class Session(IComputer computer, INotifier notifier, Func<ShellViewModel, MainWindow> createWindow, Action exit)
 {
@@ -51,6 +51,7 @@ internal sealed class Session(IComputer computer, INotifier notifier, Func<Shell
         }
 
         MainWindow window = createWindow(shell);
+        window.Closed += (_, _) => exit();
         window.Show();
         (Shell, _window) = (shell, window);
         Maintain();

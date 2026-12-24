@@ -1,6 +1,6 @@
 namespace Tertemiz.App.Services;
 
-/// <summary>Kullanıcının bildirime uygun olup olmadığı.</summary>
+/// <summary>Kullanıcının habere uygun olup olmadığı.</summary>
 internal enum Attention
 {
     /// <summary>Tam ekran oyun, film ya da sunum açık.</summary>
@@ -17,6 +17,9 @@ internal interface INotifier
 {
     Attention Attention { get; }
 
-    /// <summary>Bildirimi gösterir ve cevabı bekler. Kullanıcı tıkladıysa doğru, kapattıysa ya da bakmadıysa yanlış döner.</summary>
-    Task<bool> ShowAsync(string title, string text, CancellationToken cancellation);
+    /// <summary>
+    /// Haberi gösterir ve cevabı bekler. Kullanıcı bulunanları görmek isterse doğru, kapatırsa ya da bakmazsa yanlış döner.
+    /// O sırada oyuna ya da filme başlarsa haber çekilir ve null döner.
+    /// </summary>
+    Task<bool?> ShowAsync(string title, string text, CancellationToken cancellation);
 }
