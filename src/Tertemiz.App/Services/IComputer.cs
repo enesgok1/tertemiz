@@ -29,9 +29,15 @@ public interface IComputer
 
     /// <summary>
     /// Pencere açılınca arkada yapılan bakım: karantinada süresi dolanları siler, Tertemiz.exe taşındıysa hatırlatma
-    /// görevini yeni yerine çevirir.
+    /// görevini ve kısayolları yeni yerine çevirir.
     /// </summary>
     Task MaintainAsync();
+
+    /// <summary>Tertemiz'in kısayolunun durduğu yerler.</summary>
+    Task<IReadOnlyList<ShortcutPlace>> ReadShortcutsAsync();
+
+    /// <summary>Kısayolu ekler ya da kaldırır. Olmazsa yanlış döner.</summary>
+    Task<bool> SetShortcutAsync(ShortcutPlace place, bool wanted);
 
     Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync();
 

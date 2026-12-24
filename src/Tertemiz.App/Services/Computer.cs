@@ -30,6 +30,7 @@ public sealed class Computer : IComputer
     private readonly HistoryStore _history;
     private readonly QuarantineStore _quarantine;
     private readonly StartupAdvisor _startupAdvisor;
+    private readonly ProgramShortcuts _shortcuts;
 
     public Computer(KnownPaths paths)
     {
@@ -39,6 +40,7 @@ public sealed class Computer : IComputer
         _history = new HistoryStore(paths);
         _quarantine = new QuarantineStore(paths, _guard);
         _startupAdvisor = new StartupAdvisor(paths);
+        _shortcuts = new ProgramShortcuts(paths, ProgramPath);
         Settings = _settings.Read();
         DefaultSearchFolders = DuplicateFinder.DefaultFolders(paths);
     }
@@ -71,8 +73,14 @@ public sealed class Computer : IComputer
             {
                 ReminderTask.Apply(reminder, ProgramPath, DateTime.Now);
             }
+
+            _shortcuts.Repair();
         });
     }
+
+    public Task<IReadOnlyList<ShortcutPlace>> ReadShortcutsAsync() => Task.Run(_shortcuts.Read);
+
+    public Task<bool> SetShortcutAsync(ShortcutPlace place, bool wanted) => Task.Run(() => _shortcuts.Set(place, wanted));
 
     public Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync() => Task.Run(() => DriveUsage.ReadAll(_paths));
 

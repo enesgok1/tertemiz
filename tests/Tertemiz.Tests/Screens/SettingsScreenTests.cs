@@ -1,5 +1,8 @@
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Tertemiz.App.Controls;
 using Tertemiz.App.Mvvm;
 using Tertemiz.App.Pages;
@@ -197,6 +200,66 @@ public sealed class SettingsScreenTests(Ui ui)
         await Ui.RunAsync(page.OpenAppFolder);
         Assert.Equal("Klasör açılamadı. Tekrar dene.", shell.Prompts.Notice?.Text);
     });
+
+    [Fact]
+    public Task Kısayollar_yerinde_olup_olmadığını_gösterir() => ui.Run(async () =>
+    {
+        _computer.Shortcuts.Add(ShortcutPlace.StartMenu);
+        var shell = new ShellViewModel(_computer);
+        using var window = new TestWindow(shell);
+        SettingsPageModel page = Open(shell);
+        await Ui.SettleAsync();
+
+        ToggleButton[] switches = Switches(window);
+        Assert.Equal(["Masaüstü kısayolu", "Başlat menüsü kısayolu"], switches.Select(AutomationProperties.GetName));
+        Assert.Equal([false, true], switches.Select(item => item.IsChecked == true));
+
+        // Kullanıcı kısayolu elle sildi, sonra Tertemiz'e döndü.
+        _computer.Shortcuts.Clear();
+        await page.ShowAsync();
+        Assert.All(Switches(window), item => Assert.False(item.IsChecked));
+        Assert.Empty(_computer.Calls);
+    });
+
+    [Fact]
+    public Task Kısayol_düğmesi_kısayolu_ekler_ve_kaldırır() => ui.Run(async () =>
+    {
+        var shell = new ShellViewModel(_computer);
+        using var window = new TestWindow(shell);
+        Open(shell);
+        await Ui.SettleAsync();
+
+        Click(Switches(window)[0]);
+        await Ui.SettleAsync();
+        Assert.True(Switches(window)[0].IsChecked);
+        Click(Switches(window)[0]);
+        await Ui.SettleAsync();
+
+        Assert.False(Switches(window)[0].IsChecked);
+        Assert.Equal(["kısayol ekle: Desktop", "kısayol kaldır: Desktop"], _computer.Calls);
+        Assert.Null(shell.Prompts.Notice);
+    });
+
+    [Fact]
+    public Task Kısayol_eklenemezse_düğme_açık_kalmaz() => ui.Run(async () =>
+    {
+        _computer.Succeeds = false;
+        var shell = new ShellViewModel(_computer);
+        using var window = new TestWindow(shell);
+        Open(shell);
+        await Ui.SettleAsync();
+
+        Click(Switches(window)[1]);
+        await Ui.SettleAsync();
+
+        Assert.False(Switches(window)[1].IsChecked);
+        Assert.Equal("Başlat menüsü kısayolu eklenemedi. Orada “Tertemiz” adında başka bir dosya olabilir.", shell.Prompts.Notice?.Text);
+    });
+
+    private static ToggleButton[] Switches(TestWindow window) =>
+        [.. window.Visible<ToggleButton>().Where(button => AutomationProperties.GetName(button).EndsWith("kısayolu", StringComparison.Ordinal))];
+
+    private static void Click(ToggleButton button) => ((IToggleProvider)new ToggleButtonAutomationPeer(button)).Toggle();
 
     private static SettingsPageModel Open(ShellViewModel shell)
     {

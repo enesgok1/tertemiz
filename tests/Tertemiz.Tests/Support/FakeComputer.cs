@@ -59,6 +59,9 @@ internal sealed class FakeComputer : IComputer
     /// <summary>Koruma ayarları. Menüdeki işaret için açılışta da okunur, o yüzden <see cref="Gate"/>'i beklemez; bekletmek için bitmeyen görev verilir.</summary>
     public Task<IReadOnlyList<ProtectionCheck>> Protection { get; set; } = Task.FromResult<IReadOnlyList<ProtectionCheck>>([]);
 
+    /// <summary>Tertemiz'in kısayolunun durduğu yerler.</summary>
+    public List<ShortcutPlace> Shortcuts { get; } = [];
+
     public string? PickedFolder { get; set; }
 
     /// <summary>Doluysa uzun işler bu görev bitene kadar sürer; "çalışıyor" ekranları böyle denenir.</summary>
@@ -79,6 +82,21 @@ internal sealed class FakeComputer : IComputer
     {
         Calls.Add("bakım");
         return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<ShortcutPlace>> ReadShortcutsAsync() => Task.FromResult<IReadOnlyList<ShortcutPlace>>([.. Shortcuts]);
+
+    public async Task<bool> SetShortcutAsync(ShortcutPlace place, bool wanted)
+    {
+        bool succeeds = Record($"kısayol {(wanted ? "ekle" : "kaldır")}: {place}");
+        await WaitAsync(CancellationToken.None);
+        if (succeeds)
+        {
+            Shortcuts.Remove(place);
+            Shortcuts.AddRange(wanted ? [place] : []);
+        }
+
+        return succeeds;
     }
 
     public Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync() => Task.FromResult<IReadOnlyList<DriveUsage>>(

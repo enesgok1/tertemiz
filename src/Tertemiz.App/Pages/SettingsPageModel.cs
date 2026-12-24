@@ -73,6 +73,13 @@ public sealed class SettingsPageModel : PageModel
 
     public IReadOnlyList<SettingRow> Rows { get; }
 
+    /// <summary>Tertemiz'in masaüstündeki ve Başlat menüsündeki kısayolları. Yerlerinde olup olmadıkları okunana kadar boş.</summary>
+    public IReadOnlyList<ShortcutRow> Shortcuts
+    {
+        get;
+        private set => Set(ref field, value);
+    } = [];
+
     /// <summary>Kullanıcının "bir daha önerme" dedikleri, en son gizlenen üstte.</summary>
     public IReadOnlyList<IgnoredRow> Ignored
     {
@@ -85,11 +92,20 @@ public sealed class SettingsPageModel : PageModel
 
     public ICommand OpenAppFolder { get; }
 
-    /// <summary>Temizlik sayfasında yeni bir öğe gizlenmiş olabilir.</summary>
-    public override Task ShowAsync()
+    /// <summary>Temizlik sayfasında yeni bir öğe gizlenmiş, kısayollardan biri elle silinmiş olabilir.</summary>
+    public override async Task ShowAsync()
     {
         ShowIgnored();
-        return Task.CompletedTask;
+        IReadOnlyList<ShortcutPlace> places = await _computer.ReadShortcutsAsync();
+        if (Shortcuts.Count == 0)
+        {
+            Shortcuts = [.. Enum.GetValues<ShortcutPlace>().Select(place => new ShortcutRow(place, _computer, _prompts))];
+        }
+
+        foreach (ShortcutRow row in Shortcuts)
+        {
+            row.Show(places.Contains(row.Place));
+        }
     }
 
     private Choices<int> Days(IReadOnlyList<int> values, int selected, Action<int> apply) => new(

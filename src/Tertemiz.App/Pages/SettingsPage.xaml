@@ -17,6 +17,23 @@
       </Border>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type pages:ShortcutRow}">
+      <Border Padding="16,8,10,10" Style="{StaticResource Row}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource Strong}" Text="{Binding Title}" />
+            <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="{Binding Description}" />
+          </StackPanel>
+          <ToggleButton Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.HelpText="{Binding Description}"
+                        AutomationProperties.Name="{Binding Announcement}" IsChecked="{Binding IsOn}" Style="{StaticResource Switch}" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type pages:IgnoredRow}">
       <Border Padding="16,6,6,6" Style="{StaticResource Row}">
         <Grid>
@@ -46,6 +63,17 @@
       <Border Margin="0,16,0,0" Padding="0" Style="{StaticResource Card}">
         <StackPanel>
           <StackPanel Margin="16,16,16,14">
+            <TextBlock Style="{StaticResource Heading}" Text="Kısayollar" />
+            <TextBlock MaxWidth="680" Margin="0,4,0,0" HorizontalAlignment="Left" Style="{StaticResource Muted}"
+                       Text="Tertemiz'i klasörüne girmeden açarsın. Programı başka klasöre taşırsan yeni yerinden bir kez aç, kısayollar kendiliğinden düzelir." />
+          </StackPanel>
+          <ui:Repeater ItemsSource="{Binding Shortcuts}" />
+        </StackPanel>
+      </Border>
+
+      <Border Margin="0,16,0,0" Padding="0" Style="{StaticResource Card}">
+        <StackPanel>
+          <StackPanel Margin="16,16,16,14">
             <TextBlock Style="{StaticResource Heading}" Text="Bir daha önerilmeyecekler" />
             <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}"
                        Text="Temizlik sonuçlarında “Bir daha önerme” dediklerin. Yanlışlıkla gizlediğini buradan geri getirirsin."
@@ -63,7 +91,7 @@
           <TextBlock Style="{StaticResource Heading}" Text="{Binding Version}" />
           <TextBlock Margin="0,4,0,0" Style="{StaticResource Body}" Text="İnternete bağlanmaz, hiçbir bilgiyi dışarı göndermez." />
           <TextBlock MaxWidth="680" Margin="0,4,0,0" HorizontalAlignment="Left" Style="{StaticResource Muted}"
-                     Text="Kaldırmak istersen hatırlatmayı kapat, karantinayı boşalt, sonra Tertemiz.exe'yi ve kayıt klasörünü sil." />
+                     Text="Kaldırmak istersen hatırlatmayı ve kısayolları kapat, karantinayı boşalt, sonra Tertemiz.exe'yi ve kayıt klasörünü sil." />
           <Button Margin="0,14,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.OpenFolder}" Command="{Binding OpenAppFolder}"
                   Content="Kayıt klasörünü aç" />
         </StackPanel>
