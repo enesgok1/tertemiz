@@ -87,7 +87,7 @@ public sealed class ProtectionScreenTests(Ui ui)
     {
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         Assert.Equal(PageKind.Scan, shell.Current.Kind);
         Assert.Equal("Koruma, 4 önemli sorun", shell.Pages.Single(page => page.Kind == PageKind.Protection).Announcement);
     });
@@ -98,7 +98,7 @@ public sealed class ProtectionScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         ProtectionPageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         ProtectionItem loader = Items(page).Single(item => item.Text.EndsWith("Loader", StringComparison.Ordinal));
 
         await Ui.RunAsync(loader.Remove!);
@@ -150,7 +150,7 @@ public sealed class ProtectionScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell, height: 1061);
         ProtectionPageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         window.Visible<ScrollViewer>().First(scroll => scroll.ScrollableHeight > 0).ScrollToEnd();
         await window.SaveAsync("koruma-6-yonetici");
         Assert.All(Items(page), item => Assert.Null(item.Remove));

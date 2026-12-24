@@ -57,6 +57,23 @@ public sealed class Computer : IComputer
     public Task<bool> ApplyReminderAsync(ReminderFrequency frequency) =>
         Task.Run(() => ReminderTask.Apply(frequency, ProgramPath, DateTime.Now));
 
+    public Task MaintainAsync()
+    {
+        (int days, ReminderFrequency reminder) = (Settings.QuarantineDays, Settings.Reminder);
+        return Task.Run(() =>
+        {
+            if (days != 0)
+            {
+                _quarantine.DeleteOlderThan(DateTime.UtcNow.AddDays(-days));
+            }
+
+            if (reminder != ReminderFrequency.Off && !ReminderTask.Opens(ProgramPath))
+            {
+                ReminderTask.Apply(reminder, ProgramPath, DateTime.Now);
+            }
+        });
+    }
+
     public Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync() => Task.Run(() => DriveUsage.ReadAll(_paths));
 
     public Task<ScanResult> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellation)
@@ -108,13 +125,6 @@ public sealed class Computer : IComputer
     public Task<RestoreResult> RestoreAsync(QuarantineEntry entry) => RunToEndAsync(() => _quarantine.Restore(entry));
 
     public Task<DeletionSummary> DeleteAsync(QuarantineEntry entry) => RunToEndAsync(() => _quarantine.Delete(entry));
-
-    /// <summary>Saklama süresi dolanları karantinadan siler.</summary>
-    public Task PurgeQuarantineAsync()
-    {
-        int days = Settings.QuarantineDays;
-        return days == 0 ? Task.CompletedTask : Task.Run(() => _quarantine.DeleteOlderThan(DateTime.UtcNow.AddDays(-days)));
-    }
 
     public Task<CleanupHistory> ReadHistoryAsync() => Task.Run(_history.Read);
 

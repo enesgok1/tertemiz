@@ -27,6 +27,12 @@ public interface IComputer
     /// <summary>Hatırlatma görevini verilen sıklığa getirir. Olmazsa yanlış döner, eski görev yerinde kalır.</summary>
     Task<bool> ApplyReminderAsync(ReminderFrequency frequency);
 
+    /// <summary>
+    /// Pencere açılınca arkada yapılan bakım: karantinada süresi dolanları siler, Tertemiz.exe taşındıysa hatırlatma
+    /// görevini yeni yerine çevirir.
+    /// </summary>
+    Task MaintainAsync();
+
     Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync();
 
     Task<ScanResult> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellation);

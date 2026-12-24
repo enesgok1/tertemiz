@@ -19,6 +19,9 @@ internal sealed class FakeComputer : IComputer
 {
     public List<string> Calls { get; } = [];
 
+    /// <summary>Başlatılan tarama sayısı.</summary>
+    public int Scans { get; private set; }
+
     public bool IsElevated { get; set; } = true;
 
     public AppSettings Settings { get; } = new();
@@ -69,6 +72,12 @@ internal sealed class FakeComputer : IComputer
         return succeeds;
     }
 
+    public Task MaintainAsync()
+    {
+        Calls.Add("bakım");
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync() => Task.FromResult<IReadOnlyList<DriveUsage>>(
     [
         new("C:", "", 1000L << 30, 412L << 30),
@@ -77,6 +86,7 @@ internal sealed class FakeComputer : IComputer
 
     public async Task<ScanResult> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellation)
     {
+        Scans++;
         progress.Report(new ScanProgress("Eski program kalıntıları aranıyor", 1, 4, 3L << 30, 12));
         await WaitAsync(cancellation);
         return Scan;

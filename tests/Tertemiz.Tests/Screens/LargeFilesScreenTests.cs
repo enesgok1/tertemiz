@@ -27,7 +27,7 @@ public sealed class LargeFilesScreenTests(Ui ui)
         await window.SaveAsync($"buyuk-1-baslangic-{name}");
 
         page.Search.Execute(null);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         Rows(page)[0].IsSelected = true;
         Rows(page)[2].Problem = "Dosya şu an başka bir programda açık.";
         await window.SaveAsync($"buyuk-2-sonuc-{name}");
@@ -47,7 +47,7 @@ public sealed class LargeFilesScreenTests(Ui ui)
         Assert.True(window.Visible<ProgressBar>().Single().IsIndeterminate);
 
         page.Stop.Execute(null);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         Assert.Equal(SearchStage.Ready, page.Stage);
     });
 
@@ -114,7 +114,7 @@ public sealed class LargeFilesScreenTests(Ui ui)
         using var window = new TestWindow(shell);
         LargeFilesPageModel page = Open(shell);
         page.Search.Execute(null);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         Assert.Equal("Yalnızca en büyük 500 dosya listelendi.", page.LimitNotice);
         Assert.InRange(window.Visible<CheckBox>().Count(), 5, 40);
     });

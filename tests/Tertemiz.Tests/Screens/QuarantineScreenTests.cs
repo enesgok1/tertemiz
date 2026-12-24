@@ -33,7 +33,7 @@ public sealed class QuarantineScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell, theme, width, height, textScale);
         QuarantinePageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         page.History[0].IsExpanded = true;
         await window.SaveAsync($"karantina-1-{name}");
         Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "3 öğe saklanıyor · 285 MB");
@@ -94,7 +94,7 @@ public sealed class QuarantineScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         QuarantinePageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
 
         await Ui.RunAsync(page.Rows[0].Restore);
         Assert.Equal(["geri yükle: OrbitMenu"], _computer.Calls);
@@ -111,7 +111,7 @@ public sealed class QuarantineScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         QuarantinePageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         QuarantineRow orbit = page.Rows[0];
 
         await Ui.RunAsync(orbit.Restore);
@@ -127,7 +127,7 @@ public sealed class QuarantineScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         QuarantinePageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         var gate = new TaskCompletionSource();
         _computer.Gate = gate.Task;
 
@@ -140,7 +140,7 @@ public sealed class QuarantineScreenTests(Ui ui)
 
         _computer.Gate = null;
         gate.SetResult();
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         Assert.Equal(2, page.Rows.Count);
     });
 
@@ -150,7 +150,7 @@ public sealed class QuarantineScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         QuarantinePageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
 
         await Ui.RunAsync(page.Rows[0].Delete);
         await window.SaveAsync("karantina-7-soru");
@@ -189,7 +189,7 @@ public sealed class QuarantineScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         QuarantinePageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
 
         await Ui.RunAsync(page.DeleteAll);
         Assert.Equal("3 öğe kalıcı silinsin mi?", shell.Prompts.Question?.Title);
@@ -262,7 +262,7 @@ public sealed class QuarantineScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         QuarantinePageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         Assert.Equal("2 öğe · 3 GB boşaldı · 8 KB karantinaya alındı", page.History[0].Details);
         Assert.Equal("1 öğe · 5 GB Geri Dönüşüm Kutusu'na taşındı", page.History[1].Details);
 

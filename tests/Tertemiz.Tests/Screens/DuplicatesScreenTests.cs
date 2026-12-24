@@ -25,7 +25,7 @@ public sealed class DuplicatesScreenTests(Ui ui)
         await window.SaveAsync($"kopya-1-baslangic-{name}");
 
         page.Search.Execute(null);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         page.SelectExtras.Execute(null);
         await window.SaveAsync($"kopya-2-sonuc-{name}");
         Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "3 aynı dosya, her biri 2 GB");

@@ -27,7 +27,7 @@ public sealed class StartupScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell, theme, width, height, textScale);
         StartupPageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         page.Sections[^1].IsExpanded = page.Sections[^2].IsExpanded = true;
         await window.SaveAsync($"acilis-1-{name}");
         Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "3 program açılışta başlıyor, 1 tanesini kapatabilirsin.");
@@ -78,13 +78,13 @@ public sealed class StartupScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         StartupPageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         StartupRow discord = page.Sections[0].Rows.Single();
         Assert.Equal("Şu an 264 MB bellek kullanıyor.", discord.MemoryText);
 
         ToggleButton button = window.Visible<ToggleButton>().First(toggle => toggle.DataContext == discord);
         Click(button);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         Assert.Equal(["açılış: Discord kapalı"], _computer.Calls);
         Assert.False(discord.IsOn);
         Assert.False(button.IsChecked);
@@ -92,7 +92,7 @@ public sealed class StartupScreenTests(Ui ui)
         Assert.Equal("2 program açılışta başlıyor.", page.Summary);
 
         Click(button);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         Assert.Equal("açılış: Discord açık", _computer.Calls[^1]);
         Assert.True(button.IsChecked);
     });
@@ -104,11 +104,11 @@ public sealed class StartupScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         StartupPageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         StartupRow discord = page.Sections[0].Rows.Single();
         ToggleButton button = window.Visible<ToggleButton>().First(toggle => toggle.DataContext == discord);
         Click(button);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         Assert.True(discord.IsOn);
         Assert.True(button.IsChecked);
         Assert.Equal("Değiştirilemedi: Discord. Yenileyip tekrar dene.", shell.Prompts.Notice?.Text);
@@ -121,7 +121,7 @@ public sealed class StartupScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         StartupPageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         page.Sections[2].IsExpanded = true;
         await window.SaveAsync("acilis-5-yonetici");
         StartupRow security = page.Sections[2].Rows.Single();

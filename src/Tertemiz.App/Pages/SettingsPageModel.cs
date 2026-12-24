@@ -41,8 +41,8 @@ public sealed class SettingsPageModel : PageModel
                 })),
             new(
                 "Hatırlatma",
-                "Seçtiğin aralıkla akşam 19:00'da bilgisayarı arkada tarar. Hile kalıntısı bulursa ya da en az 1 GB gereksiz dosya "
-                    + "birikmişse haber verir. Kendiliğinden bir şey silmez.",
+                "Seçtiğin aralıkla akşam 19:00'da bilgisayarı arkada tarar; tam ekran oyun ya da film açıksa bitmesini bekler. "
+                    + "Hile kalıntısı bulursa ya da en az 1 GB gereksiz dosya birikmişse haber verir. Kendiliğinden bir şey silmez.",
                 _reminder),
             new(
                 "Karantinada saklama süresi",

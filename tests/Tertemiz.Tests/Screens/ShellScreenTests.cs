@@ -18,7 +18,7 @@ public sealed class ShellScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         shell.Open(PageKind.LargeFiles);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
         foreach (ChoiceList list in window.Visible<ChoiceList>())
         {
             object selected = list.SelectedItem;
@@ -26,7 +26,7 @@ public sealed class ShellScreenTests(Ui ui)
 
             // Ctrl ile tıklamanın listede yaptığı budur.
             item.IsSelected = false;
-            await window.SettleAsync();
+            await Ui.SettleAsync();
             Assert.True(item.IsSelected);
             Assert.Same(selected, list.SelectedItem);
         }

@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 using Tertemiz.App.Services;
 using Tertemiz.App.Shell;
 using Tertemiz.Core.Settings;
@@ -36,12 +35,9 @@ internal sealed class TestWindow : IDisposable
 
     public MainWindow Window { get; }
 
-    /// <summary>Bekleyen bağlama, yerleşim ve çizim işleri bitene kadar bekler.</summary>
-    public async Task SettleAsync() => await Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-
     public async Task SaveAsync(string name)
     {
-        await SettleAsync();
+        await Ui.SettleAsync();
         if (PictureFolder is null)
         {
             return;

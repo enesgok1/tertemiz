@@ -46,8 +46,7 @@ internal static unsafe partial class Win32
     internal const uint FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE = 0x10;
 
     internal const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
-    internal const uint PROCESS_MODE_BACKGROUND_BEGIN = 0x0010_0000;
-    internal const uint PROCESS_MODE_BACKGROUND_END = 0x0020_0000;
+    internal const int ProcessIoPriority = 33;
 
     internal const int SystemProcessInformation = 5;
     internal const int SystemCodeIntegrityInformation = 103;
@@ -187,15 +186,11 @@ internal static unsafe partial class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool QueryFullProcessImageName(SafeProcessHandle process, uint flags, char* name, ref uint size);
 
-    [LibraryImport("kernel32.dll")]
-    internal static partial nint GetCurrentProcess();
-
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static partial bool SetPriorityClass(nint process, uint priorityClass);
-
     [LibraryImport("ntdll.dll")]
     internal static partial int NtQuerySystemInformation(int infoClass, void* info, uint length, out uint returnLength);
+
+    [LibraryImport("ntdll.dll")]
+    internal static partial int NtSetInformationProcess(SafeProcessHandle process, int infoClass, in int value, int length);
 
     [LibraryImport("shell32.dll")]
     internal static partial int SHGetKnownFolderPath(in Guid folderId, uint flags, nint token, out nint path);

@@ -48,7 +48,7 @@ public sealed class SettingsScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         SettingsPageModel page = Open(shell);
-        await window.SettleAsync();
+        await Ui.SettleAsync();
 
         // Pencerenin ilk listesi soldaki menü.
         string[] names = [.. window.Visible<ChoiceList>().Skip(1).Select(list => UIElementAutomationPeer.CreatePeerForElement(list).GetName())];
@@ -63,11 +63,11 @@ public sealed class SettingsScreenTests(Ui ui)
         SettingsPageModel page = Open(shell);
         AppTheme? shown = null;
         page.ThemeChanged += (_, _) => shown = _computer.Settings.Theme;
-        await window.SettleAsync();
+        await Ui.SettleAsync();
 
         ChoiceList list = window.Visible<ChoiceList>().ElementAt(1);
         ((ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(1)).IsSelected = true;
-        await window.SettleAsync();
+        await Ui.SettleAsync();
 
         Assert.Equal((AppTheme.Light, AppTheme.Light), (shown, _computer.Settings.Theme));
         Assert.Equal(["ayarları yaz"], _computer.Calls);

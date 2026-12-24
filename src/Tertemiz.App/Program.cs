@@ -8,7 +8,7 @@ using Tertemiz.Core.Text;
 
 namespace Tertemiz.App;
 
-/// <summary>Programın başlangıcı: parçaları birbirine bağlar, pencereyi açar.</summary>
+/// <summary>Programın başlangıcı: tek kopya olduğundan emin olur, parçaları birbirine bağlar.</summary>
 public static class Program
 {
     private const string InstanceName = "Tertemiz";
@@ -27,7 +27,7 @@ public static class Program
 
         LaunchOptions options = LaunchOptions.Parse(arguments);
         WaitForPrevious(options.PreviousProcess);
-        using SingleInstance? instance = SingleInstance.TryStart(InstanceName, ShowWindow);
+        using SingleInstance? instance = SingleInstance.TryStart(InstanceName, notifyFirst: !options.Remind);
         if (instance is null)
         {
             return;
@@ -35,7 +35,7 @@ public static class Program
 
         try
         {
-            Run(paths, options);
+            Run(paths, options, instance);
         }
         catch (Exception error)
         {
@@ -48,29 +48,36 @@ public static class Program
         }
     }
 
-    private static void Run(KnownPaths paths, LaunchOptions options)
+    private static void Run(KnownPaths paths, LaunchOptions options, SingleInstance instance)
     {
+        using BackgroundMode? background = options.Remind ? new BackgroundMode() : null;
         var app = new App();
         var computer = new Computer(paths);
         using var appearance = new Appearance(app);
         appearance.Apply(computer.Settings.Theme);
 
-        var shell = new ShellViewModel(computer);
-        shell.Settings.ThemeChanged += (_, _) => appearance.Apply(computer.Settings.Theme);
+        var session = new Session(computer, new TrayNotifier(), CreateWindow, app.Shutdown);
+        app.Startup += (_, _) => session.Start(options);
         app.DispatcherUnhandledException += (_, failure) =>
         {
-            Trace.TraceError($"{failure.Exception}");
-            shell.Prompts.Notify("Bir şeyler ters gitti. Tekrar dener misin?");
-            failure.Handled = true;
+            // Pencere yoksa haber verilecek yer de yok: hata Main'e kadar çıkar, program kapanır.
+            if (session.Shell is { } shell)
+            {
+                Trace.TraceError($"{failure.Exception}");
+                shell.Prompts.Notify("Bir şeyler ters gitti. Tekrar dener misin?");
+                failure.Handled = true;
+            }
         };
+        instance.Listen(() => app.Dispatcher.BeginInvoke(() => session.Open()));
+        app.Run();
 
-        if (options.Page is { } page)
+        MainWindow CreateWindow(ShellViewModel shell)
         {
-            shell.Resume(page);
+            // Kullanıcı artık programın başında: hatırlatmanın düşük önceliği biter.
+            background?.Dispose();
+            shell.Settings.ThemeChanged += (_, _) => appearance.Apply(computer.Settings.Theme);
+            return new MainWindow(shell, appearance);
         }
-
-        _ = computer.PurgeQuarantineAsync();
-        app.Run(new MainWindow(shell, appearance));
     }
 
     /// <summary>Yönetici olarak yeniden açılırken önceki pencerenin kapanmasını bekler.</summary>
@@ -91,8 +98,4 @@ public static class Program
             // Çoktan kapanmış.
         }
     }
-
-    /// <summary>Kullanıcı programı ikinci kez açmaya çalıştı: açık olan pencere öne gelir.</summary>
-    private static void ShowWindow() =>
-        Application.Current?.Dispatcher.BeginInvoke(() => (Application.Current.MainWindow as MainWindow)?.BringToFront());
 }

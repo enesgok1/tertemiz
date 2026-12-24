@@ -53,8 +53,12 @@ public sealed class Ui : IDisposable
     {
         ArgumentNullException.ThrowIfNull(command);
         command.Execute(null);
-        await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        await SettleAsync();
     }
+
+    /// <summary>Arayüzde bekleyen bağlama, yerleşim, çizim ve devam işleri bitene kadar bekler.</summary>
+    public static async Task SettleAsync() =>
+        await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
 
     public void Dispose() => _dispatcher.InvokeShutdown();
 

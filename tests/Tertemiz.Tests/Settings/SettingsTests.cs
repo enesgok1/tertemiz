@@ -68,6 +68,15 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Tasinan_programin_hatirlatma_gorevi_taninir()
+    {
+        string xml = ReminderTask.Describe(ReminderFrequency.Weekly, @"C:\Araçlar & Oyun\Tertemiz.exe", DateTime.Now);
+
+        Assert.True(ReminderTask.Opens(xml, @"c:\araçlar & oyun\Tertemiz.exe"));
+        Assert.False(ReminderTask.Opens(xml, @"D:\Tertemiz.exe"));
+    }
+
+    [Fact]
     public void Hatirlatma_tanimini_windows_kabul_eder()
     {
         // Deneme görevi birkaç saniye bile yaşasa tetiklenmez: ilk çalışması günler sonra.

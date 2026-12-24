@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Tertemiz.App.Mvvm;
 using Tertemiz.App.Pages;
 using Tertemiz.App.Services;
+using Tertemiz.Core.Scanning;
 
 namespace Tertemiz.App.Shell;
 
@@ -81,6 +82,13 @@ public sealed class ShellViewModel : Observable
         {
             scan.Scan.Execute(null);
         }
+    }
+
+    /// <summary>Hatırlatmanın bitirdiği taramayı gösterir; kullanıcı aynı taramayı bir daha beklemez.</summary>
+    public void ShowResults(ScanResult result)
+    {
+        Open(PageKind.Scan);
+        ((ScanPageModel)Current).ShowResults(result);
     }
 
     /// <summary>

@@ -19,6 +19,13 @@ public static class ReminderTask
         ? ScheduledTasks.Delete(TaskPath)
         : ScheduledTasks.Create(TaskPath, Describe(frequency, programPath, now), replace: true);
 
+    /// <summary>Kurulu görev bu programı mı açıyor? Tertemiz.exe başka klasöre taşındıysa ya da görev silindiyse yanlış döner.</summary>
+    public static bool Opens(string programPath) =>
+        ScheduledTasks.ReadXml(TaskPath) is { } xml && Opens(xml, programPath);
+
+    internal static bool Opens(string xml, string programPath) => string.Equals(
+        ScheduledTasks.Parse(TaskPath, xml, enabled: true).Command?.Trim('"'), programPath, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Görev tanımı. Bilgisayar o saatte kapalıysa kontrol, açıldıktan sonra yapılır.</summary>
     internal static string Describe(ReminderFrequency frequency, string programPath, DateTime now)
     {
@@ -50,8 +57,10 @@ public static class ReminderTask
                 new XElement(ns + "DisallowStartIfOnBatteries", true),
                 new XElement(ns + "StopIfGoingOnBatteries", false),
                 new XElement(ns + "StartWhenAvailable", true),
-                new XElement(ns + "ExecutionTimeLimit", "PT30M"),
-                new XElement(ns + "Priority", 7)),
+                // Bildirimden açılan pencere de bu görevin içinde sayılır: Windows süre dolunca onu temizliğin ortasında
+                // kapatmasın (PT0S: sınırsız), düşük öncelikle de çalıştırmasın. Tarama önceliğini kendisi düşürür.
+                new XElement(ns + "ExecutionTimeLimit", "PT0S"),
+                new XElement(ns + "Priority", 5)),
             new XElement(ns + "Actions",
                 new XAttribute("Context", "Kullanici"),
                 new XElement(ns + "Exec",

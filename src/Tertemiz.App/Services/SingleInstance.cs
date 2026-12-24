@@ -4,26 +4,21 @@ namespace Tertemiz.App.Services;
 
 /// <summary>
 /// Tertemiz'in aynı anda tek kopyası çalışır: iki kopya aynı dosyaları temizlemeye kalkmasın.
-/// İkincisi açılınca ilkine haber verir ve kapanır.
+/// Kullanıcı ikincisini açınca ilkine haber verilir ve ikincisi kapanır.
 /// </summary>
 public sealed partial class SingleInstance : IDisposable
 {
     private const int ASFW_ANY = -1;
 
     private readonly EventWaitHandle _signal;
-    private readonly RegisteredWaitHandle _registration;
+    private RegisteredWaitHandle? _registration;
 
-    private SingleInstance(EventWaitHandle signal, Action onSecondOpened)
-    {
-        _signal = signal;
-        _registration = ThreadPool.RegisterWaitForSingleObject(
-            signal, (_, _) => onSecondOpened(), state: null, Timeout.Infinite, executeOnlyOnce: false);
-    }
+    private SingleInstance(EventWaitHandle signal) => _signal = signal;
 
     /// <summary>Sıra bizdeyse nesne, başka bir kopya zaten açıksa null döner.</summary>
     /// <param name="name">Kopyaların birbirini tanıdığı ad.</param>
-    /// <param name="onSecondOpened">Kullanıcı programı yeniden açmaya çalışınca, arka plan iş parçacığında çağrılır.</param>
-    public static SingleInstance? TryStart(string name, Action onSecondOpened)
+    /// <param name="notifyFirst">Açık olan kopyaya haber verilsin mi? Hatırlatma, açık pencereyi kullanıcının önüne getirmez.</param>
+    public static SingleInstance? TryStart(string name, bool notifyFirst)
     {
         EventWaitHandle signal;
         try
@@ -31,7 +26,7 @@ public sealed partial class SingleInstance : IDisposable
             signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\" + name, out bool isFirst);
             if (isFirst)
             {
-                return new SingleInstance(signal, onSecondOpened);
+                return new SingleInstance(signal);
             }
         }
         catch (UnauthorizedAccessException)
@@ -40,16 +35,27 @@ public sealed partial class SingleInstance : IDisposable
             return null;
         }
 
-        // Kullanıcının tıkladığı kopya biziz; açık olanın pencereyi öne getirebilmesi için hakkımızı ona veririz.
-        _ = AllowSetForegroundWindow(ASFW_ANY);
-        signal.Set();
+        if (notifyFirst)
+        {
+            // Kullanıcının tıkladığı kopya biziz; açık olanın pencereyi öne getirebilmesi için hakkımızı ona veririz.
+            _ = AllowSetForegroundWindow(ASFW_ANY);
+            signal.Set();
+        }
+
         signal.Dispose();
         return null;
     }
 
+    /// <summary>
+    /// Kullanıcı programı yeniden açmaya çalışınca arka plan iş parçacığında haber verir. Bir kez çağrılır;
+    /// çağrılmadan önce gelen istek de kaybolmaz.
+    /// </summary>
+    public void Listen(Action onSecondOpened) => _registration = ThreadPool.RegisterWaitForSingleObject(
+        _signal, (_, _) => onSecondOpened(), state: null, Timeout.Infinite, executeOnlyOnce: false);
+
     public void Dispose()
     {
-        _registration.Unregister(null);
+        _registration?.Unregister(null);
         _signal.Dispose();
     }
 
