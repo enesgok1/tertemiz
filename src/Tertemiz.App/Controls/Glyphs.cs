@@ -26,7 +26,6 @@ public static class Glyphs
     public const string Disk = "\uEDA2";
     public const string Download = "\uE896";
     public const string Error = "\uE783";
-    public const string Eye = "\uE890";
     public const string EyeOff = "\uED1A";
     public const string File = "\uE7C3";
     public const string Folder = "\uE8B7";

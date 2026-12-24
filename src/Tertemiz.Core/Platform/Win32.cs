@@ -21,7 +21,6 @@ internal static unsafe partial class Win32
     internal const int ERROR_INVALID_FUNCTION = 1;
     internal const int ERROR_FILE_NOT_FOUND = 2;
     internal const int ERROR_PATH_NOT_FOUND = 3;
-    internal const int ERROR_ACCESS_DENIED = 5;
     internal const int ERROR_NOT_SAME_DEVICE = 17;
     internal const int ERROR_SHARING_VIOLATION = 32;
     internal const int ERROR_LOCK_VIOLATION = 33;
@@ -131,20 +130,6 @@ internal static unsafe partial class Win32
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct MEMORYSTATUSEX
-    {
-        public uint dwLength;
-        public uint dwMemoryLoad;
-        public ulong ullTotalPhys;
-        public ulong ullAvailPhys;
-        public ulong ullTotalPageFile;
-        public ulong ullAvailPageFile;
-        public ulong ullTotalVirtual;
-        public ulong ullAvailVirtual;
-        public ulong ullAvailExtendedVirtual;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
     internal struct SYSTEM_CODEINTEGRITY_INFORMATION
     {
         public uint Length;
@@ -196,10 +181,6 @@ internal static unsafe partial class Win32
     [LibraryImport("kernel32.dll", EntryPoint = "GetVolumeNameForVolumeMountPointW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetVolumeNameForVolumeMountPoint(string mountPoint, char* volumeName, uint bufferLength);
-
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static partial bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX status);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     internal static partial SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint processId);
