@@ -149,9 +149,16 @@ public sealed class StartupManager
     /// </summary>
     private static bool ReadState(RegistryHive hive, string approvedKey, string name)
     {
-        using RegistryKey root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
-        using RegistryKey? key = root.OpenSubKey(approvedKey);
-        return key?.GetValue(name) is not byte[] { Length: > 0 } state || (state[0] & 1) == 0;
+        try
+        {
+            using RegistryKey root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+            using RegistryKey? key = root.OpenSubKey(approvedKey);
+            return key?.GetValue(name) is not byte[] { Length: > 0 } state || (state[0] & 1) == 0;
+        }
+        catch (Exception error) when (error is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return true;
+        }
     }
 
     private static bool WriteState(RegistryHive hive, string approvedKey, string name, bool enabled)

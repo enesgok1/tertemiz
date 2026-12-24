@@ -1,0 +1,65 @@
+using System.Globalization;
+using System.Xml.Linq;
+using Tertemiz.Core.Platform;
+
+namespace Tertemiz.Core.Settings;
+
+/// <summary>
+/// Hatırlatmayı Görev Zamanlayıcı'ya kurar. Tertemiz arka planda beklemez: Windows zamanı gelince
+/// programı açar, kontrol biter, program kapanır.
+/// </summary>
+public static class ReminderTask
+{
+    public const string Argument = "--hatirlat";
+
+    private const string TaskPath = @"\Tertemiz hatırlatma";
+
+    /// <summary>Hatırlatmayı seçilen sıklığa getirir; kapalıysa görevi siler.</summary>
+    public static bool Apply(ReminderFrequency frequency, string programPath, DateTime now)
+    {
+        bool removed = ScheduledTasks.Delete(TaskPath);
+        return frequency == ReminderFrequency.Off
+            ? removed
+            : removed && ScheduledTasks.Create(TaskPath, Describe(frequency, programPath, now));
+    }
+
+    /// <summary>Görev tanımı. Bilgisayar o saatte kapalıysa kontrol, açıldıktan sonra yapılır.</summary>
+    internal static string Describe(ReminderFrequency frequency, string programPath, DateTime now)
+    {
+        const int Hour = 19;
+        XNamespace ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
+
+        // Kurulduğu gün değil, bir sonraki dönemde haber verir: kullanıcı zaten şu an programın başında.
+        DateTime first = now.Date.AddDays(frequency == ReminderFrequency.Weekly ? 7 : 30).AddHours(Hour);
+        XElement schedule = frequency == ReminderFrequency.Weekly
+            ? new XElement(ns + "ScheduleByWeek",
+                new XElement(ns + "DaysOfWeek", new XElement(ns + first.DayOfWeek.ToString())),
+                new XElement(ns + "WeeksInterval", 1))
+            : new XElement(ns + "ScheduleByDay", new XElement(ns + "DaysInterval", 30));
+
+        return new XElement(ns + "Task",
+            new XAttribute("version", "1.4"),
+            new XElement(ns + "RegistrationInfo", new XElement(ns + "Description", "Temizlenecek bir şey birikince haber verir.")),
+            new XElement(ns + "Triggers",
+                new XElement(ns + "CalendarTrigger",
+                    new XElement(ns + "StartBoundary", first.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture)),
+                    schedule)),
+            new XElement(ns + "Principals",
+                new XElement(ns + "Principal",
+                    new XAttribute("id", "Kullanici"),
+                    new XElement(ns + "LogonType", "InteractiveToken"),
+                    new XElement(ns + "RunLevel", "LeastPrivilege"))),
+            new XElement(ns + "Settings",
+                new XElement(ns + "MultipleInstancesPolicy", "IgnoreNew"),
+                new XElement(ns + "DisallowStartIfOnBatteries", true),
+                new XElement(ns + "StopIfGoingOnBatteries", false),
+                new XElement(ns + "StartWhenAvailable", true),
+                new XElement(ns + "ExecutionTimeLimit", "PT30M"),
+                new XElement(ns + "Priority", 7)),
+            new XElement(ns + "Actions",
+                new XAttribute("Context", "Kullanici"),
+                new XElement(ns + "Exec",
+                    new XElement(ns + "Command", $"\"{programPath}\""),
+                    new XElement(ns + "Arguments", Argument)))).ToString();
+    }
+}

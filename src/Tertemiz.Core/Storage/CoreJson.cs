@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Tertemiz.Core.Cleaning;
+using Tertemiz.Core.Settings;
 
 namespace Tertemiz.Core.Storage;
 
@@ -17,6 +18,7 @@ namespace Tertemiz.Core.Storage;
     RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(QuarantineRecord))]
 [JsonSerializable(typeof(CleanupHistory))]
+[JsonSerializable(typeof(AppSettings))]
 internal sealed partial class CoreJson : JsonSerializerContext
 {
     /// <summary>Türkçe harfler dosyada olduğu gibi okunur (\u011f yerine ğ).</summary>

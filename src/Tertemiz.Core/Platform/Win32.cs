@@ -47,6 +47,17 @@ internal static unsafe partial class Win32
 
     internal const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
+    internal const int SystemProcessInformation = 5;
+    internal const int SystemCodeIntegrityInformation = 103;
+    internal const int STATUS_INFO_LENGTH_MISMATCH = unchecked((int)0xC000_0004);
+
+    internal const uint CODEINTEGRITY_OPTION_ENABLED = 0x001;
+    internal const uint CODEINTEGRITY_OPTION_TESTSIGN = 0x002;
+    internal const uint CODEINTEGRITY_OPTION_HVCI_KMCI_ENABLED = 0x400;
+
+    internal const uint WSC_SECURITY_PROVIDER_FIREWALL = 1;
+    internal const uint WSC_SECURITY_PROVIDER_ANTIVIRUS = 4;
+
     [StructLayout(LayoutKind.Sequential)]
     internal struct FILE_BASIC_INFO
     {
@@ -115,6 +126,32 @@ internal static unsafe partial class Win32
     {
         public uint Length;
         public uint CodeIntegrityOptions;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct UNICODE_STRING
+    {
+        public ushort Length;
+        public ushort MaximumLength;
+        public char* Buffer;
+    }
+
+    /// <summary>İşlem listesinin bir satırı. Yalnızca okunan alanlara kadar tanımlı; sonraki satır NextEntryOffset ile bulunur.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct SYSTEM_PROCESS_INFORMATION
+    {
+        public uint NextEntryOffset;
+        public uint NumberOfThreads;
+        public long WorkingSetPrivateSize;
+        public uint HardFaultCount;
+        public uint NumberOfThreadsHighWatermark;
+        public ulong CycleTime;
+        public long CreateTime;
+        public long UserTime;
+        public long KernelTime;
+        public UNICODE_STRING ImageName;
+        public int BasePriority;
+        public nint UniqueProcessId;
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]

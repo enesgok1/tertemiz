@@ -44,7 +44,7 @@ public sealed class RunningProcesses
     /// <summary>
     /// Yalnızca "sınırlı bilgi" izniyle sorulur; oyun koruma yazılımlarını tedirgin edecek bellek erişimi istenmez.
     /// </summary>
-    private static unsafe string? ExecutablePath(int processId)
+    internal static unsafe string? ExecutablePath(int processId)
     {
         using SafeProcessHandle handle = Win32.OpenProcess(Win32.PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)processId);
         if (handle.IsInvalid)
