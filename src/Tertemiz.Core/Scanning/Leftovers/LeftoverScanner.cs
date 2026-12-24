@@ -1,0 +1,207 @@
+using System.Text.RegularExpressions;
+using Tertemiz.Core.Model;
+using Tertemiz.Core.Platform;
+using Tertemiz.Core.Safety;
+using Tertemiz.Core.Text;
+
+namespace Tertemiz.Core.Scanning.Leftovers;
+
+/// <summary>
+/// Kaldırılmış programların AppData, ProgramData ve Program Files altında bıraktığı klasörleri bulur. Bir klasör yalnızca
+/// adı kurulu hiçbir şeye benzemiyorsa, sistemde ona başvuran yoksa ve uzun süredir dokunulmamışsa önerilir.
+/// </summary>
+public sealed partial class LeftoverScanner : IScanner
+{
+    /// <summary>Bundan uzun süredir dokunulmayan, içinde kişisel veri olmayan kalıntı işaretli gelir.</summary>
+    private const int RecommendedAgeDays = 90;
+
+    private const string UpdaterSuffix = "updater";
+
+    public string Activity => "Eski program kalıntıları aranıyor";
+
+    private sealed record Root(string Folder, bool RequiresAdmin);
+
+    private sealed record Candidate(WalkEntry Folder, Root Root);
+
+    private sealed record Part(Candidate Candidate, FolderContents Contents)
+    {
+        public string Name => Candidate.Folder.Name;
+
+        public string Path => Candidate.Folder.Path;
+    }
+
+    public IEnumerable<Finding> Scan(ScanContext context, CancellationToken cancellation)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        KnownPaths paths = context.Paths;
+        Root[] roots =
+        [
+            new(paths.LocalAppData, false),
+            new(paths.LocalAppDataLow, false),
+            new(paths.RoamingAppData, false),
+            new(Path.Combine(paths.LocalAppData, "Programs"), false),
+            new(paths.ProgramData, true),
+            new(paths.ProgramFiles, true),
+            new(paths.ProgramFilesX86, true),
+        ];
+
+        // Aynı programın Local, Roaming ve ProgramData'daki klasörleri tek satırda toplanır.
+        List<List<Candidate>> groups =
+        [
+            .. from root in roots
+               from folder in DirectoryWalker.List(root.Folder)
+               where IsOwnerGone(folder, context)
+               group new Candidate(folder, root) by GroupName(folder.Name) into sameName
+               select sameName.ToList(),
+        ];
+
+        var findings = new List<Finding>();
+        var empty = new List<Candidate>();
+        foreach (List<Candidate> group in groups)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            List<Part> parts = group.ConvertAll(candidate => new Part(candidate, FolderContents.Read(candidate.Folder.Path, cancellation)));
+            FolderContents contents = FolderContents.Sum(parts.Select(part => part.Contents));
+
+            // Boş klasörde dosya tarihi yoktur, klasörün kendi tarihine bakılır.
+            DateTime newestUtc = contents.Files > 0 ? contents.NewestUtc : group.Max(candidate => candidate.Folder.NewestUtc);
+            if (contents.HasSecrets || context.NowUtc - newestUtc < TimeSpan.FromDays(context.Options.LeftoverAgeDays))
+            {
+                continue;
+            }
+
+            if (contents.Files == 0)
+            {
+                empty.AddRange(group);
+            }
+            else
+            {
+                findings.Add(Describe(parts, contents, newestUtc, context));
+            }
+        }
+
+        if (empty.Count > 0)
+        {
+            findings.Add(DescribeEmpty(empty));
+        }
+
+        return findings;
+    }
+
+    private static bool IsOwnerGone(WalkEntry folder, ScanContext context) =>
+        folder.IsDirectory
+        && !folder.IsLink
+        && (folder.Attributes & FileAttributes.System) == 0
+        && !SharedFolders.Contains(folder.Name)
+        && !PathGuard.IsSameOrInside(folder.Path, context.Paths.AppHome)
+        && !PathGuard.IsSameOrInside(folder.Path, context.Paths.ElevatedAppHome)
+        && !context.Inventory.InstalledNames.Matches(folder.Name)
+        && !context.Inventory.IsReferenced(folder.Path)
+        && !HoldsInstalledProduct(folder.Path, context);
+
+    /// <summary>"Üretici\Ürün" düzeninde ürünlerden biri kuruluysa üretici klasörü kullanılıyor demektir.</summary>
+    private static bool HoldsInstalledProduct(string folder, ScanContext context) =>
+        DirectoryWalker.List(folder).Any(child =>
+            child.IsDirectory
+            && !SharedFolders.Contains(child.Name)
+            && context.Inventory.InstalledNames.MatchesExactly(child.Name));
+
+    /// <summary>"ATK-HUB", "ATK HUB" ve "atk-hub-updater" aynı programdır.</summary>
+    private static string GroupName(string folderName)
+    {
+        string compact = TextFold.Compact(WithoutId(folderName));
+        return IsUpdater(folderName) && compact.Length > UpdaterSuffix.Length + 2 ? compact[..^UpdaterSuffix.Length] : compact;
+    }
+
+    /// <summary>"Mozilla-1de4eec8-1241-…" → "Mozilla". Sondaki kimlik kullanıcıya bir şey anlatmaz.</summary>
+    private static string WithoutId(string folderName)
+    {
+        string name = TrailingId().Replace(folderName, "");
+        return name.Length > 0 ? name : folderName;
+    }
+
+    [GeneratedRegex(@"[-_ ]*\{?[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\}?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TrailingId();
+
+    private static bool IsUpdater(string folderName) =>
+        TextFold.Compact(folderName).EndsWith(UpdaterSuffix, StringComparison.Ordinal);
+
+    private static Finding Describe(List<Part> parts, FolderContents contents, DateTime newestUtc, ScanContext context)
+    {
+        // Güncelleyicinin sakladığı eski kurulum dosyası, "kullanılan bir program" değildir.
+        bool hasProgram = parts.Exists(part => part.Contents.HasProgram && !IsUpdater(part.Name));
+        bool isOldEnough = (context.NowUtc - newestUtc).TotalDays > RecommendedAgeDays;
+        DateTime newest = newestUtc.ToLocalTime();
+        return new Finding
+        {
+            Key = "kalinti:" + GroupName(parts[0].Name),
+            Category = FindingCategory.Leftovers,
+            Title = Title(parts, context.Paths.LocalAppDataLow),
+            Reason = $"Bu ada uyan kurulu bir program bulunamadı. Son değişiklik: {Format.Date(newest)}.",
+            Location = LocationText.Describe([.. parts.Select(part => part.Path)]),
+            LastActivity = newest,
+            Risk = contents.HasPersonalData ? RiskLevel.Caution : hasProgram || !isOldEnough ? RiskLevel.Review : RiskLevel.Safe,
+            Warning = Warning(contents, hasProgram),
+            Recommended = isOldEnough && !hasProgram && !contents.HasPersonalData,
+            RequiresAdmin = parts.Exists(part => part.Candidate.Root.RequiresAdmin),
+            Targets =
+            [
+                new PathsTarget(
+                    [.. parts.Select(part => new ScopedPath(part.Path, part.Candidate.Root.Folder, part.Contents.Bytes))],
+                    RemovalMethod.Quarantine),
+            ],
+        };
+    }
+
+    private static string? Warning(FolderContents contents, bool hasProgram) => contents switch
+    {
+        { HasDatabase: true } => "İçinde veri tabanı var. O veriye ihtiyacın yoksa sil.",
+        { HasBrowserProfile: true } => "Eski bir tarayıcı profili. Kayıtlı şifre ve yer imi içerebilir.",
+        { HasSaves: true } => "İçinde oyun kaydı olabilir. Oyuna geri dönmeyi düşünüyorsan bırak.",
+        { HasDocuments: true } => "İçinde belge, proje ya da video var. Silmeden önce klasöre göz at.",
+        _ when hasProgram => "İçinde program dosyası var. Kurulumsuz kullandığın bir program olabilir.",
+        _ => null,
+    };
+
+    /// <summary>
+    /// Unity oyunları LocalLow'da "Yapımcı\Oyun" düzenini kullanır. Yapımcı adını kimse tanımadığı için, tek oyun varsa o
+    /// öne yazılır: "Lethal Company (ZeekerssRBLX)".
+    /// </summary>
+    private static string Title(List<Part> parts, string unityRoot)
+    {
+        string name = WithoutId(parts.Select(part => part.Name).OrderBy(IsUpdater).ThenBy(name => name.Contains('_')).First());
+        if (!parts.TrueForAll(part => part.Candidate.Root.Folder == unityRoot))
+        {
+            return name;
+        }
+
+        List<string> products =
+        [
+            .. parts.SelectMany(part => DirectoryWalker.List(part.Path))
+                .Where(child => child.IsDirectory && !SharedFolders.Contains(child.Name))
+                .Select(child => child.Name)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(2),
+        ];
+        return products.Count == 1 && TextFold.Compact(products[0]) != TextFold.Compact(name) ? $"{products[0]} ({name})" : name;
+    }
+
+    private static Finding DescribeEmpty(List<Candidate> folders) => new()
+    {
+        Key = "kalinti:bos",
+        Category = FindingCategory.Leftovers,
+        Title = folders.Count == 1 ? $"Boş klasör: {folders[0].Folder.Name}" : $"{Format.Number(folders.Count)} boş program klasörü",
+        Reason = "Kaldırılmış programlardan kalan, içi boş klasörler: "
+            + string.Join(", ", folders.Select(candidate => candidate.Folder.Name).Distinct(StringComparer.OrdinalIgnoreCase)) + ".",
+        Location = LocationText.Describe([.. folders.Select(candidate => candidate.Folder.Path)]),
+        Risk = RiskLevel.Safe,
+        Recommended = true,
+        RequiresAdmin = folders.Exists(candidate => candidate.Root.RequiresAdmin),
+        Targets =
+        [
+            new PathsTarget(
+                [.. folders.Select(candidate => new ScopedPath(candidate.Folder.Path, candidate.Root.Folder, 0))],
+                RemovalMethod.Quarantine),
+        ],
+    };
+}

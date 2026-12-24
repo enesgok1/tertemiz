@@ -40,9 +40,11 @@ public sealed class SafeDeleter(PathGuard guard)
 
         if (File.Exists(sweep.Root))
         {
-            return sweep.SingleFile(sweep.CutoffUtc(nowUtc)) is { } file
+            DeletionSummary single = sweep.SingleFile(sweep.CutoffUtc(nowUtc)) is { } file
                 ? DeleteFile(file.FullName, file.DirectoryName!)
                 : new DeletionSummary();
+            onFreed?.Invoke(single.FreedBytes);
+            return single;
         }
 
         if (!Directory.Exists(sweep.Root))

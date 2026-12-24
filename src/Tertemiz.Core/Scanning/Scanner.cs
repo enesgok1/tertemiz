@@ -8,7 +8,7 @@ namespace Tertemiz.Core.Scanning;
 public sealed record ScanOptions
 {
     /// <summary>Bir klasörün "eski kalıntı" sayılması için kaç gündür dokunulmamış olması gerektiği.</summary>
-    public int LeftoverAgeDays { get; init; } = 60;
+    public int LeftoverAgeDays { get; init; } = 30;
 
     /// <summary>İndirilenler'deki kurulum dosyası kaç gün sonra önerilsin?</summary>
     public int DownloadAgeDays { get; init; } = 30;

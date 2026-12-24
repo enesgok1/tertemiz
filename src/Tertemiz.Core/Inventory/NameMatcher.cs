@@ -22,6 +22,13 @@ public sealed class NameMatcher
         "support", "system", "systems", "team", "technologies", "technology", "temp", "test", "tool", "tools", "update",
         "updater", "user", "users", "utilities", "utility", "version", "video", "windows", "world", "yeni", "klasor", "eski",
         "with", "from", "your", "this", "that",
+        // Her programın içinde bulunan teknik klasörler.
+        "assets", "backup", "backups", "content", "crash", "crashes", "crashpad", "crashreports", "database", "debug", "default",
+        "docs", "documentation", "downloads", "dump", "dumps", "extensions", "fonts", "icons", "images", "lib", "libs", "license",
+        "licenses", "locale", "locales", "localstorage", "log", "logs", "models", "modules", "music", "platforms", "profile",
+        "profiles", "redist", "resource", "resources", "save", "savedgames", "savegame", "savegames", "saves", "scripts",
+        "shaders", "sounds", "storage", "styles", "textures", "themes", "tmp", "translations", "updates", "userdata", "web",
+        "webcache", "webview",
     };
 
     private readonly HashSet<string> _compactNames = new(StringComparer.Ordinal);
@@ -51,6 +58,20 @@ public sealed class NameMatcher
     }
 
     public bool Matches(string folderName) => FindMatch(folderName) is not null;
+
+    /// <summary>
+    /// Ad, bilinen bir adla birebir aynı mı? Program klasörlerinin içindeki "Code Cache", "18" gibi alt klasörler
+    /// benzerlikle aranırsa her şeye benzediği için onlarda bu kullanılır.
+    /// </summary>
+    public bool MatchesExactly(string folderName)
+    {
+        string compact = TextFold.Compact(folderName);
+        const int MeaningfulLength = 4;
+        return compact.Length >= MeaningfulLength && !compact.All(char.IsAsciiDigit) && _compactNames.Contains(compact);
+    }
+
+    /// <summary>"Logs", "Backup" gibi, hangi programa ait olduğu adından anlaşılamayan klasör.</summary>
+    public static bool IsGeneric(string folderName) => GenericWords.Contains(TextFold.Compact(folderName));
 
     /// <summary>Klasör adının benzediği kurulu ad. Benzeyen yoksa null.</summary>
     internal string? FindMatch(string folderName)

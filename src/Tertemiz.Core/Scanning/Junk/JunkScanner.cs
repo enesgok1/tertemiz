@@ -1,7 +1,6 @@
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Platform;
 using Tertemiz.Core.Safety;
-using Tertemiz.Core.Text;
 
 namespace Tertemiz.Core.Scanning.Junk;
 
@@ -60,7 +59,7 @@ public sealed class JunkScanner : IScanner
             Category = rule.Category,
             Title = rule.Title,
             Reason = rule.Reason,
-            Location = DescribeLocation([.. active.Select(measured => measured.Sweep.Root)]),
+            Location = LocationText.Describe([.. active.Select(measured => measured.Sweep.Root)]),
             LastActivity = newest,
             Risk = rule.Risk,
             Warning = running is null ? rule.Warning : "Program şu an açık. Temizlemeden önce kapat.",
@@ -69,34 +68,4 @@ public sealed class JunkScanner : IScanner
             Targets = [target],
         };
     }
-
-    /// <summary>Bulgunun yeri: tek klasörse kendisi, çoksa ortak üst klasör ve klasör sayısı.</summary>
-    internal static string DescribeLocation(IReadOnlyList<string> folders)
-    {
-        if (folders.Count == 1)
-        {
-            return folders[0];
-        }
-
-        string common = folders[0];
-        foreach (string folder in folders.Skip(1))
-        {
-            while (!PathGuard.IsSameOrInside(folder, common))
-            {
-                common = Path.GetDirectoryName(common) ?? "";
-                if (common.Length == 0)
-                {
-                    return Others(folders);
-                }
-            }
-        }
-
-        // "C:\ (3 klasör)" bir şey anlatmaz; ilk klasörü göstermek daha açık.
-        return Path.GetDirectoryName(common) is null
-            ? Others(folders)
-            : $"{common} ({Format.Number(folders.Count)} klasör)";
-    }
-
-    private static string Others(IReadOnlyList<string> folders) =>
-        $"{folders[0]} ve {Format.Number(folders.Count - 1)} klasör daha";
 }

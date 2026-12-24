@@ -73,6 +73,18 @@ public sealed class Sandbox : IDisposable
         System.IO.File.SetLastWriteTimeUtc(path, time);
     }
 
+    /// <summary>Windows'un kendi bileşeniyle gerçek bir kısayol (.lnk) oluşturur.</summary>
+    public static string Shortcut(string link, string target, string arguments = "")
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!)!;
+        dynamic shortcut = shell.CreateShortcut(link);
+        shortcut.TargetPath = target;
+        shortcut.Arguments = arguments;
+        shortcut.Save();
+        return link;
+    }
+
     /// <summary>Klasör bağlantısı (junction) oluşturur; yönetici izni gerektirmez.</summary>
     public static void Junction(string link, string target) => MakeLink("/J", link, target);
 

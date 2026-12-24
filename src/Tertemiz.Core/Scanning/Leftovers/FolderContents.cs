@@ -1,0 +1,130 @@
+using System.IO.Enumeration;
+using Tertemiz.Core.Safety;
+
+namespace Tertemiz.Core.Scanning.Leftovers;
+
+/// <summary>Bir klasörün içinde ne var? Boyutla birlikte tek geçişte toplanır; dosyaların içi okunmaz, adlarına bakılır.</summary>
+internal sealed class FolderContents
+{
+    private static readonly string[] SaveFolders =
+        ["save", "saves", "saved games", "savegame", "savegames", "save games", "savedata", "save data", "savefiles", "worlds"];
+
+    private static readonly string[] SaveExtensions = [".sav", ".save", ".savegame", ".es3", ".sl2"];
+
+    private static readonly string[] DocumentExtensions =
+    [
+        ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".pdf", ".accdb", ".one",
+        ".psd", ".ai", ".blend", ".prproj", ".aep", ".veg", ".drp", ".flp", ".als", ".cpr", ".dwg", ".sln", ".unity",
+        ".mp4", ".mkv", ".mov", ".avi", ".wav", ".flac",
+    ];
+
+    private static readonly string[] BrowserFiles = ["logins.json", "key4.db", "places.sqlite"];
+
+    private static readonly string[] DatabaseFiles = ["PG_VERSION", "ibdata1", "mongod.lock"];
+
+    private static readonly string[] DatabaseExtensions = [".mdf", ".ldf", ".fdb"];
+
+    private static readonly string[] SecretFiles = ["wallet.dat", "id_rsa", "id_ed25519"];
+
+    private static readonly string[] SecretExtensions = [".wallet", ".kdbx", ".kdb", ".pst", ".ost", ".pfx", ".p12", ".jks"];
+
+    public long Bytes { get; private set; }
+
+    public int Files { get; private set; }
+
+    public DateTime NewestUtc { get; private set; } = DateTime.MinValue;
+
+    public bool HasProgram { get; private set; }
+
+    public bool HasSaves { get; private set; }
+
+    public bool HasDocuments { get; private set; }
+
+    public bool HasBrowserProfile { get; private set; }
+
+    public bool HasDatabase { get; private set; }
+
+    /// <summary>Cüzdan, şifre kasası, e-posta arşivi, güvenlik anahtarı. Böyle bir klasör hiç önerilmez.</summary>
+    public bool HasSecrets { get; private set; }
+
+    public bool HasPersonalData => HasSaves || HasDocuments || HasBrowserProfile || HasDatabase;
+
+    /// <summary>Klasörü gezip içeriğini özetler. Bağlantıların içine girilmez.</summary>
+    public static FolderContents Read(string folder, CancellationToken cancellation) =>
+        Sum(FolderCrawler.Crawl<FolderContents>(
+            [folder], recurse: true, enter: null, static (ref FileSystemEntry entry, FolderContents contents) => contents.Add(ref entry), cancellation));
+
+    public static FolderContents Sum(IEnumerable<FolderContents> parts)
+    {
+        var total = new FolderContents();
+        foreach (FolderContents part in parts)
+        {
+            total.Merge(part);
+        }
+
+        return total;
+    }
+
+    private void Add(ref FileSystemEntry entry)
+    {
+        Files++;
+        Bytes += entry.Length;
+        DateTime newest = DirectoryWalker.NewestTimeUtc(ref entry);
+        if (newest > NewestUtc)
+        {
+            NewestUtc = newest;
+        }
+
+        ReadOnlySpan<char> name = entry.FileName;
+        ReadOnlySpan<char> extension = Path.GetExtension(name);
+        HasProgram |= Is(extension, ".exe");
+        HasSaves |= Any(extension, SaveExtensions) || IsInSaveFolder(entry.Directory);
+        HasDocuments |= Any(extension, DocumentExtensions);
+        HasBrowserProfile |= Any(name, BrowserFiles)
+            || (Is(name, "Login Data") && entry.Directory.Contains(@"\User Data\", StringComparison.OrdinalIgnoreCase));
+        HasDatabase |= Any(name, DatabaseFiles) || Any(extension, DatabaseExtensions);
+        HasSecrets |= Any(name, SecretFiles) || Any(extension, SecretExtensions)
+            || Is(Path.GetFileName(entry.Directory), "keystore");
+    }
+
+    private void Merge(FolderContents other)
+    {
+        Files += other.Files;
+        Bytes += other.Bytes;
+        NewestUtc = other.NewestUtc > NewestUtc ? other.NewestUtc : NewestUtc;
+        HasProgram |= other.HasProgram;
+        HasSaves |= other.HasSaves;
+        HasDocuments |= other.HasDocuments;
+        HasBrowserProfile |= other.HasBrowserProfile;
+        HasDatabase |= other.HasDatabase;
+        HasSecrets |= other.HasSecrets;
+    }
+
+    private static bool IsInSaveFolder(ReadOnlySpan<char> folder)
+    {
+        foreach (Range part in folder.Split('\\'))
+        {
+            if (Any(folder[part], SaveFolders))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Is(ReadOnlySpan<char> text, string expected) => text.Equals(expected, StringComparison.OrdinalIgnoreCase);
+
+    private static bool Any(ReadOnlySpan<char> text, string[] candidates)
+    {
+        foreach (string candidate in candidates)
+        {
+            if (Is(text, candidate))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
