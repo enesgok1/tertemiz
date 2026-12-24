@@ -1,0 +1,35 @@
+# Tertemiz: Yol Haritası ve Kararlar
+
+Projenin hafızası. Her önemli karar tarihiyle ve gerekçesiyle buraya yazılır. İşler: [YAPILACAKLAR.md](YAPILACAKLAR.md).
+
+## Alınan kararlar
+
+**Ürün**
+- **Fikir (2026-12-24, sahibin isteği):** Hile kalıntısını, eski kalıntıları, gereksiz dosyaları ve bilgisayarı yoran şeyleri bulup silmeyi öneren, "sil" denince silen program.
+- **Ad: Tertemiz (2026-12-24, geçici):** Claude seçti, sahip isterse değişir.
+- **Temizler ve korur, iz gizlemez (2026-12-24):** Oyun cezasından kaçmaya yarayan hiçbir şey eklenmez: Windows'un kullanım kayıtları silinmez, donanım kimliği değiştirilmez, oyun koruma yazılımlarına dokunulmaz. Gerekçe: Bunlar bilgisayarı hızlandırmaz, sahibin hesaplarını riske atar.
+- **Kayıt defteri temizleyici yok (2026-12-24):** Kazancı ölçülemeyecek kadar küçük, bozma riski büyük. Yalnızca gösterdiği dosya kesin olarak yok olan kayıtlar önerilir.
+- **İnternete hiç çıkmaz (2026-12-24):** Program dosya adlarını ve kurulu programları görüyor; hiçbiri dışarı gitmez. Bedeli: Kendiliğinden güncelleme ve çevrim içi hile listesi yok, yeni hile adları yeni sürümle gelir.
+
+**Silme**
+- **Üç yöntem (2026-12-24):** Yeniden oluşan dosyalar kalıcı silinir (yer hemen açılsın). Kalıntılar 30 gün karantinada bekler (yanlışsa geri gelsin). Kişisel olabilecek dosyalar Geri Dönüşüm Kutusu'na gider.
+- **Az ve doğru öneri (2026-12-24):** Emin olunmayan öğe işaretsiz gelir. Kalıntılar 30 gün dokunulmamışsa önerilir, 90 günü geçip şüphe yoksa işaretli gelir. Yazılım önbellekleri (npm, uv, Hugging Face) işaretsiz gelir: silmek zararsız ama yeniden indirmek uzun sürer.
+- **Dürüst sayı (2026-12-24):** Karantinaya alınan dosya "boşalan yer" sayılmaz.
+
+**Teknik**
+- **C# + .NET 10 + WPF (2026-12-24):** 1,2 MB'lık tek dosya, açılışı yaklaşık yarım saniye, belleği 150–310 MB. Electron elendi: yanında bütün bir tarayıcı taşır, bilgisayarı yormaması gereken bir program için yanlış seçim.
+- **Üçüncü taraf paketi yok (2026-12-24):** Silme yetkisi olan bir programda başkasının kodu risk.
+- **Hatırlatma kapalı gelir, sürekli çalışan parça yok (2026-12-24):** Açılırsa haftada ya da ayda bir 19:00'da Windows başlatır, iş bitince kapanır.
+- **Hatırlatma kendi penceresiyle gelir (2026-12-24):** Sahibin bilgisayarında Windows bildirimleri kapalı; Windows bildirimi hiç görünmüyordu. Köşedeki küçük pencere yazılan yeri elinden almaz, oyun ya da film başlarsa çekilir. Bedeli: Windows'un "Rahatsız etme" kipini bilmez.
+- **Yalnızca bu bilgisayarda duruyor (2026-12-24):** GitHub'a gönderilmedi, sahibin onayı gerekiyor.
+
+## Aşamalar
+1. [x] Güvenli silme: son kapı, karantina, geçmiş (2026-12-24)
+2. [x] Bulma: hile, kalıntı, bozuk kayıt, gereksiz dosya, büyük dosya, kopya, açılış, koruma (2026-12-24)
+3. [x] Ekranlar: yedi sayfa, koyu ve açık tema, büyük yazı, ekran okuyucu (2026-12-24)
+4. [ ] Hatırlatma: yazıldı ve testlerden geçti; gerçek masaüstünde bir kez görülmesi kaldı
+5. [ ] Günlük kullanım: yanlış öneri ve eksikler toplanır
+6. [ ] Fikir havuzundan seçilenler
+
+## Sıradaki adım
+Sahip bilgisayarı yeniden başlatır (UAC o zaman çalışır), programı birkaç hafta kullanır, yanlış ya da eksik bulduğunu söyler. Beklenen işler ve kararlar [YAPILACAKLAR.md](YAPILACAKLAR.md)'nin başında.
