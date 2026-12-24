@@ -33,7 +33,11 @@ public sealed record ProtectionState
 
     public bool SmartScreen { get; init; } = true;
 
-    public bool WindowsUpdate { get; init; } = true;
+    /// <summary>Güncellemeyi yürüten hizmetlerden devre dışı bırakılmış olanlar.</summary>
+    public IReadOnlyList<string> DisabledUpdateServices { get; init; } = [];
+
+    /// <summary>Kendiliğinden güncelleme bir ilkeyle kapatılmış mı?</summary>
+    public bool UpdatesOffByPolicy { get; init; }
 
     /// <summary>Güncellemeler duraklatıldıysa ne zamana kadar (yerel saat).</summary>
     public DateTime? UpdatesPausedUntil { get; init; }
@@ -75,9 +79,9 @@ public sealed record ProtectionState
             SecureBoot = Number(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled") is { } secureBoot ? secureBoot != 0 : null,
             SmartScreen = Number(@"SOFTWARE\Policies\Microsoft\Windows\System", "EnableSmartScreen") != 0
                 && !"Off".Equals(Text(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer", "SmartScreenEnabled"), StringComparison.OrdinalIgnoreCase),
-            WindowsUpdate = Number($@"{Services}\wuauserv", "Start") != ServiceDisabled
-                && Number($@"{Services}\UsoSvc", "Start") != ServiceDisabled
-                && Number(UpdatePolicies, "NoAutoUpdate") is null or 0,
+            DisabledUpdateServices =
+                [.. ProtectionReport.UpdateServices.Keys.Where(service => Number($@"{Services}\{service}", "Start") == ServiceDisabled)],
+            UpdatesOffByPolicy = Number(UpdatePolicies, "NoAutoUpdate") is not (null or 0),
             UpdatesPausedUntil = ReadPause(),
             Proxy = ReadProxy(),
             Exclusions = DefenderExclusions.Read(),

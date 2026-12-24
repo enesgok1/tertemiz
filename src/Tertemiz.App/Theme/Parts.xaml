@@ -219,6 +219,7 @@
 
   <!-- Soldaki menü. Pencere daralınca adlar gizlenir, simgeler ve ipuçları kalır. -->
   <Style x:Key="NavItem" TargetType="ListBoxItem">
+    <Setter Property="AutomationProperties.Name" Value="{Binding Announcement}" />
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="FontSize" Value="14" />
     <Setter Property="MinHeight" Value="44" />
@@ -236,6 +237,8 @@
                 <ui:Symbol x:Name="Icon" FontSize="18" Text="{Binding Icon}" />
                 <TextBlock x:Name="Title" Margin="14,0,0,0" VerticalAlignment="Center" Text="{Binding Title}" />
               </StackPanel>
+              <Ellipse Width="8" Height="8" Margin="28,9,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="{DynamicResource Danger}"
+                       Visibility="{Binding Alert, Converter={ui:ShowIf}}" />
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
@@ -250,7 +253,7 @@
             </Trigger>
             <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="Compact">
               <Setter TargetName="Title" Property="Visibility" Value="Collapsed" />
-              <Setter Property="ToolTip" Value="{Binding Title}" />
+              <Setter Property="ToolTip" Value="{Binding Announcement}" />
             </DataTrigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

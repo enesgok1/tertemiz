@@ -159,34 +159,29 @@ internal static class Samples
     ];
 
     /// <summary>Her düzeyden denetim: kapatılmış kullanıcı denetimi, tarama dışı klasör, engellenmiş site, duraklatılmış güncelleme.</summary>
-    public static IReadOnlyList<ProtectionCheck> Protection { get; } =
-    [
-        new(ProtectionLevel.Danger, "Kullanıcı Hesabı Denetimi kapalı", "Programlar sana sormadan yönetici yetkisi alabilir.")
-        {
-            SettingsPage = "UserAccountControlSettings.exe",
-        },
-        new(ProtectionLevel.Danger, "Virüs taraması dışında bırakılan yerler var", "Defender buralara bakmaz. Kendin eklemediysen kaldır.")
-        {
-            Exclusions =
-            [
-                new(ExclusionKind.Path, Home + @"\Downloads\Loader"),
-                new(ExclusionKind.Extension, ".dll"),
-                new(ExclusionKind.Process, "loader.exe", FromPolicy: true),
-            ],
-        },
-        new(ProtectionLevel.Attention, "Bazı güvenlik siteleri engellenmiş", "hosts dosyasındaki bu satırlar siteleri açılmaz hale getiriyor.")
-        {
-            Hosts = [new HostsEntry(24, "0.0.0.0 www.virustotal.com", "0.0.0.0", ["www.virustotal.com"])],
-        },
-        new(ProtectionLevel.Attention, "Bellek bütünlüğü kapalı", "Zararlı sürücülerin Windows çekirdeğine girmesini zorlaştırır.")
-        {
-            SettingsPage = "windowsdefender://coreisolation",
-            Command = "bcdedit /set testsigning off",
-        },
-        new(ProtectionLevel.Unknown, "Güvenli önyükleme okunamadı", "Bilgisayarın BIOS ayarlarından bakabilirsin."),
-        new(ProtectionLevel.Good, "Virüs koruması açık", "Microsoft Defender çalışıyor."),
-        new(ProtectionLevel.Good, "Güvenlik duvarı açık", "Bütün ağlarda çalışıyor."),
-    ];
+    /// <summary>Hile kurarken korumaları kapatılmış bir bilgisayar.</summary>
+    public static ProtectionState Weakened { get; } = new()
+    {
+        Antivirus = true,
+        Firewall = true,
+        TamperProtection = true,
+        AccountControl = false,
+        DriverSignatures = false,
+        MemoryIntegrity = false,
+        SecureBoot = null,
+        DisabledUpdateServices = ["UsoSvc", "wuauserv"],
+        Exclusions =
+        [
+            new(ExclusionKind.Path, Home + @"\Downloads\Loader"),
+            new(ExclusionKind.Extension, ".dll"),
+            new(ExclusionKind.Process, "loader.exe", FromPolicy: true),
+        ],
+        Hosts =
+        [
+            new(24, "0.0.0.0 www.virustotal.com", "0.0.0.0", ["www.virustotal.com"]),
+            new(25, "185.12.44.10 discord.com", "185.12.44.10", ["discord.com"]),
+        ],
+    };
 
     public static QuarantineEntry Quarantined(string title, FindingCategory category, int daysAgo, bool requiresAdmin = false) => new(
         Home + @"\AppData\Local\Tertemiz\Karantina\" + title,

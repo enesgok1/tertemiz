@@ -50,7 +50,8 @@ internal sealed class FakeComputer : IComputer
 
     public IReadOnlyList<ProgramUsage> Programs { get; set; } = [];
 
-    public IReadOnlyList<ProtectionCheck> Protection { get; set; } = [];
+    /// <summary>Koruma ayarları. Menüdeki işaret için açılışta da okunur, o yüzden <see cref="Gate"/>'i beklemez; bekletmek için bitmeyen görev verilir.</summary>
+    public Task<IReadOnlyList<ProtectionCheck>> Protection { get; set; } = Task.FromResult<IReadOnlyList<ProtectionCheck>>([]);
 
     public string? PickedFolder { get; set; }
 
@@ -173,7 +174,7 @@ internal sealed class FakeComputer : IComputer
     public long MemoryOf(StartupEntry entry, IReadOnlyList<ProgramUsage> usage) =>
         usage.Where(program => program.Path == entry.ExecutablePath).Sum(program => program.Memory);
 
-    public Task<IReadOnlyList<ProtectionCheck>> CheckProtectionAsync() => Task.FromResult(Protection);
+    public Task<IReadOnlyList<ProtectionCheck>> CheckProtectionAsync() => Protection;
 
     public Task<bool> RemoveExclusionAsync(DefenderExclusion exclusion) => Task.FromResult(Record("tarama dışından çıkar: " + exclusion.Value));
 

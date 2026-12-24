@@ -130,6 +130,27 @@ public sealed class ProtectionReportTests
     }
 
     [Fact]
+    public void Guncelleme_hizmeti_kapaliysa_acan_komut_verilir()
+    {
+        ProtectionCheck check = Find(Healthy with { DisabledUpdateServices = ["UsoSvc", "wuauserv"] }, "Windows güncel");
+
+        Assert.Equal(ProtectionLevel.Attention, check.Level);
+        Assert.Equal(
+            "sc.exe config UsoSvc start= delayed-auto" + Environment.NewLine + "sc.exe config wuauserv start= demand",
+            check.Command);
+        Assert.Null(Find(Healthy, "Windows güncel").Command);
+    }
+
+    [Fact]
+    public void Guncelleme_ilkeyle_kapatilmissa_soyler()
+    {
+        ProtectionCheck check = Find(Healthy with { UpdatesOffByPolicy = true }, "Windows güncel");
+
+        Assert.Equal(ProtectionLevel.Attention, check.Level);
+        Assert.Contains("ilke", check.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Hosts_satirlari_onemine_gore_degerlendirilir()
     {
         var security = new HostsEntry(0, "0.0.0.0 update.microsoft.com", "0.0.0.0", ["update.microsoft.com"]);

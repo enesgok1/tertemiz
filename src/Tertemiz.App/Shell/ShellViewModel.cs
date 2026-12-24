@@ -11,14 +11,19 @@ public sealed class ShellViewModel : Observable
     public ShellViewModel(IComputer computer)
     {
         Flow = new CleanupFlow(computer, () => Open(PageKind.Quarantine));
+        var protection = new ProtectionPageModel(computer, Prompts);
         Pages =
         [
             new ScanPageModel(computer, Prompts, Flow),
             new LargeFilesPageModel(computer, Prompts, Flow),
             new DuplicatesPageModel(computer, Prompts, Flow),
             new StartupPageModel(computer, Prompts),
+            protection,
         ];
         Current = Pages[0];
+
+        // Önemli bir koruma sorunu varsa kullanıcı sayfayı açmadan da menüde görsün.
+        Load(protection);
     }
 
     public IReadOnlyList<PageModel> Pages { get; }
@@ -84,4 +89,6 @@ public sealed class ShellViewModel : Observable
             await Flow.RefreshOpenProgramsAsync();
         }
     }
+
+    private static async void Load(PageModel page) => await page.ShowAsync();
 }

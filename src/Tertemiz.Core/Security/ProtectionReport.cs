@@ -45,6 +45,13 @@ public static class ProtectionReport
     /// <summary>Windows'un kendi duraklatma sınırı beş hafta; daha uzunu bir araçla ayarlanmıştır.</summary>
     private static readonly TimeSpan LongestPause = TimeSpan.FromDays(36);
 
+    /// <summary>Güncellemeyi yürüten hizmetler ve Windows'un onlara verdiği başlatma türü.</summary>
+    internal static readonly IReadOnlyDictionary<string, string> UpdateServices = new Dictionary<string, string>
+    {
+        ["UsoSvc"] = "delayed-auto",
+        ["wuauserv"] = "demand",
+    };
+
     private static readonly string[] ProgramExtensions = ["exe", "dll", "sys", "scr", "com", "bat", "cmd", "ps1", "vbs", "js", "msi"];
 
     public static IReadOnlyList<ProtectionCheck> Create(ProtectionState state, DateTime now)
@@ -120,7 +127,7 @@ public static class ProtectionReport
         "Açık. Yalnızca imzalı sürücüler yüklenebiliyor.",
         ProtectionLevel.Danger,
         "Kapalı: Windows test kipinde. İmzasız sürücüler Windows'un en derinine yüklenebilir; hile sürücüleri bunu ister. "
-            + "Kapatmak için komutu yönetici olarak açtığın Komut İstemi'nde çalıştır, sonra bilgisayarı yeniden başlat.",
+            + "Denetimi açmak için aşağıdaki komutu çalıştır, sonra bilgisayarı yeniden başlat.",
         page: null) with
     { Command = state.DriverSignatures == false ? "bcdedit /set testsigning off" : null };
 
@@ -163,6 +170,21 @@ public static class ProtectionReport
     private static ProtectionCheck WindowsUpdate(ProtectionState state, DateTime now)
     {
         const string Title = "Windows güncellemeleri";
+        if (state.DisabledUpdateServices.Count > 0)
+        {
+            // Ayar sayfasında bunun düğmesi yok: hizmet kapalıyken sayfa yalnızca hata verir.
+            return new ProtectionCheck(
+                ProtectionLevel.Attention,
+                Title,
+                "Kapalı: güncellemeyi yürüten hizmet devre dışı bırakılmış. Yeni bulunan güvenlik açıkları bu bilgisayarda kapanmaz. "
+                    + "Açmak için aşağıdaki komutu çalıştır, sonra bilgisayarı yeniden başlat.")
+            {
+                Command = string.Join(
+                    Environment.NewLine,
+                    state.DisabledUpdateServices.Select(service => $"sc.exe config {service} start= {UpdateServices[service]}")),
+            };
+        }
+
         return state.UpdatesPausedUntil - now > LongestPause
             ? new ProtectionCheck(
                 ProtectionLevel.Attention,
@@ -170,11 +192,11 @@ public static class ProtectionReport
                 $"Duraklatılmış. Yeniden başlayacağı tarih: {Format.Date(state.UpdatesPausedUntil!.Value)}. O zamana kadar güvenlik açıkları kapanmaz.")
             { SettingsPage = UpdatePage }
             : Switch(
-                state.WindowsUpdate,
+                !state.UpdatesOffByPolicy,
                 Title,
                 "Açık.",
                 ProtectionLevel.Attention,
-                "Kapalı: güncelleme hizmeti ya da ilkesi devre dışı bırakılmış. Yeni bulunan güvenlik açıkları bu bilgisayarda kapanmaz.",
+                "Kendiliğinden güncelleme bir ilkeyle kapatılmış. Güvenlik açıklarının kapanması için güncellemeleri ayda bir elle denetle.",
                 UpdatePage);
     }
 
