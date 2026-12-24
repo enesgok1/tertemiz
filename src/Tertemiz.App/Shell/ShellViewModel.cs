@@ -16,6 +16,7 @@ public sealed class ShellViewModel : Observable
             new ScanPageModel(computer, Prompts, Flow),
             new LargeFilesPageModel(computer, Prompts, Flow),
             new DuplicatesPageModel(computer, Prompts, Flow),
+            new StartupPageModel(computer, Prompts),
         ];
         Current = Pages[0];
     }

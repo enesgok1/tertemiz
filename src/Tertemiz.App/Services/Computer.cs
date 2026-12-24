@@ -152,8 +152,13 @@ public sealed class Computer : IComputer
 
     public Task<bool> SetStartupAsync(StartupEntry entry, bool enabled) => Task.Run(() => new StartupManager(_paths).SetEnabled(entry, enabled));
 
-    public Task<IReadOnlyList<ProgramUsage>> MeasureProgramsAsync() =>
-        Task.Run(() => ProcessUsage.MeasureAsync(_paths, TimeSpan.FromSeconds(1), CancellationToken.None));
+    /// <summary>Tertemiz'in kendisi sayılmaz: ölçüm sürerken açılış listesini de okuduğu için olduğundan yorucu görünürdü.</summary>
+    public async Task<IReadOnlyList<ProgramUsage>> MeasureProgramsAsync()
+    {
+        IReadOnlyList<ProgramUsage> programs =
+            await Task.Run(() => ProcessUsage.MeasureAsync(_paths, TimeSpan.FromSeconds(1), CancellationToken.None));
+        return [.. programs.Where(program => !ProgramPath.Equals(program.Path, StringComparison.OrdinalIgnoreCase))];
+    }
 
     public long MemoryOf(StartupEntry entry, IReadOnlyList<ProgramUsage> usage) => _startupAdvisor.MemoryOf(entry, usage);
 

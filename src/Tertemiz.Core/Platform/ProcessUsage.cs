@@ -41,10 +41,16 @@ public static class ProcessUsage
                     group.First().Path,
                     group.Sum(process => process.Memory),
                     Math.Clamp(group.Sum(process => process.Ticks) / available, 0, 1),
-                    group.First().Path is { } path && PathGuard.IsSameOrInside(path, paths.Windows)))
+                    group.First().Path is { } path && IsPartOfWindows(path, paths)))
                 .OrderByDescending(program => program.Memory),
         ];
     }
+
+    /// <summary>Defender güncellendikçe ProgramData altındaki kendi klasöründen çalışır.</summary>
+    internal static bool IsPartOfWindows(string path, KnownPaths paths) =>
+        PathGuard.IsSameOrInside(path, paths.Windows)
+        || PathGuard.IsSameOrInside(path, Path.Combine(paths.ProgramData, "Microsoft", "Windows Defender"))
+        || PathGuard.IsSameOrInside(path, Path.Combine(paths.ProgramFiles, "Windows Defender"));
 
     /// <summary>
     /// Bütün işlemler tek çağrıyla okunur: korumalı işlemler açılamasa da listede görünür.

@@ -18,6 +18,23 @@ public sealed class ProcessUsageTests
         Assert.Equal(usage.OrderByDescending(program => program.Memory), usage);
     }
 
+    [Theory]
+    [InlineData(@"C:\Windows\explorer.exe", true)]
+    [InlineData(@"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.1\MsMpEng.exe", true)]
+    [InlineData(@"C:\Program Files\Windows Defender\MsMpEng.exe", true)]
+    [InlineData(@"C:\Program Files\Microsoft VS Code\Code.exe", false)]
+    [InlineData(@"C:\ProgramData\Baska\program.exe", false)]
+    public void Windowsun_parcasi_olan_program_taninir(string path, bool expected)
+    {
+        KnownPaths paths = KnownPaths.ForThisComputer() with
+        {
+            Windows = @"C:\Windows",
+            ProgramData = @"C:\ProgramData",
+            ProgramFiles = @"C:\Program Files",
+        };
+        Assert.Equal(expected, ProcessUsage.IsPartOfWindows(path, paths));
+    }
+
     [Fact]
     public async Task Olcum_iptal_edilebilir()
     {

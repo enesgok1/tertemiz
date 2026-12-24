@@ -176,9 +176,10 @@
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="State" Property="Text" Value="Açık" />
               <Setter TargetName="Rail" Property="Background" Value="{DynamicResource Accent}" />
-              <Setter TargetName="Rail" Property="BorderBrush" Value="{DynamicResource Accent}" />
+              <Setter TargetName="Rail" Property="BorderThickness" Value="0" />
               <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource OnAccent}" />
               <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+              <Setter TargetName="Knob" Property="Margin" Value="6.5,0" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="Shell" Property="Opacity" Value="0.45" />

@@ -159,7 +159,11 @@ internal sealed class FakeComputer : IComputer
         return Duplicates;
     }
 
-    public Task<IReadOnlyList<StartupInfo>> ReadStartupAsync() => Task.FromResult(Startup);
+    public async Task<IReadOnlyList<StartupInfo>> ReadStartupAsync()
+    {
+        await WaitAsync(CancellationToken.None);
+        return Startup;
+    }
 
     public Task<bool> SetStartupAsync(StartupEntry entry, bool enabled) =>
         Task.FromResult(Record($"açılış: {entry.Name} {(enabled ? "açık" : "kapalı")}"));
