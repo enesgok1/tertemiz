@@ -223,6 +223,26 @@ public sealed class SafeDeleterTests : IDisposable
     }
 
     [Fact]
+    public void Bir_dosyanin_adlari_ayni_anda_silinse_de_bosalan_yer_bir_kez_sayilir()
+    {
+        string cache = Path.Combine(_sandbox.Paths.LocalAppData, "uv", "cache");
+        for (int file = 0; file < 200; file++)
+        {
+            string shared = Sandbox.File(Path.Combine(cache, "0", $"{file}.pyd"), 1000);
+            for (int name = 1; name < 8; name++)
+            {
+                Sandbox.HardLink(Path.Combine(cache, $"{name}", $"{file}.pyd"), shared);
+            }
+        }
+
+        DeletionSummary summary = _deleter.Sweep(new FolderSweep(cache), Sandbox.Now);
+
+        Assert.Equal(200_000, summary.FreedBytes);
+        Assert.Equal(1600, summary.Deleted);
+        Assert.Null(summary.Problem);
+    }
+
+    [Fact]
     public void Buyuk_agac_paralel_silinirken_sayilar_tutar()
     {
         string cache = Path.Combine(_sandbox.Paths.LocalAppData, "npm-cache", "_cacache");

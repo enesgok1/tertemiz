@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using Tertemiz.Core.Platform;
 using Tertemiz.Core.Safety;
@@ -10,8 +13,10 @@ namespace Tertemiz.Tests.Support;
 /// Her test için geçici ve sahte bir bilgisayar. Silme testleri yalnızca burada çalışır,
 /// gerçek klasörlere hiçbir test dokunmaz.
 /// </summary>
-public sealed class Sandbox : IDisposable
+public sealed partial class Sandbox : IDisposable
 {
+    static Sandbox() => PlainRights.Apply();
+
     public Sandbox()
     {
         Root = Path.Combine(Path.GetTempPath(), "tertemiz-test", Guid.NewGuid().ToString("N")[..12]);
@@ -85,6 +90,35 @@ public sealed class Sandbox : IDisposable
             : throw new Win32Exception();
     }
 
+    /// <summary>
+    /// Klasörü Windows'tan başkasına kapatır; içindeki dosyalar bize "yok" gibi görünür. Bazı programlar kendi klasörünü
+    /// böyle korur. Dönen değer kapatılınca klasör yeniden açılır.
+    /// </summary>
+    public static IDisposable Hide(string folder)
+    {
+        var security = new DirectorySecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        security.AddAccessRule(new FileSystemAccessRule(
+            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+            FileSystemRights.FullControl,
+            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+            PropagationFlags.None,
+            AccessControlType.Allow));
+        new DirectoryInfo(folder).SetAccessControl(security);
+        return new HiddenFolder(folder);
+    }
+
+    private sealed class HiddenFolder(string folder) : IDisposable
+    {
+        /// <summary>İzinler yeniden üst klasörden gelsin; yoksa test klasörü silinemez.</summary>
+        public void Dispose()
+        {
+            var security = new DirectorySecurity();
+            security.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
+            new DirectoryInfo(folder).SetAccessControl(security);
+        }
+    }
+
     /// <summary>Windows'un kendi bileşeniyle gerçek bir kısayol (.lnk) oluşturur.</summary>
     public static string Shortcut(string link, string target, string arguments = "")
     {
@@ -106,13 +140,22 @@ public sealed class Sandbox : IDisposable
         return link;
     }
 
-    /// <summary>Klasör bağlantısı (junction) oluşturur; yönetici izni gerektirmez.</summary>
-    public static void Junction(string link, string target) => MakeLink("/J", link, target);
-
     /// <summary>Aynı dosyaya ikinci bir ad (hard link) verir.</summary>
-    public static void HardLink(string link, string target) => MakeLink("/H", link, target);
+    public static void HardLink(string link, string target)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+        if (!CreateHardLink(link, target, 0))
+        {
+            throw new Win32Exception();
+        }
+    }
 
-    private static void MakeLink(string kind, string link, string target)
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateHardLinkW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CreateHardLink(string link, string target, nint security);
+
+    /// <summary>Klasör bağlantısı (junction) oluşturur; yönetici izni gerektirmez.</summary>
+    public static void Junction(string link, string target)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(link)!);
         var start = new ProcessStartInfo("cmd.exe")
@@ -121,7 +164,7 @@ public sealed class Sandbox : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (string argument in (string[])["/c", "mklink", kind, link, target])
+        foreach (string argument in (string[])["/c", "mklink", "/J", link, target])
         {
             start.ArgumentList.Add(argument);
         }

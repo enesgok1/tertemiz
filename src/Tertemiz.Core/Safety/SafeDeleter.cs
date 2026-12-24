@@ -65,6 +65,9 @@ public sealed class SafeDeleter(PathGuard guard)
 
     private static readonly int Workers = Math.Clamp(Environment.ProcessorCount / 2, 2, 8);
 
+    /// <summary>Birden çok adı olan dosyaların adları sırayla silinir; nedeni <see cref="DeleteName"/> içinde.</summary>
+    private static readonly Lock SharedFiles = new();
+
     /// <summary>Klasörün kendisini bırakıp tarife uyan içeriğini siler.</summary>
     /// <param name="onFreed">Her silinen dosyada boşalan bayt ile çağrılır (birden çok iş parçacığından).</param>
     /// <param name="cancellation">Durdurulunca hata verilmez; o ana kadar silinenler döner.</param>
@@ -284,12 +287,9 @@ public sealed class SafeDeleter(PathGuard guard)
                 return;
             }
 
-            if (!isDirectory && FileHandle.HasOtherNames(handle))
-            {
-                length = 0;
-            }
-
-            error = FileHandle.Delete(handle);
+            error = !isDirectory && FileHandle.HasOtherNames(handle)
+                ? DeleteName(handle, ref length)
+                : FileHandle.Delete(handle);
         }
 
         switch (error)
@@ -316,6 +316,24 @@ public sealed class SafeDeleter(PathGuard guard)
                 }
 
                 break;
+        }
+    }
+
+    /// <summary>
+    /// Birden çok adı olan dosyanın (hard link) bir adını siler. Yer ancak son adla boşalır, ötekilerde
+    /// <paramref name="length"/> sıfırlanır. Windows aynı dosyanın iki adını aynı anda açtırır: sıra olmasa iki iş
+    /// parçacığı da "başka adı var" görür, boşalan yer hiç sayılmazdı.
+    /// </summary>
+    private static int DeleteName(SafeFileHandle handle, ref long length)
+    {
+        lock (SharedFiles)
+        {
+            if (FileHandle.HasOtherNames(handle))
+            {
+                length = 0;
+            }
+
+            return FileHandle.Delete(handle);
         }
     }
 
