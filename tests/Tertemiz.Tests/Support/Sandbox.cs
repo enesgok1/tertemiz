@@ -85,6 +85,15 @@ public sealed class Sandbox : IDisposable
         return link;
     }
 
+    /// <summary>Hedefi sonradan silinmiş kısayol. Kısayol, hedef dururken oluşturulur; gerçek hayatta da öyle olur.</summary>
+    public static string BrokenShortcut(string link, string target)
+    {
+        File(target);
+        Shortcut(link, target);
+        System.IO.File.Delete(target);
+        return link;
+    }
+
     /// <summary>Klasör bağlantısı (junction) oluşturur; yönetici izni gerektirmez.</summary>
     public static void Junction(string link, string target) => MakeLink("/J", link, target);
 
