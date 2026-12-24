@@ -1,5 +1,6 @@
 using Microsoft.Win32.SafeHandles;
 using Tertemiz.Core.Platform;
+using Tertemiz.Core.Text;
 
 namespace Tertemiz.Core.Safety;
 
@@ -24,6 +25,22 @@ public sealed record DeletionSummary
     public string? Refusal { get; init; }
 
     public int Skipped => InUse + Denied;
+
+    /// <summary>Kullanıcıya söylenecek: ne kaldı, neden. Hiçbir şey kalmadıysa null.</summary>
+    public string? Problem
+    {
+        get
+        {
+            string?[] reasons =
+            [
+                Refusal,
+                InUse == 0 ? null : $"{Format.Number(InUse)} öğe şu an kullanımda olduğu için kaldı.",
+                Denied == 0 ? null : $"{Format.Number(Denied)} öğe için Windows izin vermedi.",
+            ];
+            string text = string.Join(' ', reasons.OfType<string>());
+            return text.Length == 0 ? null : text;
+        }
+    }
 
     /// <summary>Birden çok parçası olan bir işin toplamı.</summary>
     public DeletionSummary Add(DeletionSummary other)

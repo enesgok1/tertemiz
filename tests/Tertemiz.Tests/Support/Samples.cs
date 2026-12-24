@@ -158,7 +158,6 @@ internal static class Samples
         new("Discord", @"C:\Users\deneme\AppData\Local\Discord\Update.exe", 264 * Mega, 0.004, false),
     ];
 
-    /// <summary>Her düzeyden denetim: kapatılmış kullanıcı denetimi, tarama dışı klasör, engellenmiş site, duraklatılmış güncelleme.</summary>
     /// <summary>Hile kurarken korumaları kapatılmış bir bilgisayar.</summary>
     public static ProtectionState Weakened { get; } = new()
     {

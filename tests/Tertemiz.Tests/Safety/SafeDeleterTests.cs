@@ -34,6 +34,15 @@ public sealed class SafeDeleterTests : IDisposable
     }
 
     [Fact]
+    public void Kalanlarin_nedeni_soylenir()
+    {
+        Assert.Null(new DeletionSummary { Deleted = 3 }.Problem);
+        Assert.Equal(
+            "2 öğe şu an kullanımda olduğu için kaldı. 1 öğe için Windows izin vermedi.",
+            new DeletionSummary { Deleted = 3, InUse = 2, Denied = 1 }.Problem);
+    }
+
+    [Fact]
     public void Arsivden_yeni_cikan_eski_tarihli_dosya_yeni_sayilir()
     {
         string extracted = Sandbox.File(Temp("arsiv.dll"), ageDays: 900);

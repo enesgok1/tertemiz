@@ -19,6 +19,7 @@ public sealed class ShellViewModel : Observable
             new DuplicatesPageModel(computer, Prompts, Flow),
             new StartupPageModel(computer, Prompts),
             protection,
+            new QuarantinePageModel(computer, Prompts),
         ];
         Current = Pages[0];
 

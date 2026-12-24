@@ -29,6 +29,9 @@
       <DataTemplate DataType="{x:Type pages:ProtectionPageModel}">
         <pages:ProtectionPage />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type pages:QuarantinePageModel}">
+        <pages:QuarantinePage />
+      </DataTemplate>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

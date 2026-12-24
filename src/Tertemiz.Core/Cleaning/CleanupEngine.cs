@@ -2,7 +2,6 @@ using System.Diagnostics;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Platform;
 using Tertemiz.Core.Safety;
-using Tertemiz.Core.Text;
 
 namespace Tertemiz.Core.Cleaning;
 
@@ -226,26 +225,10 @@ public sealed class CleanupEngine
 
     private static CleanupOutcome Describe(Finding finding, DeletionSummary summary)
     {
-        var reasons = new List<string>();
-        if (summary.Refusal is { } refusal)
-        {
-            reasons.Add(refusal);
-        }
-
-        if (summary.InUse > 0)
-        {
-            reasons.Add($"{Format.Number(summary.InUse)} öğe şu an kullanımda olduğu için kaldı.");
-        }
-
-        if (summary.Denied > 0)
-        {
-            reasons.Add($"{Format.Number(summary.Denied)} öğe için Windows izin vermedi.");
-        }
-
-        CleanupStatus status = reasons.Count == 0 ? CleanupStatus.Done
+        CleanupStatus status = summary.Problem is null ? CleanupStatus.Done
             : summary.Deleted > 0 ? CleanupStatus.Partial
             : summary.Refusal is not null || summary.InUse > 0 ? CleanupStatus.Skipped
             : CleanupStatus.Failed;
-        return new CleanupOutcome(finding, status, summary.FreedBytes, reasons.Count == 0 ? null : string.Join(' ', reasons));
+        return new CleanupOutcome(finding, status, summary.FreedBytes, summary.Problem);
     }
 }

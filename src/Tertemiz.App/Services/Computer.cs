@@ -110,9 +110,9 @@ public sealed class Computer : IComputer
 
     public Task<IReadOnlyList<QuarantineEntry>> ReadQuarantineAsync() => Task.Run(_quarantine.List);
 
-    public Task<RestoreResult> RestoreAsync(QuarantineEntry entry) => Task.Run(() => _quarantine.Restore(entry));
+    public Task<RestoreResult> RestoreAsync(QuarantineEntry entry) => RunToEndAsync(() => _quarantine.Restore(entry));
 
-    public Task<DeletionSummary> DeleteAsync(QuarantineEntry entry) => Task.Run(() => _quarantine.Delete(entry));
+    public Task<DeletionSummary> DeleteAsync(QuarantineEntry entry) => RunToEndAsync(() => _quarantine.Delete(entry));
 
     /// <summary>Saklama süresi dolanları karantinadan siler.</summary>
     public Task PurgeQuarantineAsync()
@@ -218,6 +218,29 @@ public sealed class Computer : IComputer
 
         Application.Current.Shutdown();
         return true;
+    }
+
+    /// <summary>
+    /// İş yarıda kalmaz: o sırada pencere kapatılırsa program, iş bitene kadar arkada açık kalır.
+    /// Task.Run'daki iş ise program kapanırken olduğu yerde kesilir.
+    /// </summary>
+    private static Task<T> RunToEndAsync<T>(Func<T> work)
+    {
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                completion.SetResult(work());
+            }
+            catch (Exception error)
+            {
+                // Bekleyene iletilir; burada bırakılırsa programın tamamı kapanır.
+                completion.SetException(error);
+            }
+        });
+        thread.Start();
+        return completion.Task;
     }
 
     /// <summary>Kurulu programlar arada değişebildiği için her aramada yeniden okunur.</summary>

@@ -103,17 +103,22 @@ internal sealed class FakeComputer : IComputer
 
     public Task<DefenderResult> ScanWithDefenderAsync(string path, CancellationToken cancellation) => Task.FromResult(DefenderResult);
 
-    public Task<IReadOnlyList<QuarantineEntry>> ReadQuarantineAsync() => Task.FromResult<IReadOnlyList<QuarantineEntry>>([.. Quarantine]);
+    public async Task<IReadOnlyList<QuarantineEntry>> ReadQuarantineAsync()
+    {
+        await WaitAsync(CancellationToken.None);
+        return [.. Quarantine];
+    }
 
-    public Task<RestoreResult> RestoreAsync(QuarantineEntry entry)
+    public async Task<RestoreResult> RestoreAsync(QuarantineEntry entry)
     {
         Calls.Add("geri yükle: " + entry.Record.Title);
+        await WaitAsync(CancellationToken.None);
         if (RestoreResult.IsComplete)
         {
             Quarantine.Remove(entry);
         }
 
-        return Task.FromResult(RestoreResult);
+        return RestoreResult;
     }
 
     public Task<DeletionSummary> DeleteAsync(QuarantineEntry entry)

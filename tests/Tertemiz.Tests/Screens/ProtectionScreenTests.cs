@@ -49,29 +49,15 @@ public sealed class ProtectionScreenTests(Ui ui)
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
         _computer.Protection = Task.FromException<IReadOnlyList<ProtectionCheck>>(new IOException("deneme"));
-        List<Exception> failures = [];
-        Application.Current.DispatcherUnhandledException += Collect;
-        try
-        {
-            ProtectionPageModel page = Open(shell);
-            await window.SaveAsync("koruma-3-okunamadi");
-            Assert.Equal("deneme", Assert.Single(failures).Message);
-            Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "Güvenlik ayarları okunamadı");
+        using var failures = new Failures();
+        ProtectionPageModel page = Open(shell);
+        await window.SaveAsync("koruma-3-okunamadi");
+        Assert.Equal(["deneme"], failures.Messages);
+        Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "Güvenlik ayarları okunamadı");
 
-            _computer.Protection = Checks(Samples.Weakened);
-            await Ui.RunAsync(page.Read);
-            Assert.Equal(ProtectionStage.Ready, page.Stage);
-        }
-        finally
-        {
-            Application.Current.DispatcherUnhandledException -= Collect;
-        }
-
-        void Collect(object sender, DispatcherUnhandledExceptionEventArgs failure)
-        {
-            failures.Add(failure.Exception);
-            failure.Handled = true;
-        }
+        _computer.Protection = Checks(Samples.Weakened);
+        await Ui.RunAsync(page.Read);
+        Assert.Equal(ProtectionStage.Ready, page.Stage);
     });
 
     [Fact]

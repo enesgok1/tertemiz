@@ -1,0 +1,130 @@
+<UserControl x:Class="Tertemiz.App.Pages.QuarantinePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:Tertemiz.App.Pages"
+             xmlns:ui="clr-namespace:Tertemiz.App.Controls">
+
+  <UserControl.Resources>
+    <DataTemplate DataType="{x:Type pages:QuarantineRow}">
+      <Border Padding="16,10,6,12" Style="{StaticResource Row}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="44" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Margin="0,2,0,0">
+            <TextBlock Style="{StaticResource Strong}" Text="{Binding Title}" />
+            <TextBlock Margin="0,2,0,0" Style="{StaticResource Body}" Text="{Binding Details}" />
+            <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="{Binding Place}" />
+            <TextBlock Margin="0,4,0,0" ui:Live.Text="{Binding BusyText}" Foreground="{DynamicResource Accent}" Style="{StaticResource Strong}"
+                       Visibility="{Binding BusyText, Converter={ui:ShowIf}}" />
+            <ui:Banner Style="{StaticResource Note}" Text="{Binding Problem}" Tone="Danger" />
+            <ui:Banner Style="{StaticResource Note}" Text="Geri yüklemek için Tertemiz'i yönetici olarak aç."
+                       Visibility="{Binding IsLocked, Converter={ui:ShowIf}}" />
+          </StackPanel>
+          <Button Grid.Column="1" Margin="16,0,4,0" VerticalAlignment="Top" AutomationProperties.Name="{Binding RestoreAnnouncement}"
+                  ui:Icon.Glyph="{x:Static ui:Glyphs.Undo}" Command="{Binding Restore}" Content="Geri yükle"
+                  Visibility="{Binding IsLocked, Converter={ui:ShowIf Not=True}}" />
+          <ui:MenuButton Grid.Column="2" VerticalAlignment="Top" AutomationProperties.Name="Diğer işlemler"
+                         ui:Icon.Glyph="{x:Static ui:Glyphs.More}" Style="{StaticResource IconOnly}" ToolTip="Diğer işlemler">
+            <ui:MenuButton.ContextMenu>
+              <ContextMenu>
+                <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.Copy}" Command="{Binding CopyPlace}" Header="Eski konumunu kopyala" />
+                <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.Bin}" Command="{Binding Delete}" Header="Kalıcı sil"
+                          Visibility="{Binding IsLocked, Converter={ui:ShowIf Not=True}}" />
+              </ContextMenu>
+            </ui:MenuButton.ContextMenu>
+          </ui:MenuButton>
+        </Grid>
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:PastItem}">
+      <Grid Margin="0,0,0,10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Style="{StaticResource Body}" Text="{Binding Title}" />
+          <TextBlock Style="{StaticResource Muted}" Text="{Binding Details}" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Margin="16,0,0,0" Style="{StaticResource Body}" Text="{Binding Size}" />
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:PastCleanupRow}">
+      <Border Style="{StaticResource Row}">
+        <StackPanel>
+          <ToggleButton Margin="4,6" AutomationProperties.HelpText="{Binding Details}" AutomationProperties.Name="{Binding Title}"
+                        IsChecked="{Binding IsExpanded}" Style="{StaticResource Fold}">
+            <StackPanel Margin="4,0,0,0">
+              <TextBlock Style="{StaticResource Strong}" Text="{Binding Title}" />
+              <TextBlock Style="{StaticResource Muted}" Text="{Binding Details}" />
+            </StackPanel>
+          </ToggleButton>
+          <StackPanel Margin="16,4,20,6" Visibility="{Binding IsExpanded, Converter={ui:ShowIf}}">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Items}" />
+            <TextBlock Margin="0,0,0,10" Style="{StaticResource Muted}" Text="{Binding MoreText}"
+                       Visibility="{Binding MoreText, Converter={ui:ShowIf}}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <StackPanel MaxWidth="460" Margin="28" VerticalAlignment="Center" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Reading}}">
+      <TextBlock HorizontalAlignment="Center" ui:Live.Text="Karantina okunuyor…" Style="{StaticResource Heading}" TextAlignment="Center" />
+      <ProgressBar Margin="0,20,0,0" AutomationProperties.Name="Karantina okunuyor" IsIndeterminate="True" />
+    </StackPanel>
+
+    <ui:EmptyState Margin="28" VerticalAlignment="Center" Title="Karantina okunamadı" ui:Icon.Glyph="{x:Static ui:Glyphs.Warning}"
+                   Description="Saklananlar yerinde duruyor. Tekrar dene, yine olmazsa bilgisayarı yeniden başlat."
+                   Visibility="{Binding Stage, Converter={ui:ShowIf Is=Failed}}">
+      <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Read}" Content="Tekrar dene" />
+    </ui:EmptyState>
+
+    <ScrollViewer Visibility="{Binding Stage, Converter={ui:ShowIf Is=Ready}}">
+      <StackPanel Style="{StaticResource PageBody}">
+        <ui:PageHeader Title="Karantina ve geçmiş" Description="{Binding Description}">
+          <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Bin}" Command="{Binding DeleteAll}" Content="Hepsini kalıcı sil"
+                  Visibility="{Binding CanDeleteAll, Converter={ui:ShowIf}}" />
+        </ui:PageHeader>
+        <TextBlock Margin="0,0,0,16" ui:Live.Text="{Binding Summary}" FontSize="15" Style="{StaticResource Strong}"
+                   Visibility="{Binding Summary, Converter={ui:ShowIf}}" />
+        <ui:Banner Text="{Binding AdminNotice}">
+          <Button Command="{Binding RestartElevated}" ui:Icon.Glyph="{x:Static ui:Glyphs.Admin}" Content="Yönetici olarak yeniden başlat" />
+        </ui:Banner>
+        <Border Padding="0" Style="{StaticResource Card}" Visibility="{Binding Rows.Count, Converter={ui:ShowIf}}">
+          <!-- İlk satırın üst çizgisi kesilir; kalsaydı kartın yuvarlak köşelerinden taşardı. -->
+          <Grid ClipToBounds="True">
+            <ItemsControl Margin="0,-1,0,0" Focusable="False" ItemsSource="{Binding Rows}" />
+          </Grid>
+        </Border>
+        <ui:EmptyState Title="Karantina boş" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
+                       Description="Tertemiz'in kaldırdığı hile ve program kalıntıları burada saklanır, istersen geri yüklersin."
+                       Visibility="{Binding Rows.Count, Converter={ui:ShowIf Not=True}}" />
+
+        <Border Margin="0,16,0,0" Padding="0" Style="{StaticResource Card}" Visibility="{Binding HistorySummary, Converter={ui:ShowIf}}">
+          <StackPanel>
+            <Grid Margin="16,16,10,14">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Heading}" Text="Yapılan temizlikler" />
+                <TextBlock Margin="0,4,0,0" Style="{StaticResource Body}" Text="{Binding HistorySummary}" />
+              </StackPanel>
+              <Button Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top" Command="{Binding ClearHistory}" Content="Geçmişi sil"
+                      Style="{StaticResource Quiet}" Visibility="{Binding History, Converter={ui:ShowIf}}" />
+            </Grid>
+            <ItemsControl Focusable="False" ItemsSource="{Binding History}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

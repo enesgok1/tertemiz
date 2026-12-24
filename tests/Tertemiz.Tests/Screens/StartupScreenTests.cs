@@ -50,29 +50,15 @@ public sealed class StartupScreenTests(Ui ui)
         _computer.Gate = Task.FromException(new IOException("deneme"));
         var shell = new ShellViewModel(_computer);
         using var window = new TestWindow(shell);
-        List<Exception> failures = [];
-        Application.Current.DispatcherUnhandledException += Collect;
-        try
-        {
-            StartupPageModel page = Open(shell);
-            await window.SaveAsync("acilis-3-okunamadi");
-            Assert.Equal("deneme", Assert.Single(failures).Message);
-            Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "Açılış listesi okunamadı");
+        using var failures = new Failures();
+        StartupPageModel page = Open(shell);
+        await window.SaveAsync("acilis-3-okunamadi");
+        Assert.Equal(["deneme"], failures.Messages);
+        Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "Açılış listesi okunamadı");
 
-            _computer.Gate = null;
-            await Ui.RunAsync(page.Read);
-            Assert.Equal(StartupStage.Ready, page.Stage);
-        }
-        finally
-        {
-            Application.Current.DispatcherUnhandledException -= Collect;
-        }
-
-        void Collect(object sender, DispatcherUnhandledExceptionEventArgs failure)
-        {
-            failures.Add(failure.Exception);
-            failure.Handled = true;
-        }
+        _computer.Gate = null;
+        await Ui.RunAsync(page.Read);
+        Assert.Equal(StartupStage.Ready, page.Stage);
     });
 
     [Fact]
