@@ -4,13 +4,17 @@ using Tertemiz.Core.Text;
 
 namespace Tertemiz.App.Shell;
 
-/// <summary>İşaretlenebilen bir liste satırı.</summary>
+/// <summary>İşaretlenip silinebilen bir liste satırı.</summary>
 /// <param name="isSelectable">Yanlışsa satır yalnızca bilgi verir.</param>
 /// <param name="isSelected">Satır işaretli mi gelsin?</param>
 /// <param name="onChanged">İşaret değişince çağrılır.</param>
 public abstract class SelectableRow(bool isSelectable, bool isSelected, Action onChanged) : Observable
 {
-    public bool IsSelectable { get; } = isSelectable;
+    public bool IsSelectable
+    {
+        get;
+        protected set => Set(ref field, value);
+    } = isSelectable;
 
     public bool IsSelected
     {
@@ -23,6 +27,13 @@ public abstract class SelectableRow(bool isSelectable, bool isSelected, Action o
             }
         }
     } = isSelectable && isSelected;
+
+    /// <summary>Son denemede neden silinemediği.</summary>
+    public string? Problem
+    {
+        get;
+        set => Set(ref field, value);
+    }
 }
 
 /// <summary>Sayfanın altındaki şerit: kaç öğe seçili, ne kadar yer tutuyorlar ve "sil" düğmesi.</summary>

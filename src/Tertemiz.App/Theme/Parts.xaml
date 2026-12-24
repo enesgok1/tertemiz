@@ -16,6 +16,30 @@
     <Setter Property="Margin" Value="28,24" />
   </Style>
 
+  <!-- Binlerce satırı olabilen sayfa: yalnızca ekrandakiler çizilir. Sayfa başlığı da listenin ilk öğesidir ve birlikte kayar. -->
+  <Style x:Key="PageList" TargetType="ItemsControl">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+    <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+    <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <VirtualizingStackPanel />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ItemsControl">
+          <ScrollViewer CanContentScroll="True">
+            <ItemsPresenter MaxWidth="1000" Margin="28,0" />
+          </ScrollViewer>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- Kartın içindeki satır; üst çizgi onu bir öncekinden ayırır. -->
   <Style x:Key="Row" TargetType="Border">
     <Setter Property="BorderBrush" Value="{DynamicResource Line}" />

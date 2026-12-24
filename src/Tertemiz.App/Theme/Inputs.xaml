@@ -89,10 +89,12 @@
     </Setter>
   </Style>
 
-  <Style x:Key="Choices" TargetType="ListBox">
+  <!-- Bağlamı: Choices<T>. -->
+  <Style x:Key="Choices" TargetType="ui:ChoiceList">
+    <Setter Property="ItemsSource" Value="{Binding Items}" />
+    <Setter Property="SelectedItem" Value="{Binding Selected}" />
     <Setter Property="ItemContainerStyle" Value="{StaticResource Choice}" />
     <Setter Property="DisplayMemberPath" Value="Text" />
-    <Setter Property="SelectedValuePath" Value="Value" />
     <Setter Property="Focusable" Value="False" />
     <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle" />
     <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
@@ -105,7 +107,7 @@
     </Setter>
     <Setter Property="Template">
       <Setter.Value>
-        <ControlTemplate TargetType="ListBox">
+        <ControlTemplate TargetType="ui:ChoiceList">
           <ItemsPresenter Margin="0,0,-8,-8" />
         </ControlTemplate>
       </Setter.Value>

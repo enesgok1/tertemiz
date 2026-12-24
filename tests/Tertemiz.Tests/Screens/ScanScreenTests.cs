@@ -2,7 +2,6 @@ using System.Windows.Controls;
 using Tertemiz.App.Controls;
 using Tertemiz.App.Pages;
 using Tertemiz.App.Shell;
-using Tertemiz.Core.Cleaning;
 using Tertemiz.Core.Model;
 using Tertemiz.Core.Settings;
 using Tertemiz.Tests.Support;
@@ -58,11 +57,15 @@ public sealed class ScanScreenTests(Ui ui)
         Assert.Equal(5, window.Visible<MenuButton>().Count());
 
         shell.Prompts.Notify("Bir daha önerilmeyecek: EskiProgram", "Geri al", () => { });
-        Task<CleanupReport?> cleaning = shell.Flow.RunAsync(_computer.Scan.Findings);
+        foreach (FindingRow row in page.Groups.SelectMany(group => group.Rows))
+        {
+            row.IsSelected = true;
+        }
+
+        page.Selection.Delete.Execute(null);
         await window.SaveAsync($"temizlik-5-onay-{name}");
         shell.Flow.Accept.Execute(null);
         await window.SaveAsync($"temizlik-6-bitti-{name}");
         shell.Flow.Dismiss.Execute(null);
-        await cleaning;
     });
 }

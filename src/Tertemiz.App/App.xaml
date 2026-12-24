@@ -17,6 +17,12 @@
       <DataTemplate DataType="{x:Type pages:ScanPageModel}">
         <pages:ScanPage />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type pages:LargeFilesPageModel}">
+        <pages:LargeFilesPage />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type pages:DuplicatesPageModel}">
+        <pages:DuplicatesPage />
+      </DataTemplate>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

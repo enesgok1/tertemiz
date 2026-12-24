@@ -194,33 +194,11 @@ public sealed class ScanPageModel : PageModel
 
     private async Task DeleteSelectedAsync()
     {
-        FindingRow[] selected = [.. Rows.Where(row => row.IsSelected)];
-        if (await _flow.RunAsync([.. selected.Select(row => row.Finding)]) is not { } report)
+        if (await _flow.DeleteAsync([.. Rows.Where(row => row.IsSelected).Select(row => (row, row.Finding))], row => Remove(row)))
         {
-            return;
+            Refresh();
+            await ShowAsync();
         }
-
-        Dictionary<string, CleanupOutcome> outcomes = report.Outcomes.ToDictionary(outcome => outcome.Finding.Key);
-        foreach (FindingRow row in selected)
-        {
-            if (!outcomes.TryGetValue(row.Finding.Key, out CleanupOutcome? outcome))
-            {
-                continue;
-            }
-
-            if (outcome.Status is CleanupStatus.Done or CleanupStatus.Partial)
-            {
-                Remove(row);
-            }
-            else
-            {
-                row.Problem = outcome.Message;
-                row.IsSelected = false;
-            }
-        }
-
-        Refresh();
-        await ShowAsync();
     }
 
     private void IgnoreRow(FindingRow row)

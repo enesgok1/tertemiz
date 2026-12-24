@@ -1,0 +1,126 @@
+<UserControl x:Class="Tertemiz.App.Pages.DuplicatesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:Tertemiz.App.Pages"
+             xmlns:shell="clr-namespace:Tertemiz.App.Shell"
+             xmlns:ui="clr-namespace:Tertemiz.App.Controls">
+
+  <UserControl.Resources>
+    <DataTemplate DataType="{x:Type pages:SearchFolder}">
+      <Grid Margin="16,2,6,2">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ui:Symbol Foreground="{DynamicResource InkMuted}" Text="{x:Static ui:Glyphs.Folder}" />
+        <TextBlock Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Style="{StaticResource Body}" Text="{Binding Path}" />
+        <Button Grid.Column="2" AutomationProperties.HelpText="{Binding Path}" AutomationProperties.Name="Listeden çıkar"
+                ui:Icon.Glyph="{x:Static ui:Glyphs.Close}" Command="{Binding Remove}" Style="{StaticResource IconOnly}" ToolTip="Listeden çıkar" />
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:ListHead}">
+      <StackPanel Margin="0,24,0,0" DataContext="{Binding Page}">
+        <ui:PageHeader Title="Kopya dosyalar" Description="{Binding Summary}">
+          <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Restart}" Content="Yeni arama" />
+        </ui:PageHeader>
+        <WrapPanel Margin="0,0,0,12" Visibility="{Binding IsEmpty, Converter={ui:ShowIf Not=True}}">
+          <Button Margin="0,0,10,8" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}" Command="{Binding SelectExtras}" Content="Fazla kopyaları seç" />
+          <Button Margin="0,0,0,8" Command="{Binding ClearSelection}" Content="Seçimi temizle" Style="{StaticResource Quiet}"
+                  Visibility="{Binding Selection.IsVisible, Converter={ui:ShowIf}}" />
+        </WrapPanel>
+        <ui:EmptyState Title="Kopya dosya yok" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
+                       Description="Bu klasörlerde seçtiğin boyutta aynı iki dosya kalmadı."
+                       Visibility="{Binding IsEmpty, Converter={ui:ShowIf}}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:DuplicateRow}">
+      <Border Style="{StaticResource Row}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <CheckBox Margin="16,12,0,12" VerticalContentAlignment="Top" AutomationProperties.Name="{Binding Announcement}"
+                    IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsSelectable}">
+            <StackPanel>
+              <WrapPanel>
+                <TextBlock Margin="0,0,8,0" Style="{StaticResource Body}" Text="{Binding Folder}" ToolTip="{Binding Path}" />
+                <ui:Badge Text="{Binding BadgeText}" />
+              </WrapPanel>
+              <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="{Binding Details}" />
+              <ui:Banner Style="{StaticResource Note}" Text="Son kopya, silinemez." Visibility="{Binding IsLastCopy, Converter={ui:ShowIf}}" />
+              <ui:Banner Style="{StaticResource Note}" Text="{Binding Problem}" Tone="Danger" />
+            </StackPanel>
+          </CheckBox>
+          <ui:MenuButton Grid.Column="1" Margin="0,4,6,0" VerticalAlignment="Top" AutomationProperties.Name="Diğer işlemler"
+                         ui:Icon.Glyph="{x:Static ui:Glyphs.More}" Style="{StaticResource IconOnly}" ToolTip="Diğer işlemler">
+            <ui:MenuButton.ContextMenu>
+              <ContextMenu>
+                <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.OpenFolder}" Command="{Binding ShowInFolder}" Header="Klasörde göster" />
+                <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.Copy}" Command="{Binding CopyLocation}" Header="Konumu kopyala" />
+              </ContextMenu>
+            </ui:MenuButton.ContextMenu>
+          </ui:MenuButton>
+        </Grid>
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:DuplicateGroupCard}">
+      <Border Margin="0,0,0,12" Padding="0" Style="{StaticResource Card}">
+        <StackPanel>
+          <Grid Margin="16,14">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:Symbol Margin="0,0,14,0" FontSize="20" Foreground="{DynamicResource Accent}" Text="{Binding Icon}" />
+            <StackPanel Grid.Column="1">
+              <TextBlock FontSize="15" Style="{StaticResource Strong}" Text="{Binding Name}" />
+              <TextBlock Style="{StaticResource Muted}" Text="{Binding CountText}" />
+            </StackPanel>
+            <TextBlock Grid.Column="2" Margin="16,0,4,0" VerticalAlignment="Center" FontSize="15" Style="{StaticResource Strong}"
+                       Text="{Binding WastedText}" />
+          </Grid>
+          <ItemsControl Focusable="False" ItemsSource="{Binding Rows}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <ScrollViewer Visibility="{Binding Stage, Converter={ui:ShowIf Is=Ready}}">
+      <StackPanel Style="{StaticResource PageBody}">
+        <ui:PageHeader Title="Kopya dosyalar"
+                       Description="İçeriği birebir aynı olan dosyaları bulur. Birini bırakıp fazlalarını silebilirsin; sildiklerin Geri Dönüşüm Kutusu'na gider." />
+        <TextBlock Margin="0,0,0,10" Style="{StaticResource Strong}" Text="Nerelere bakılsın?" />
+        <Border Padding="0,4" Style="{StaticResource Card}" Visibility="{Binding Folders.Count, Converter={ui:ShowIf}}">
+          <ItemsControl Focusable="False" ItemsSource="{Binding Folders}" />
+        </Border>
+        <Button Margin="0,10,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.Add}" Command="{Binding AddFolder}" Content="Klasör ekle" />
+        <TextBlock Margin="0,24,0,10" Style="{StaticResource Strong}" Text="Dosyalar en az ne kadar olsun?" />
+        <ui:ChoiceList AutomationProperties.Name="Dosyalar en az ne kadar olsun?" DataContext="{Binding Minimum}" Style="{StaticResource Choices}" />
+        <Button Margin="0,24,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.Search}" Command="{Binding Search}"
+                Content="Kopyaları ara" Style="{StaticResource PrimaryLarge}" />
+        <TextBlock MaxWidth="640" Margin="0,14,0,0" HorizontalAlignment="Left" Style="{StaticResource Muted}"
+                   Text="Aynı boyuttaki dosyaların içi okunup karşılaştırılır. Dosyaların çoksa ya da disk yavaşsa uzun sürebilir; istediğin an durdurabilirsin." />
+      </StackPanel>
+    </ScrollViewer>
+
+    <pages:SearchingView Visibility="{Binding Stage, Converter={ui:ShowIf Is=Searching}}" />
+
+    <ItemsControl ItemsSource="{Binding Items}" Style="{StaticResource PageList}" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Results}}" />
+
+    <Grid Grid.Row="1" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Results}}">
+      <shell:SelectionBar DataContext="{Binding Selection}" />
+    </Grid>
+  </Grid>
+</UserControl>

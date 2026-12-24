@@ -18,16 +18,21 @@ public sealed class Command(Action execute) : ICommand
 }
 
 /// <summary>
-/// Düğmeye bağlanan uzun iş. Bitene kadar düğme kapalı kalır, iki kez basılamaz. Beklenmeyen hata yutulmaz:
-/// uygulamanın genel hata yakalayıcısına gider, orada kaydedilip kullanıcıya söylenir.
+/// Düğmeye bağlanan uzun iş. Bitmeden yeniden basılırsa yok sayılır. Düğme bu sırada kapatılmaz: kapanan düğme
+/// klavye odağını kaybeder. Beklenmeyen hata yutulmaz: uygulamanın genel hata yakalayıcısına gider, orada kaydedilip
+/// kullanıcıya söylenir.
 /// </summary>
 public sealed class AsyncCommand(Func<Task> execute) : ICommand
 {
     private bool _isRunning;
 
-    public event EventHandler? CanExecuteChanged;
+    event EventHandler? ICommand.CanExecuteChanged
+    {
+        add { }
+        remove { }
+    }
 
-    public bool CanExecute(object? parameter) => !_isRunning;
+    public bool CanExecute(object? parameter) => true;
 
     public async void Execute(object? parameter)
     {
@@ -36,20 +41,14 @@ public sealed class AsyncCommand(Func<Task> execute) : ICommand
             return;
         }
 
-        SetRunning(true);
+        _isRunning = true;
         try
         {
             await execute();
         }
         finally
         {
-            SetRunning(false);
+            _isRunning = false;
         }
-    }
-
-    private void SetRunning(bool value)
-    {
-        _isRunning = value;
-        CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }

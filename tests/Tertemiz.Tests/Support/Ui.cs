@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace Tertemiz.Tests.Support;
@@ -45,6 +46,14 @@ public sealed class Ui : IDisposable
     {
         await _dispatcher.InvokeAsync(test).Task.Unwrap();
         Assert.Empty(_errors.Take());
+    }
+
+    /// <summary>Düğmeye basar, başlattığı iş bitene ya da kullanıcıdan cevap bekleyene kadar bekler.</summary>
+    public static async Task RunAsync(ICommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        command.Execute(null);
+        await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
     }
 
     public void Dispose() => _dispatcher.InvokeShutdown();

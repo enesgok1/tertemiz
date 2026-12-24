@@ -1,0 +1,92 @@
+<UserControl x:Class="Tertemiz.App.Pages.LargeFilesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:Tertemiz.App.Pages"
+             xmlns:shell="clr-namespace:Tertemiz.App.Shell"
+             xmlns:ui="clr-namespace:Tertemiz.App.Controls">
+
+  <UserControl.Resources>
+    <DataTemplate DataType="{x:Type pages:ListHead}">
+      <StackPanel Margin="0,24,0,0" DataContext="{Binding Page}">
+        <ui:PageHeader Title="Büyük dosyalar" Description="{Binding Summary}">
+          <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Restart}" Content="Yeni arama" />
+        </ui:PageHeader>
+        <ui:Banner Text="{Binding LimitNotice}" />
+        <ui:EmptyState Title="Bu boyutta dosya yok" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
+                       Description="Daha küçük dosyaları görmek için yeni bir arama yapabilirsin."
+                       Visibility="{Binding IsEmpty, Converter={ui:ShowIf}}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:LargeFileRow}">
+      <Border Margin="0,0,0,8" Padding="0" Style="{StaticResource Card}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <CheckBox Margin="16,12,4,14" VerticalContentAlignment="Top" AutomationProperties.HelpText="{Binding KeepReason, TargetNullValue=''}"
+                    AutomationProperties.Name="{Binding Announcement}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsSelectable}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <ui:Symbol Margin="0,0,14,0" VerticalAlignment="Top" FontSize="20" Foreground="{DynamicResource Accent}" Text="{Binding Icon}" />
+              <StackPanel Grid.Column="1">
+                <TextBlock Style="{StaticResource Strong}" Text="{Binding Name}" />
+                <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="{Binding Details}" />
+                <TextBlock Margin="0,2,0,0" Style="{StaticResource Muted}" Text="{Binding Folder}" ToolTip="{Binding Path}" />
+                <ui:Banner Style="{StaticResource Note}" Text="{Binding KeepReason}" />
+                <ui:Banner Style="{StaticResource Note}" Text="{Binding Problem}" Tone="Danger" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Margin="16,0,0,0" Style="{StaticResource Strong}" Text="{Binding Size}" />
+              <ui:ShareBar Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Height="4" Margin="0,10,0,0" Value="{Binding Share, Mode=OneWay}" />
+            </Grid>
+          </CheckBox>
+          <ui:MenuButton Grid.Column="1" Margin="0,4,6,0" VerticalAlignment="Top" AutomationProperties.Name="Diğer işlemler"
+                         ui:Icon.Glyph="{x:Static ui:Glyphs.More}" Style="{StaticResource IconOnly}" ToolTip="Diğer işlemler">
+            <ui:MenuButton.ContextMenu>
+              <ContextMenu>
+                <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.OpenFolder}" Command="{Binding ShowInFolder}" Header="Klasörde göster" />
+                <MenuItem ui:Icon.Glyph="{x:Static ui:Glyphs.Copy}" Command="{Binding CopyLocation}" Header="Konumu kopyala" />
+              </ContextMenu>
+            </ui:MenuButton.ContextMenu>
+          </ui:MenuButton>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <ScrollViewer Visibility="{Binding Stage, Converter={ui:ShowIf Is=Ready}}">
+      <StackPanel Style="{StaticResource PageBody}">
+        <ui:PageHeader Title="Büyük dosyalar" Description="Disklerinde en çok yer kaplayan dosyalar. Seçip sildiklerin Geri Dönüşüm Kutusu'na gider." />
+        <TextBlock Margin="0,0,0,10" Style="{StaticResource Strong}" Text="En az ne kadar yer kaplasın?" />
+        <ui:ChoiceList AutomationProperties.Name="En az ne kadar yer kaplasın?" DataContext="{Binding Minimum}" Style="{StaticResource Choices}" />
+        <Button Margin="0,24,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.Search}" Command="{Binding Search}"
+                Content="Dosyaları ara" Style="{StaticResource PrimaryLarge}" />
+        <TextBlock MaxWidth="640" Margin="0,14,0,0" HorizontalAlignment="Left" Style="{StaticResource Muted}"
+                   Text="Yalnızca adlara ve boyutlara bakılır, dosyaların içi okunmaz. Oyunların, programların ve Windows'un dosyaları bilgi için listelenir, seçilemez." />
+      </StackPanel>
+    </ScrollViewer>
+
+    <pages:SearchingView Visibility="{Binding Stage, Converter={ui:ShowIf Is=Searching}}" />
+
+    <ItemsControl ItemsSource="{Binding Items}" Style="{StaticResource PageList}" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Results}}" />
+
+    <Grid Grid.Row="1" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Results}}">
+      <shell:SelectionBar DataContext="{Binding Selection}" />
+    </Grid>
+  </Grid>
+</UserControl>

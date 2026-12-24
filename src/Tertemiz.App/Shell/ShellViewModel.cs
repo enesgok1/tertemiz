@@ -14,6 +14,8 @@ public sealed class ShellViewModel : Observable
         Pages =
         [
             new ScanPageModel(computer, Prompts, Flow),
+            new LargeFilesPageModel(computer, Prompts, Flow),
+            new DuplicatesPageModel(computer, Prompts, Flow),
         ];
         Current = Pages[0];
     }
@@ -35,10 +37,9 @@ public sealed class ShellViewModel : Observable
         get;
         set
         {
-            // Menüde seçili satıra Ctrl ile tıklanınca liste seçimi kaldırmaya çalışır; açık sayfa yine açık kalır.
+            // Liste, seçimi kaldırmak isterse (Ctrl ile tıklama) null gönderir; bkz. ChoiceList.
             if (value is null || value == field)
             {
-                Raise();
                 return;
             }
 

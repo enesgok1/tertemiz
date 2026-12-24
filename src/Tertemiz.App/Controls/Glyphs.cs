@@ -39,6 +39,7 @@ public static class Glyphs
     public const string Picture = "\uE8B9";
     public const string Power = "\uE7E8";
     public const string Refresh = "\uE72C";
+    public const string Search = "\uE721";
     public const string Settings = "\uE713";
     public const string Shield = "\uEA18";
     public const string Stop = "\uE71A";

@@ -109,10 +109,45 @@ public sealed class CleanupFlow : Observable
     /// <summary>Esc ve "Vazgeç": onayda vazgeçer, sürerken durdurur, sonuçta kapatır.</summary>
     public ICommand Dismiss { get; }
 
-    /// <summary>Seçilenleri sorar, onaylanırsa siler. Vazgeçilirse null döner.</summary>
-    public async Task<CleanupReport?> RunAsync(IReadOnlyList<Finding> selected)
+    /// <summary>
+    /// Seçilen satırları sorar, onaylanırsa siler. Giden satır <paramref name="remove"/> ile listeden çıkarılır,
+    /// kalanın nedeni kendi üstünde yazar. Vazgeçilirse yanlış döner.
+    /// </summary>
+    public async Task<bool> DeleteAsync<TRow>(IReadOnlyList<(TRow Row, Finding Finding)> selected, Action<TRow> remove)
+        where TRow : SelectableRow
     {
         ArgumentNullException.ThrowIfNull(selected);
+        ArgumentNullException.ThrowIfNull(remove);
+        if (await RunAsync([.. selected.Select(pair => pair.Finding)]) is not { } report)
+        {
+            return false;
+        }
+
+        Dictionary<string, CleanupOutcome> outcomes = report.Outcomes.ToDictionary(outcome => outcome.Finding.Key);
+        foreach ((TRow row, Finding finding) in selected)
+        {
+            if (!outcomes.TryGetValue(finding.Key, out CleanupOutcome? outcome))
+            {
+                // Durdurulduğu için sırası gelmedi.
+                continue;
+            }
+
+            if (outcome.Status is CleanupStatus.Done or CleanupStatus.Partial)
+            {
+                remove(row);
+            }
+            else
+            {
+                row.Problem = outcome.Message;
+                row.IsSelected = false;
+            }
+        }
+
+        return true;
+    }
+
+    private async Task<CleanupReport?> RunAsync(IReadOnlyList<Finding> selected)
+    {
         if (IsOpen || selected.Count == 0)
         {
             return null;

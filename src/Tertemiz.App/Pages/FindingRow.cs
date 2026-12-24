@@ -15,16 +15,15 @@ public sealed class FindingRow : SelectableRow
     private const int LocationLength = 90;
 
     private readonly IComputer _computer;
-    private readonly Prompts _prompts;
 
     public FindingRow(Finding finding, IComputer computer, Prompts prompts, Action<FindingRow> ignore, Action onSelectionChanged)
         : base(computer.IsElevated || !finding.RequiresAdmin, finding.Recommended, onSelectionChanged)
     {
         Finding = finding;
         _computer = computer;
-        _prompts = prompts;
-        ShowInFolder = new Command(OpenLocation);
-        CopyLocation = new Command(CopyPath);
+        string path = finding.OpenablePath ?? finding.Location ?? finding.Title;
+        ShowInFolder = PathCommands.Show(path, computer, prompts);
+        CopyLocation = PathCommands.Copy(path, computer, prompts);
         ScanWithDefender = new AsyncCommand(ScanWithDefenderAsync);
         Ignore = new Command(() => ignore(this));
     }
@@ -76,13 +75,6 @@ public sealed class FindingRow : SelectableRow
         set => Set(ref field, value);
     }
 
-    /// <summary>Son denemede neden silinemediği.</summary>
-    public string? Problem
-    {
-        get;
-        set => Set(ref field, value);
-    }
-
     /// <summary>Defender taramasının durumu ya da sonucu; taranmadıysa null.</summary>
     public string? DefenderText
     {
@@ -117,17 +109,6 @@ public sealed class FindingRow : SelectableRow
         "Muhtemel" => 1,
         _ => 2,
     };
-
-    private void OpenLocation()
-    {
-        if (Finding.OpenablePath is { } path && !_computer.ShowInFolder(path))
-        {
-            _prompts.Notify("Klasör açılamadı. Taramadan sonra silinmiş ya da taşınmış olabilir.");
-        }
-    }
-
-    private void CopyPath() => _prompts.Notify(
-        _computer.CopyText(Finding.OpenablePath ?? Finding.Location ?? Title) ? "Konum kopyalandı." : "Kopyalanamadı. Tekrar dene.");
 
     private async Task ScanWithDefenderAsync()
     {

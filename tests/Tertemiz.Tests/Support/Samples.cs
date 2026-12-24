@@ -118,8 +118,8 @@ internal static class Samples
         Large(@"D:\Projelerim\Deneme\Source Metin2 Kraizy.tar", 10_900 * Mega, 190, FileKind.Archive),
         Large(@"D:\SteamLibrary\steamapps\common\Uzun Adlı Bir Oyun\Content\Paks\pakchunk0-WindowsClient.pak", 8 * Giga, 12, FileKind.Other,
             "Steam oyununa ait. Yer açmak istersen oyunu Steam'den kaldır."),
-        Large(Home + @"\Videos\2026-03-02 21-14-08.mkv", 4 * Giga, 297, FileKind.Video),
         Large(Home + @"\Downloads\Win11_24H2_Turkish_x64.iso", 5_600 * Mega, 88, FileKind.DiskImage),
+        Large(Home + @"\Videos\2026-03-02 21-14-08.mkv", 4 * Giga, 297, FileKind.Video),
         Large(Home + @"\Downloads\kurulum.exe", 700 * Mega, 3, FileKind.Installer),
     ];
 
@@ -133,8 +133,8 @@ internal static class Samples
         ]),
         new(
         [
-            Copy(@"D:\Projelerim\Site\public\arka-plan.png", 14 * Mega, 20, inProject: true),
             Copy(Home + @"\Pictures\arka-plan.png", 14 * Mega, 25),
+            Copy(@"D:\Projelerim\Site\public\arka-plan.png", 14 * Mega, 20, inProject: true),
         ]),
     ];
 

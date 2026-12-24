@@ -20,6 +20,8 @@
   <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource Body}">
     <Setter Property="FontSize" Value="13" />
     <Setter Property="Foreground" Value="{DynamicResource InkMuted}" />
+    <!-- Kısaltılmış yolun tamamı ipucunda durur; seçilemeyen satırda da görünsün. -->
+    <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
   </Style>
 
   <Style x:Key="Title" TargetType="TextBlock">
