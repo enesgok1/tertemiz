@@ -77,10 +77,8 @@ public sealed class BrokenEntriesScanner : IScanner
         }
 
         // 32 bitlik kurulumlar "Program Files" yazıp dosyayı "Program Files (x86)" altına koyabiliyor.
-        return LocalFile.Check(Swap(target, paths.ProgramFiles, paths.ProgramFilesX86)) == Presence.Exists
-            || LocalFile.Check(Swap(target, paths.ProgramFilesX86, paths.ProgramFiles)) == Presence.Exists
-                ? null
-                : target;
+        string? other = Swap(target, paths.ProgramFiles, paths.ProgramFilesX86) ?? Swap(target, paths.ProgramFilesX86, paths.ProgramFiles);
+        return other is null || LocalFile.Check(other) == Presence.Missing ? target : null;
     }
 
     private static string? Swap(string path, string from, string to) =>

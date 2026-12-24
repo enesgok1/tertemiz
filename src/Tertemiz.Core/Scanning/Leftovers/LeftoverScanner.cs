@@ -12,7 +12,7 @@ namespace Tertemiz.Core.Scanning.Leftovers;
 /// </summary>
 public sealed partial class LeftoverScanner : IScanner
 {
-    /// <summary>Bundan uzun süredir dokunulmayan, içinde kişisel veri olmayan kalıntı işaretli gelir.</summary>
+    /// <summary>Bundan uzun süredir dokunulmayan, içeriği için uyarı gerekmeyen kalıntı işaretli gelir.</summary>
     private const int RecommendedAgeDays = 90;
 
     private const string UpdaterSuffix = "updater";
@@ -63,9 +63,15 @@ public sealed partial class LeftoverScanner : IScanner
             List<Part> parts = group.ConvertAll(candidate => new Part(candidate, FolderContents.Read(candidate.Folder.Path, cancellation)));
             FolderContents contents = FolderContents.Sum(parts.Select(part => part.Contents));
 
+            // İçi okunamayan klasör boş sayılmaz; hakkında bir şey bilinmediği için hiç önerilmez.
+            if (contents.HasSecrets || contents is { Files: 0, IsIncomplete: true })
+            {
+                continue;
+            }
+
             // Boş klasörde dosya tarihi yoktur, klasörün kendi tarihine bakılır.
             DateTime newestUtc = contents.Files > 0 ? contents.NewestUtc : group.Max(candidate => candidate.Folder.NewestUtc);
-            if (contents.HasSecrets || context.NowUtc - newestUtc < TimeSpan.FromDays(context.Options.LeftoverAgeDays))
+            if (context.NowUtc - newestUtc < TimeSpan.FromDays(context.Options.LeftoverAgeDays))
             {
                 continue;
             }
@@ -132,7 +138,7 @@ public sealed partial class LeftoverScanner : IScanner
         bool hasProgram = parts.Exists(part => part.Contents.HasProgram && !IsUpdater(part.Name));
         bool isOldEnough = (context.NowUtc - newestUtc).TotalDays > RecommendedAgeDays;
         DateTime newest = newestUtc.ToLocalTime();
-        string? personalData = contents.PersonalDataWarning;
+        string? warning = contents.Warning;
         return new Finding
         {
             Key = "kalinti:" + GroupName(parts[0].Name),
@@ -141,9 +147,9 @@ public sealed partial class LeftoverScanner : IScanner
             Reason = $"Bu ada uyan kurulu bir program bulunamadı. Son değişiklik: {Format.Date(newest)}.",
             Location = LocationText.Describe([.. parts.Select(part => part.Path)]),
             LastActivity = newest,
-            Risk = personalData is not null ? RiskLevel.Caution : hasProgram || !isOldEnough ? RiskLevel.Review : RiskLevel.Safe,
-            Warning = personalData ?? (hasProgram ? "İçinde program dosyası var. Kurulumsuz kullandığın bir program olabilir." : null),
-            Recommended = isOldEnough && !hasProgram && personalData is null,
+            Risk = warning is not null ? RiskLevel.Caution : hasProgram || !isOldEnough ? RiskLevel.Review : RiskLevel.Safe,
+            Warning = warning ?? (hasProgram ? "İçinde program dosyası var. Kurulumsuz kullandığın bir program olabilir." : null),
+            Recommended = isOldEnough && !hasProgram && warning is null,
             RequiresAdmin = parts.Exists(part => part.Candidate.Root.RequiresAdmin),
             Targets =
             [

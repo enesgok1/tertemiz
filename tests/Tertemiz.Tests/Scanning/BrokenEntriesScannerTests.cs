@@ -82,6 +82,22 @@ public sealed class BrokenEntriesScannerTests : IDisposable
         }));
     }
 
+    [Fact]
+    public void Yalnız_yöneticinin_görebildiği_program_silinmiş_sayılmaz()
+    {
+        string program = Existing("hizmet.exe");
+        using IDisposable hidden = Sandbox.Hide(Path.GetDirectoryName(program)!);
+        var run = new RegistryStartupLocation(RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Deneme\Run", @"Software\Deneme\Approved");
+
+        Assert.Empty(Scan(new InventorySources
+        {
+            Services = [new WindowsService("kapali", "Kapalı Hizmet", program, IsDriver: false)],
+            Tasks = [new ScheduledTask(@"\Kapalı", program, null, Enabled: true, StartsAtLogon: false, Author: null)],
+            Startup = [new StartupEntry { Id = "k", Name = "Kapalı", Source = StartupSource.Registry, ExecutablePath = program, Enabled = true, Location = run }],
+            Programs = [Scans.Program("Kapalı", uninstall: program)],
+        }));
+    }
+
     [Theory]
     [InlineData("620", false)]
     [InlineData("730", true)]

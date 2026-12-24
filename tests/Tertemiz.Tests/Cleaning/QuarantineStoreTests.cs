@@ -355,6 +355,16 @@ public sealed class QuarantineStoreTests : IDisposable
     }
 
     [Fact]
+    public void Bize_kapalı_klasör_karantinada_listeden_kaybolmaz()
+    {
+        Sandbox.File(App("veri.bin"));
+        _store.Take(Files(App()), Sandbox.Now);
+        using IDisposable hidden = Sandbox.Hide(Path.Combine(Assert.Single(_store.List()).Folder, "1"));
+
+        Assert.Single(Assert.Single(_store.List()).Record.Items);
+    }
+
+    [Fact]
     public void Süresi_dolanlar_silinir_yeniler_kalır()
     {
         _store.Take(Files(Sandbox.File(App("eski.txt"), 100)), Sandbox.Now.AddDays(-31));

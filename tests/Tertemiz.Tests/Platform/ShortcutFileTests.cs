@@ -44,4 +44,13 @@ public sealed class ShortcutFileTests : IDisposable
     [InlineData(@"%YOKBOYLEBIRSEY%\a.exe")]
     [InlineData(null)]
     public void Ulaşılamayan_yola_yok_denmez(string? path) => Assert.Equal(Presence.Unknown, LocalFile.Check(path));
+
+    [Fact]
+    public void Görme_izni_olmayan_dosyaya_yok_denmez()
+    {
+        string file = Sandbox.File(Path.Combine(_pc.Paths.ProgramFiles, "Kapalı", "hizmet.exe"));
+        using IDisposable hidden = Sandbox.Hide(Path.GetDirectoryName(file)!);
+
+        Assert.Equal(Presence.Unknown, LocalFile.Check(file));
+    }
 }

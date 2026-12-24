@@ -65,6 +65,19 @@ public sealed class CheatScannerTests : IDisposable
     }
 
     [Fact]
+    public void Bir_bölümü_okunamayan_hile_klasörü_işaretli_gelmez()
+    {
+        string folder = Path.Combine(_pc.Paths.LocalAppData, "Aimware");
+        Sandbox.File(Path.Combine(folder, "settings.bin"));
+        using IDisposable hidden = Sandbox.Hide(Sandbox.Folder(Path.Combine(folder, "kapalı")));
+
+        Finding finding = Assert.Single(Scan());
+
+        Assert.False(finding.Recommended);
+        Assert.Contains("okunamadı", finding.Warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Tek_kişilik_oyun_aracı_işaretli_gelmez()
     {
         Sandbox.File(Path.Combine(_pc.Paths.Downloads, "CheatEngine75.exe"));

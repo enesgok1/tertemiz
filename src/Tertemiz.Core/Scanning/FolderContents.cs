@@ -47,21 +47,30 @@ internal sealed class FolderContents
     /// <summary>Cüzdan, şifre kasası, e-posta arşivi, güvenlik anahtarı. Böyle bir klasör hiç önerilmez.</summary>
     public bool HasSecrets { get; private set; }
 
-    /// <summary>İçeride kişisel olabilecek bir şey varsa silmeden önce söylenecek uyarı.</summary>
-    public string? PersonalDataWarning => this switch
+    /// <summary>İçindeki bir klasör okunamadı; görünenden fazlası olabilir.</summary>
+    public bool IsIncomplete { get; private set; }
+
+    /// <summary>Silmeden önce söylenecek uyarı: içeride kişisel olabilecek ya da görülemeyen bir şey var. Uyarısı olan işaretli gelmez.</summary>
+    public string? Warning => this switch
     {
         { HasSecrets: true } => "İçinde şifre kasası, cüzdan ya da anahtar dosyası var. Silmeden önce klasöre göz at.",
         { HasDatabase: true } => "İçinde veri tabanı var. O veriye ihtiyacın yoksa sil.",
         { HasBrowserProfile: true } => "Eski bir tarayıcı profili. Kayıtlı şifre ve yer imi içerebilir.",
         { HasSaves: true } => "İçinde oyun kaydı olabilir. Oyuna geri dönmeyi düşünüyorsan bırak.",
         { HasDocuments: true } => "İçinde belge, proje ya da video var. Silmeden önce klasöre göz at.",
+        { IsIncomplete: true } => "İçindeki bir klasör okunamadı, görünenden fazlası olabilir. Silmeden önce klasöre göz at.",
         _ => null,
     };
 
     /// <summary>Klasörü gezip içeriğini özetler. Bağlantıların içine girilmez.</summary>
     public static FolderContents Read(string folder, CancellationToken cancellation) =>
         Sum(FolderCrawler.Crawl<FolderContents>(
-            [folder], recurse: true, enter: null, static (ref FileSystemEntry entry, FolderContents contents) => contents.Add(ref entry), cancellation));
+            [folder],
+            recurse: true,
+            enter: null,
+            static (ref FileSystemEntry entry, FolderContents contents) => contents.Add(ref entry),
+            cancellation,
+            unreadable: static contents => contents.IsIncomplete = true));
 
     public static FolderContents Sum(IEnumerable<FolderContents> parts)
     {
@@ -107,6 +116,7 @@ internal sealed class FolderContents
         HasBrowserProfile |= other.HasBrowserProfile;
         HasDatabase |= other.HasDatabase;
         HasSecrets |= other.HasSecrets;
+        IsIncomplete |= other.IsIncomplete;
     }
 
     private static bool IsInSaveFolder(ReadOnlySpan<char> folder)

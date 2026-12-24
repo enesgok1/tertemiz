@@ -128,7 +128,7 @@ public sealed class SystemInventory
             InstalledNames.Add(program.Publisher);
             AddReference(program.IconPath);
             AddReference(program.UninstallerPath);
-            if (program.InstallLocation is { } folder && Directory.Exists(folder))
+            if (program.InstallLocation is { } folder && MayExist(folder))
             {
                 _references.Add(folder);
                 AddProgramFolder(folder);
@@ -172,7 +172,7 @@ public sealed class SystemInventory
         {
             cancellation.ThrowIfCancellationRequested();
             if (ShortcutFile.Read(entry.File.Path) is { } shortcut
-                && (shortcut.Target is null || shortcut.IsAdvertised || File.Exists(shortcut.Target)))
+                && (shortcut.Target is null || shortcut.IsAdvertised || MayExist(shortcut.Target)))
             {
                 InstalledNames.Add(Path.GetFileNameWithoutExtension(entry.File.Name));
                 AddReference(shortcut.Target);
@@ -180,9 +180,14 @@ public sealed class SystemInventory
         }
     }
 
+    /// <summary>
+    /// Yok olduğu kesin değilse yerinde sayılır: klasörünü yalnızca yöneticiler görebiliyor ya da diski takılı değil olabilir.
+    /// </summary>
+    private static bool MayExist(string path) => Path.IsPathFullyQualified(path) && LocalFile.Check(path) != Presence.Missing;
+
     private void AddReference(string? path)
     {
-        if (path is null || !File.Exists(path) || IsInside(path, _paths.Windows))
+        if (path is null || !MayExist(path) || IsInside(path, _paths.Windows))
         {
             return;
         }
@@ -211,6 +216,12 @@ public sealed class SystemInventory
     private void AddProgramFolder(string folder)
     {
         InstalledNames.Add(Path.GetFileName(folder));
+        if (folder.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            // Ağdaki klasöre bakılmaz; sunucu kapalıysa tarama uzun süre beklerdi.
+            return;
+        }
+
         foreach (WalkEntry entry in DirectoryWalker.List(folder))
         {
             if (entry.IsDirectory)

@@ -93,6 +93,49 @@ public sealed class LeftoverScannerTests : IDisposable
         }));
     }
 
+    [Fact]
+    public void Masaüstünden_kısayolla_açılan_klasör_önerilmez()
+    {
+        string saves = Path.GetDirectoryName(Sandbox.File(Roaming(@"Eski Araç\kayıtlar\ayar.ini"), ageDays: 200))!;
+        Sandbox.Shortcut(Path.Combine(_pc.Paths.Desktop, "Eskiler.lnk"), saves);
+
+        Assert.Empty(Scan());
+    }
+
+    [Fact]
+    public void Dosyaları_yalnız_yöneticiye_açık_program_da_kurulu_sayılır()
+    {
+        string program = Sandbox.File(Path.Combine(_pc.Paths.ProgramFiles, @"Kapalı Araç\hizmet.exe"), ageDays: 200);
+        Sandbox.File(Roaming(@"Kapalı Araç\ayar.ini"), ageDays: 200);
+        using IDisposable hidden = Sandbox.Hide(Path.GetDirectoryName(program)!);
+
+        Assert.Empty(Scan(new InventorySources { Services = [new WindowsService("xyz", "xyz", program, IsDriver: false)] }));
+    }
+
+    [Fact]
+    public void İçi_okunamayan_klasöre_boş_denmez()
+    {
+        string file = Sandbox.File(Local(@"Kapalı Kasa\veri.bin"), ageDays: 200);
+        Sandbox.Age(Path.GetDirectoryName(file)!, 200);
+        using IDisposable hidden = Sandbox.Hide(Path.GetDirectoryName(file)!);
+
+        Assert.Empty(Scan());
+    }
+
+    [Fact]
+    public void Bir_bölümü_okunamayan_kalıntı_uyarıyla_ve_işaretsiz_gelir()
+    {
+        Sandbox.File(Local(@"Eski Araç\ayar.ini"), ageDays: 200);
+        string closed = Path.GetDirectoryName(Sandbox.File(Local(@"Eski Araç\kapalı\veri.bin"), ageDays: 200))!;
+        using IDisposable hidden = Sandbox.Hide(closed);
+
+        Finding finding = Assert.Single(Scan());
+
+        Assert.False(finding.Recommended);
+        Assert.Equal(RiskLevel.Caution, finding.Risk);
+        Assert.Contains("okunamadı", finding.Warning, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(@"KriptoCuzdanim\wallet.dat")]
     [InlineData(@"Sifrelerim\kasa.kdbx")]

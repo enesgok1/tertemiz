@@ -256,14 +256,14 @@ public sealed class CheatScanner : IScanner
         CheatTrace trace = group.Trace;
         var items = new List<ScopedPath>();
         DateTime newest = DateTime.MinValue;
-        string? personalData = null;
+        string? warning = null;
         foreach ((WalkEntry entry, string root) in group.Items)
         {
             FolderContents? contents = entry.IsDirectory ? FolderContents.Read(entry.Path, cancellation) : null;
             items.Add(new ScopedPath(entry.Path, root, contents?.Bytes ?? entry.Length));
             DateTime changed = contents is { Files: > 0 } ? contents.NewestUtc : entry.NewestUtc;
             newest = changed > newest ? changed : newest;
-            personalData ??= contents?.PersonalDataWarning;
+            warning ??= contents?.Warning;
         }
 
         bool isRunning = context.Inventory.Sources.Processes.Paths.Any(group.Contains);
@@ -294,11 +294,11 @@ public sealed class CheatScanner : IScanner
             Reason = trace.Reason,
             Location = items.Count > 0 ? LocationText.Describe([.. items.Select(item => item.Path)], "öğe") : DescribeRecord(targets[0]),
             LastActivity = items.Count > 0 ? newest.ToLocalTime() : null,
-            Risk = personalData is not null ? RiskLevel.Caution : isCertain ? RiskLevel.Safe : RiskLevel.Review,
+            Risk = warning is not null ? RiskLevel.Caution : isCertain ? RiskLevel.Safe : RiskLevel.Review,
             Warning = isRunning ? "Şu an çalışıyor. Silmeden önce programı kapat."
                 : group.IsInstalled ? "Hâlâ kurulu. Önce Ayarlar > Uygulamalar bölümünden kaldırman daha temiz olur."
-                : personalData,
-            Recommended = isCertain && !isRunning && !group.IsInstalled && personalData is null,
+                : warning,
+            Recommended = isCertain && !isRunning && !group.IsInstalled && warning is null,
             RequiresAdmin = targets.Exists(target => RequiresAdmin(target, context.Paths)),
             Targets = targets,
         };

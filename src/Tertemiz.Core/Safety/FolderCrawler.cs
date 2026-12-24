@@ -5,7 +5,7 @@ namespace Tertemiz.Core.Safety;
 
 /// <summary>
 /// Büyük klasör ağaçlarını birden çok iş parçacığıyla gezer: bir milyon dosyalık önbellekler (uv, npm) tek tek
-/// gezilince tarama bir dakikayı buluyordu. Bağlantıların içine girmez, erişilemeyen klasörü atlar.
+/// gezilince tarama bir dakikayı buluyordu. Bağlantıların içine girmez, okunamayan klasörü atlar.
 /// </summary>
 internal static class FolderCrawler
 {
@@ -17,7 +17,9 @@ internal static class FolderCrawler
     private static readonly EnumerationOptions OneFolder = new()
     {
         RecurseSubdirectories = false,
-        IgnoreInaccessible = true,
+
+        // Okunamayan klasör boş gibi görünmesin, hata versin.
+        IgnoreInaccessible = false,
         AttributesToSkip = 0,
         ReturnSpecialDirectories = false,
         BufferSize = 64 * 1024,
@@ -33,8 +35,14 @@ internal static class FolderCrawler
     public delegate void FolderVisitor<in TCollector>(string folder, TCollector collector, List<string> children);
 
     /// <summary>Köklerin altındaki dosyaları gezer. Dönen toplayıcıların hepsi birlikte sonucu oluşturur.</summary>
+    /// <param name="unreadable">Okunamayan (izin verilmeyen) her klasör için çağrılır.</param>
     public static IReadOnlyCollection<TCollector> Crawl<TCollector>(
-        IEnumerable<string> roots, bool recurse, FolderFilter? enter, FileVisitor<TCollector> visit, CancellationToken cancellation)
+        IEnumerable<string> roots,
+        bool recurse,
+        FolderFilter? enter,
+        FileVisitor<TCollector> visit,
+        CancellationToken cancellation,
+        Action<TCollector>? unreadable = null)
         where TCollector : new() =>
         CrawlFolders<TCollector>(
             roots,
@@ -47,11 +55,13 @@ internal static class FolderCrawler
                     children.RemoveAll(child => !enter(child));
                 }
             },
-            cancellation);
+            cancellation,
+            unreadable);
 
     /// <summary>Klasörleri tek tek gezer; içindekileri okumak ziyaretçinin işidir.</summary>
+    /// <param name="unreadable">Ziyaretçinin okuyamadığı her klasör için çağrılır.</param>
     public static IReadOnlyCollection<TCollector> CrawlFolders<TCollector>(
-        IEnumerable<string> roots, FolderVisitor<TCollector> visit, CancellationToken cancellation)
+        IEnumerable<string> roots, FolderVisitor<TCollector> visit, CancellationToken cancellation, Action<TCollector>? unreadable = null)
         where TCollector : new()
     {
         var pending = new ConcurrentStack<string>(roots);
@@ -71,9 +81,13 @@ internal static class FolderCrawler
             {
                 visit(folder, collector, children);
             }
+            catch (DirectoryNotFoundException)
+            {
+                // Gezerken silinen klasör: o ana kadar görülenler yeterli.
+            }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                // Gezerken silinen ya da sökülen diskteki klasör: o ana kadar görülenler yeterli.
+                unreadable?.Invoke(collector);
             }
 
             foreach (string child in children)
@@ -141,7 +155,5 @@ internal static class FolderCrawler
         }
 
         protected override bool TransformEntry(ref FileSystemEntry entry) => true;
-
-        protected override bool ContinueOnError(int error) => true;
     }
 }

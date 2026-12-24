@@ -3,7 +3,7 @@ namespace Tertemiz.Core.Platform;
 /// <summary>Bir yolun yerinde durup durmadığı.</summary>
 public enum Presence
 {
-    /// <summary>Ağ yolu, takılı olmayan disk ya da çözülememiş ad: "yok" denemez.</summary>
+    /// <summary>Ağ yolu, takılı olmayan disk, izin verilmeyen klasör ya da çözülememiş ad: "yok" denemez.</summary>
     Unknown,
     Exists,
     Missing,
@@ -25,6 +25,19 @@ public static class LocalFile
             return Presence.Unknown;
         }
 
-        return Path.Exists(path) ? Presence.Exists : Presence.Missing;
+        // Path.Exists, görme izni olmayan dosyaya da "yok" der. Bazı programlar klasörünü yalnızca yöneticilere açar.
+        try
+        {
+            File.GetAttributes(path);
+            return Presence.Exists;
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return Presence.Missing;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return Presence.Unknown;
+        }
     }
 }
