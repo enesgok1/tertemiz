@@ -31,8 +31,8 @@ internal static class FolderCrawler
     /// <summary>Alt klasöre girilsin mi? Klasörün tam yolu verilir.</summary>
     public delegate bool FolderFilter(string folder);
 
-    /// <summary>Tek klasörü baştan sona okur; girilecek alt klasörlerin tam yolunu <paramref name="children"/> listesine ekler.</summary>
-    public delegate void FolderVisitor<in TCollector>(string folder, TCollector collector, List<string> children);
+    /// <summary>Tek klasörü baştan sona okur; girilecek alt klasörleri <paramref name="children"/> listesine ekler.</summary>
+    public delegate void FolderVisitor<TFolder, in TCollector>(TFolder folder, TCollector collector, List<TFolder> children);
 
     /// <summary>Köklerin altındaki dosyaları gezer. Dönen toplayıcıların hepsi birlikte sonucu oluşturur.</summary>
     /// <param name="unreadable">Okunamayan (izin verilmeyen) her klasör için çağrılır.</param>
@@ -44,7 +44,7 @@ internal static class FolderCrawler
         CancellationToken cancellation,
         Action<TCollector>? unreadable = null)
         where TCollector : new() =>
-        CrawlFolders<TCollector>(
+        CrawlFolders<string, TCollector>(
             roots,
             (folder, collector, children) =>
             {
@@ -59,24 +59,28 @@ internal static class FolderCrawler
             unreadable);
 
     /// <summary>Klasörleri tek tek gezer; içindekileri okumak ziyaretçinin işidir.</summary>
+    /// <typeparam name="TFolder">Klasörü anlatan bilgi: çoğu yerde yalnızca tam yolu.</typeparam>
     /// <param name="unreadable">Ziyaretçinin okuyamadığı her klasör için çağrılır.</param>
-    public static IReadOnlyCollection<TCollector> CrawlFolders<TCollector>(
-        IEnumerable<string> roots, FolderVisitor<TCollector> visit, CancellationToken cancellation, Action<TCollector>? unreadable = null)
+    public static IReadOnlyCollection<TCollector> CrawlFolders<TFolder, TCollector>(
+        IEnumerable<TFolder> roots,
+        FolderVisitor<TFolder, TCollector> visit,
+        CancellationToken cancellation,
+        Action<TCollector>? unreadable = null)
         where TCollector : new()
     {
-        var pending = new ConcurrentStack<string>(roots);
+        var pending = new ConcurrentStack<TFolder>(roots);
 
         // Sırada bekleyen ve o an okunan klasörler. Sıfıra inince gezilecek yer kalmamıştır.
         int open = pending.Count;
 
         bool ReadNext(TCollector collector)
         {
-            if (!pending.TryPop(out string? folder))
+            if (!pending.TryPop(out TFolder? folder))
             {
                 return false;
             }
 
-            var children = new List<string>();
+            var children = new List<TFolder>();
             try
             {
                 visit(folder, collector, children);
@@ -90,7 +94,7 @@ internal static class FolderCrawler
                 unreadable?.Invoke(collector);
             }
 
-            foreach (string child in children)
+            foreach (TFolder child in children)
             {
                 Interlocked.Increment(ref open);
                 pending.Push(child);

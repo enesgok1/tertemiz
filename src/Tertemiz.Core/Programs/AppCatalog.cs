@@ -301,7 +301,7 @@ public sealed class AppCatalog(KnownPaths paths, PathGuard guard, bool isOverpow
     {
         // Birden çok adı olan dosya (hard link) bir kez sayılır.
         var counted = new ConcurrentDictionary<long, byte>();
-        IReadOnlyCollection<Collector> collectors = FolderCrawler.CrawlFolders<Collector>(
+        IReadOnlyCollection<Collector> collectors = FolderCrawler.CrawlFolders<string, Collector>(
             [root],
             (folder, collector, children) =>
             {

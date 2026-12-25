@@ -16,6 +16,8 @@ internal static unsafe partial class Win32
     internal const uint OPEN_EXISTING = 3;
     internal const uint FILE_FLAG_BACKUP_SEMANTICS = 0x0200_0000;
     internal const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x0020_0000;
+    internal const uint REPARSE_TAG_NAME_SURROGATE = 0x2000_0000;
+    internal const uint INVALID_FILE_SIZE = 0xFFFF_FFFF;
 
     internal const int ERROR_SUCCESS = 0;
     internal const int ERROR_INVALID_FUNCTION = 1;
@@ -180,6 +182,9 @@ internal static unsafe partial class Win32
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetFileInformationByHandleEx(SafeFileHandle file, int infoClass, void* info, uint size);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetCompressedFileSizeW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial uint GetCompressedFileSize(string fileName, out uint high);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetVolumeNameForVolumeMountPointW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -18,21 +18,37 @@ internal sealed unsafe class FolderListing : IDisposable
     private int _current;
     private bool _hasMore;
 
-    public FolderListing(string folder) => _folder = Win32.CreateFile(
-        FileHandle.ToExtendedPath(folder), Win32.FILE_LIST_DIRECTORY, Win32.FILE_SHARE_ALL, 0,
-        Win32.OPEN_EXISTING, Win32.FILE_FLAG_BACKUP_SEMANTICS, 0);
+    public FolderListing(string folder)
+    {
+        _folder = Win32.CreateFile(
+            FileHandle.ToExtendedPath(folder), Win32.FILE_LIST_DIRECTORY, Win32.FILE_SHARE_ALL, 0,
+            Win32.OPEN_EXISTING, Win32.FILE_FLAG_BACKUP_SEMANTICS, 0);
+        IsMissing = !IsOpen && Marshal.GetLastPInvokeError() is Win32.ERROR_FILE_NOT_FOUND or Win32.ERROR_PATH_NOT_FOUND;
+    }
 
     /// <summary>Klasör açılabildi mi? Açılamadıysa liste boş gelir ama klasör boş olmayabilir.</summary>
     public bool IsOpen => !_folder.IsInvalid;
+
+    /// <summary>Klasör artık yok (gezerken silinmiş olabilir). İzin verilmeyen klasör "yok" sayılmaz.</summary>
+    public bool IsMissing { get; }
 
     public ReadOnlySpan<char> Name =>
         MemoryMarshal.Cast<byte, char>(_buffer.AsSpan(_current + sizeof(Win32.FILE_ID_BOTH_DIR_INFO), (int)Entry.FileNameLength));
 
     public long Length => Entry.EndOfFile;
 
+    /// <summary>Dosyanın diskte kapladığı yer: sıkıştırılmış dosyada boyutundan küçük, küçük dosyada biraz büyüktür.</summary>
+    public long AllocationSize => Entry.AllocationSize;
+
     public DateTime NewestUtc => DirectoryWalker.NewestTimeUtc(Entry.LastWriteTime, Entry.CreationTime);
 
     public FileAttributes Attributes => (FileAttributes)Entry.FileAttributes;
+
+    /// <summary>
+    /// Başka bir yeri gösteren bağlantı mı (junction, sembolik bağ, klasöre bağlanmış disk)? OneDrive klasörü de işaretlidir ama
+    /// içindekiler gerçekten oradadır. Windows, işaretli girişte bu alana işaretin türünü yazar.
+    /// </summary>
+    public bool IsLink => (Attributes & FileAttributes.ReparsePoint) != 0 && (Entry.EaSize & Win32.REPARSE_TAG_NAME_SURROGATE) != 0;
 
     /// <summary>Dosyanın o diskteki kimliği. Dosya sistemi vermiyorsa null.</summary>
     public long? FileId => Entry.FileId is 0 or -1 ? null : Entry.FileId;

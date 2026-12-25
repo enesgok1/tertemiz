@@ -173,7 +173,7 @@ public static class DirectoryWalker
 
         // uv gibi araçlar bir dosyayı önbelleğin içinde onlarca klasöre bağlar: her adı ayrı sayılınca 10 GB yer 56 GB görünürdü.
         var counted = new ConcurrentDictionary<long, byte>();
-        IReadOnlyCollection<Total> totals = FolderCrawler.CrawlFolders<Total>(
+        IReadOnlyCollection<Total> totals = FolderCrawler.CrawlFolders<string, Total>(
             [folder],
             (path, total, children) =>
             {

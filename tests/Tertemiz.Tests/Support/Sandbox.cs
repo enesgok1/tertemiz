@@ -48,6 +48,15 @@ public sealed partial class Sandbox : IDisposable
         return path;
     }
 
+    /// <summary>Diskte yeri ayrılmış ama içi yazılmamış dosya. Büyük boyut isteyen testler diski boşuna yormasın.</summary>
+    public static string BigFile(string path, long megabytes)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var stream = new FileStream(path, FileMode.CreateNew);
+        stream.SetLength(megabytes * 1024 * 1024);
+        return path;
+    }
+
     public static string TextFile(string path, string text, double ageDays = 0)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
