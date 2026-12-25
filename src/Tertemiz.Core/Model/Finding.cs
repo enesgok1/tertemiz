@@ -44,8 +44,14 @@ public sealed record Finding
 
     public required string Title { get; init; }
 
-    /// <summary>"Neden öneriliyor?" sorusunun cevabı.</summary>
+    /// <summary>"Nedir?" sorusunun cevabı; bilgisayardan anlamayan birine yazılır, teknik terim geçmez.</summary>
+    public required string About { get; init; }
+
+    /// <summary>"Neden önerildi?" sorusunun cevabı.</summary>
     public required string Reason { get; init; }
+
+    /// <summary>"Silersem ne olur?" sorusunun cevabı. Geri alınıp alınamayacağı burada yazmaz, <see cref="Method"/> söyler.</summary>
+    public required string Effect { get; init; }
 
     /// <summary>Gösterilecek konum: dosya yolu ya da "Kayıt defteri: ..." gibi.</summary>
     public string? Location { get; init; }

@@ -57,7 +57,9 @@ public sealed class CleanupEngineTests : IDisposable
         Key = title,
         Category = FindingCategory.AppCache,
         Title = title,
+        About = "",
         Reason = "",
+        Effect = "",
         Risk = RiskLevel.Safe,
         Targets = targets,
     };

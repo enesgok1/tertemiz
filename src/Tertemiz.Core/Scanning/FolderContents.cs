@@ -18,6 +18,8 @@ internal sealed class FolderContents
         ".mp4", ".mkv", ".mov", ".avi", ".wav", ".flac",
     ];
 
+    private static readonly string[] SettingsExtensions = [".ini", ".cfg", ".conf", ".config"];
+
     private static readonly string[] BrowserFiles = ["logins.json", "key4.db", "places.sqlite"];
 
     private static readonly string[] DatabaseFiles = ["PG_VERSION", "ibdata1", "mongod.lock"];
@@ -44,6 +46,10 @@ internal sealed class FolderContents
 
     public bool HasDatabase { get; private set; }
 
+    public bool HasSettings { get; private set; }
+
+    public bool HasLogs { get; private set; }
+
     /// <summary>Cüzdan, şifre kasası, e-posta arşivi, güvenlik anahtarı. Böyle bir klasör hiç önerilmez.</summary>
     public bool HasSecrets { get; private set; }
 
@@ -61,6 +67,21 @@ internal sealed class FolderContents
         { IsIncomplete: true } => "İçindeki bir klasör okunamadı, görünenden fazlası olabilir. Silmeden önce klasöre göz at.",
         _ => null,
     };
+
+    /// <summary>İçinde tanınan dosya türleri, kullanıcının anlayacağı adlarla. Önemliler başta; hiçbiri tanınmadıysa boş.</summary>
+    public IReadOnlyList<string> Kinds =>
+    [
+        .. new (bool IsThere, string Name)[]
+        {
+            (HasSaves, "oyun kaydı"),
+            (HasDocuments, "belge, proje ya da video"),
+            (HasBrowserProfile, "tarayıcı profili"),
+            (HasDatabase, "veri tabanı"),
+            (HasProgram, "program dosyası"),
+            (HasSettings, "ayar dosyası"),
+            (HasLogs, "eski işlem kaydı"),
+        }.Where(kind => kind.IsThere).Select(kind => kind.Name),
+    ];
 
     /// <summary>Klasörü gezip içeriğini özetler. Bağlantıların içine girilmez.</summary>
     public static FolderContents Read(string folder, CancellationToken cancellation) =>
@@ -96,6 +117,8 @@ internal sealed class FolderContents
         ReadOnlySpan<char> name = entry.FileName;
         ReadOnlySpan<char> extension = Path.GetExtension(name);
         HasProgram |= Is(extension, ".exe");
+        HasSettings |= Any(extension, SettingsExtensions);
+        HasLogs |= Is(extension, ".log");
         HasSaves |= Any(extension, SaveExtensions) || IsInSaveFolder(entry.Directory);
         HasDocuments |= Any(extension, DocumentExtensions);
         HasBrowserProfile |= Any(name, BrowserFiles)
@@ -111,6 +134,8 @@ internal sealed class FolderContents
         Bytes += other.Bytes;
         NewestUtc = other.NewestUtc > NewestUtc ? other.NewestUtc : NewestUtc;
         HasProgram |= other.HasProgram;
+        HasSettings |= other.HasSettings;
+        HasLogs |= other.HasLogs;
         HasSaves |= other.HasSaves;
         HasDocuments |= other.HasDocuments;
         HasBrowserProfile |= other.HasBrowserProfile;

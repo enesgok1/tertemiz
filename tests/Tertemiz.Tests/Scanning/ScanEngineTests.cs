@@ -30,7 +30,9 @@ public sealed class ScanEngineTests : IDisposable
         Key = key,
         Category = category,
         Title = key,
+        About = "",
         Reason = "deneme",
+        Effect = "",
         Risk = RiskLevel.Safe,
         Targets = [new PathsTarget([new ScopedPath(path, scope, bytes)], RemovalMethod.Quarantine)],
     };
@@ -40,7 +42,9 @@ public sealed class ScanEngineTests : IDisposable
         Key = key,
         Category = FindingCategory.AppCache,
         Title = key,
+        About = "",
         Reason = "deneme",
+        Effect = "",
         Risk = RiskLevel.Safe,
         Targets = [new SweepTarget([Measured(root)])],
     };

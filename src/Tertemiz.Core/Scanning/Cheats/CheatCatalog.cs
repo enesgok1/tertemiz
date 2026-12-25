@@ -280,17 +280,35 @@ internal static class CheatCatalog
     }
 
     /// <summary>Aracın ne olduğunu ve neden durmaması gerektiğini anlatır.</summary>
+    public static string About(CheatKind kind) => kind switch
+    {
+        CheatKind.Injector => "Çalışan bir oyunun içine dışarıdan kod yükleyen araç. Hileler oyuna çoğunlukla böyle girer.",
+        CheatKind.Spoofer => "Bilgisayarının donanım kimliğini değiştiren araç.",
+        CheatKind.DriverLoader => "Windows'un güvenlik denetimini aşıp sisteme izinsiz sürücü yükleyen araç.",
+        CheatKind.Bot => "Oyunu senin yerine oynayan program.",
+        CheatKind.Site => "Hile paylaşılan bir siteden indirilmiş dosya.",
+        CheatKind.Trainer => "Tek kişilik oyunlarda sınırsız can ya da para gibi hileler açan program.",
+        CheatKind.MemoryTool => "Çalışan bir oyundaki can ya da para gibi değerleri değiştiren program.",
+        CheatKind.AutoClicker => "Fareye senin yerine art arda tıklayan program.",
+        _ => "Bilinen bir oyun hilesi.",
+    };
+
     public static string Reason(CheatKind kind) => kind switch
     {
-        CheatKind.Injector => "Çalışan oyuna dışarıdan kod yükleyen araç (enjektör). Hesabının kapanmasına yol açabilir.",
-        CheatKind.Spoofer => "Bilgisayarın donanım kimliğini değiştiren araç. Windows'u ve program lisanslarını bozabilir.",
-        CheatKind.DriverLoader => "Windows'un sürücü korumasını aşan araç. Bilgisayarı zararlı yazılımlara açık bırakır.",
-        CheatKind.Bot => "Oyunu senin yerine oynayan bot programı. Hesabının kapanmasına yol açabilir.",
-        CheatKind.Site => "Hile paylaşılan bir siteden indirilmiş. İçinde hile ya da hile aracı olabilir.",
-        CheatKind.Trainer => "Tek kişilik oyunlar için hile aracı. Açıkken çevrimiçi oyuna girersen hesabını riske atar.",
-        CheatKind.MemoryTool => "Oyunun belleğini değiştiren araç. Açıkken çevrimiçi oyuna girersen hesabını riske atar.",
-        CheatKind.AutoClicker => "Otomatik tıklayıcı. Kendi başına zararsız ama çevrimiçi oyunlarda hile sayılır.",
-        _ => "Bilinen bir oyun hilesi. Hesabının kapanmasına yol açabilir; bu programlar sık sık şifre çalan yazılım da taşır.",
+        CheatKind.Injector or CheatKind.Bot => "Oyun hesabının kapanmasına yol açabilir.",
+        CheatKind.Spoofer => "Windows'u ve program lisanslarını bozabilir.",
+        CheatKind.DriverLoader => "Bilgisayarını zararlı yazılımlara açık bırakır.",
+        CheatKind.Site => "İçinde hile, hatta şifre çalan bir yazılım olabilir.",
+        CheatKind.Trainer or CheatKind.MemoryTool => "Açıkken çevrimiçi oyuna girersen hesabını riske atar.",
+        CheatKind.AutoClicker => "Kendi başına zararsız ama çevrimiçi oyunlarda hile sayılır.",
+        _ => "Oyun hesabının kapanmasına yol açabilir. Bu programlar sık sık şifre çalan yazılım da taşır.",
+    };
+
+    public static string Effect(CheatKind kind) => kind switch
+    {
+        CheatKind.Site => "İndirdiğin bu dosya gider. İçinden bir şey kurduysan o ayrıca durur.",
+        CheatKind.Spoofer => "Bu araç artık çalışmaz. Daha önce değiştirdiği kimlik eski haline dönmeyebilir.",
+        _ => "Bu araç artık çalışmaz. Oyunların yerinde kalır.",
     };
 
     /// <summary>Tek kişilik oyunlarda bilerek kullanılan araçlar işaretli gelmez, karar kullanıcının.</summary>

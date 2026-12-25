@@ -24,11 +24,11 @@ C# + .NET 10 + WPF, çalışma anında üçüncü taraf paketi yok. Kod adları 
 ## Doğrulama kapısı
 | Ne zaman | Komut (Git Bash, proje kökünde) | Neyi yakalar |
 |---|---|---|
-| Her commit'ten önce | `bash araclar/denetle.sh` | Derleme (uyarı da hata sayılır), 870 test, yazım biçimi. "Hepsi temiz" demeli, yaklaşık 30 sn |
+| Her commit'ten önce | `bash araclar/denetle.sh` | Derleme (uyarı da hata sayılır), 1.108 test (dört ekran parçası aynı anda), yazım biçimi. "Hepsi temiz" demeli, yaklaşık 15 sn |
 | Tek konu | `denetle.sh`'deki `dotnet test` satırı + `--filter "FullyQualifiedName~SafeDeleterTests"` | Hızlı döngü |
 | Ekran değişince | `export TERTEMIZ_GORUNTU="$(cygpath -w "$PWD/goruntuler")"` ile testler | Her ekranın PNG'si (koyu, açık, dar, büyük yazı). **Açıp bakılır** |
 | Teslimden önce | `cmd //c '.\derle.cmd' < /dev/null` | Testler + kökte yeni `Tertemiz.exe` |
-| Ardından | `tests/Tertemiz.SmokeTest/bin/Debug/net10.0-windows/Tertemiz.SmokeTest.exe`, bir de `--normal-kullanici` ile | Gerçek exe görünmez masaüstünde açılır, taranır, yedi sayfa gezilir, hatırlatma denenir. Hiçbir şey silmez |
+| Ardından | `tests/Tertemiz.SmokeTest/bin/Debug/net10.0-windows/Tertemiz.SmokeTest.exe`, bir de `--normal-kullanici` ile | Gerçek exe görünmez masaüstünde açılır, taranır, sekiz sayfa gezilir, hatırlatma denenir. Hiçbir şey silmez |
 
 - `Tertemiz.exe` açıkken derleme ve deneme çalışmaz: önce süreç var mı bak. **Sahibin açtığı programı kapatma, söyle.**
 - **Gerçek bilgisayarda silme denenmez.** Silme testleri yalnızca `Sandbox`'ın kurduğu geçici klasörde. Gerçek bilgisayarda yalnızca tarama.
@@ -37,7 +37,7 @@ C# + .NET 10 + WPF, çalışma anında üçüncü taraf paketi yok. Kod adları 
 
 ## Ortam
 - .NET SDK taşınabilir kurulu: `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` (PATH'te yok). Betikler kendisi bulur.
-- **UAC 24.12.2026'da açıldı ama bilgisayar yeniden başlayınca çalışır.** O zamana kadar her program yönetici çalışır, sıradan kullanıcı yolu yalnızca `--normal-kullanici` ile denenir. Sonra tersi olur: Claude oturumu yönetici değildir, yönetici isteyen 4 test atlanır, yönetici yolu yalnızca yönetici olarak açılan terminalden denenir.
+- **UAC çalışıyor (25.12.2026'dan beri):** Claude oturumu yönetici değildir, yönetici isteyen 4 test atlanır. Yönetici yolu yalnızca yönetici olarak açılan terminalden denenir.
 - Yönetici oturumunda erişim engelini delen yedekleme yetkisi de açık olabilir; test projesi onu kendisi kapatır (`Support/PlainRights.cs`).
 - **Windows bildirimleri kapalı** (`ToastEnabled=0`): sahibin tercihi, değiştirilmez.
 - `derle.cmd` yalnızca ASCII ve CRLF; Türkçe metin ve mantık `araclar/derle.ps1`'de (UTF-8 BOM). `derle.cmd -TekBasina`: .NET kurulu olmayan bilgisayar için 59 MB'lık tek dosya.
@@ -50,6 +50,8 @@ src/Tertemiz.Core      arayüzsüz iş mantığı
   Files/               büyük dosya ve kopya arama, PersonalFile kuralları
   Safety/              PathGuard, RegistryGuard, SafeDeleter, SafeMover, FolderCrawler
   Cleaning/            CleanupPlan, CleanupEngine, QuarantineStore, HistoryStore
+  Programs/            kurulu programlar, kaldırma, kaldırınca geride kalanlar
+  Space/               yer haritası, büyüme ve doluluk kaydı, Windows artıkları, hazırda bekletme (ekranı henüz yok)
   Security/ Startup/   Koruma ve Açılış sayfalarının denetimleri
   Settings/ Platform/  ayarlar ve hatırlatma görevi; Windows çağrıları (Win32.cs)
 src/Tertemiz.App       WPF: Pages (sayfa modeli + görünüm), Shell (pencere, silme akışı), Controls, Theme, Services
@@ -59,12 +61,12 @@ tests/Tertemiz.SmokeTest  derlenmiş exe'yi görünmez masaüstünde kullanır
 
 ## Mimari
 - **Tarama:** `ScanEngine` önce envanteri çıkarır, sonra tarayıcıları aynı anda (4) çalıştırır. Bir tarayıcı hata verirse adı ekranda yazar, ötekiler sürer. Envanter hata verirse tarama durur: neyin kurulu olduğu bilinmeden kalıntı önerilmez.
-- **Yeni tarayıcı:** `IScanner` + `Finding`. `Key` taramalar arasında değişmemeli ("Bir daha önerme" onu saklar), `Reason` ve `Risk` zorunlu.
+- **Yeni tarayıcı:** `IScanner` + `Finding`. `Key` taramalar arasında değişmemeli ("Bir daha önerme" onu saklar), `About`, `Reason`, `Effect` ve `Risk` zorunlu. Üç metin tam cümledir, teknik sözcük içermez, kanıtlanamayan şey söylemez; `ExplanationTests` denetler. Geri alınabilirliği satır `Method`'dan yazar.
 - **Silme:** `CleanupPlan` → `CleanupEngine` → `SafeDeleter`/`SafeMover`/`QuarantineStore`/`RecycleBin`. `PathGuard` ve `RegistryGuard` **silme anında, açılan dosyanın gerçek yoluyla** yeniden sorulur. Tarayıcıdaki hata burada durdurulur; yeni yasak yer buraya eklenir ve `PathGuardTests`'e yazılır.
 - `SafeDeleter` dosyayı tek başına açabilirse siler (kullanımdaki dosya atlanır), bağlantıların (junction) içine girmez. Aynı diskte başka yere çıkan yol kabul edilmez; yalnızca başka diske taşınmış klasör kabul edilir.
 - **Karantina ve yetki:** yönetici olarak açıkken kayıt `%ProgramData%\Tertemiz\Karantina`'ya (yalnızca yönetici yazar), değilse `%LOCALAPPDATA%\Tertemiz\Karantina`'ya. Kullanıcı karantinasını her program değiştirebilir, bu yüzden **yönetici olarak açıkken oradan sisteme (HKLM, hizmet, görev) kayıt yazılmaz.**
 - **Hatırlatma:** Görev Zamanlayıcı'daki `\Tertemiz hatırlatma` 19:00'da `Tertemiz.exe --hatirlat` başlatır; sürekli çalışan süreç yok. Düşük öncelik ve iki çekirdekle tarar, oyun ya da film bitene ve biri bilgisayarın başına gelene kadar bekler, köşede kendi küçük penceresini gösterir. Ne zaman kapanılacağına `Session` karar verir (`OnExplicitShutdown`).
-- **Arayüz:** `ShellViewModel` yedi sayfa modelini tutar, `App.xaml` modeli görünüme eşler. Renk yalnızca `Theme/Dark.xaml` ve `Light.xaml`'deki adlarla (`DynamicResource`); `ThemeTests` kontrastı 4,5:1 (şekil 3:1) altında bırakmaz.
+- **Arayüz:** `ShellViewModel` sekiz sayfa modelini tutar, `App.xaml` modeli görünüme eşler. Renk yalnızca `Theme/Dark.xaml` ve `Light.xaml`'deki adlarla (`DynamicResource`); `ThemeTests` kontrastı 4,5:1 (şekil 3:1) altında bırakmaz.
 
 ## Kırılma noktaları
 Başka projelerde de geçerli olanlar: `~/.claude/skills/DERSLER.md` → "Windows masaüstü programı".
@@ -86,18 +88,23 @@ Başka projelerde de geçerli olanlar: `~/.claude/skills/DERSLER.md` → "Window
 - UAC ayarı kayıt defterinde açık görünse de yeniden başlatmadan çalışmaz; gerçek durum programın kendi yetkisinden okunur (`ProtectionState.ElevatesSilently`).
 - UAC çalışırken yönetici olarak açık programın kurduğu görev kullanıcıya değil Administrators'a ait olur, normal açılan Tertemiz onu değiştiremez → hatırlatma, kullanıcıya izin vererek kurulur (`ReminderTask.OwnAccess`). Testte bu yetkiyi `Support/ElevatedUser.cs` taklit eder.
 
+**Yer ve disk okuma**
+- NTFS listesinde `AllocationSize` sıkıştırılmış (WOF) ve bulut dosyasında 0'dır. Hard link'in listedeki boyutu eski kalabilir: adların en büyüğü alınır.
+- WMI yalnızca `WindowsManagement.Query` ile okunur; null "bilinmiyor" demektir, 64 bit sayılar metin gelir. Yönetici olmadan disk arıza tahmini ve geri yükleme noktası boyutu okunamaz.
+- Test, saate bağlı olmaz. Zararlıya benzeyen test verisi (ör. `hosts`) Defender'ın geçmişine girer.
+
 **Hile adları:** yeni kelime eklemeden önce `CheatNamesTests`'teki "hile sanılmamalı" listesine bak (oyun korumaları, bağlantı araçları, "hack" geçen masum adlar). Yeni masum ad çıkarsa önce oraya kırmızı test.
 
-## Testler: 870 (24.12.2026)
+## Testler: 1.108 (25.12.2026)
 | Klasör | Sayı | Neyi doğrular |
 |---|---|---|
 | Safety | 186 | Yasak yerler, silme, taşıma, bağlantılar, hard link, yarış durumları |
-| Scanning | 196 | Tarayıcılar, hile adları (98), eşikler |
-| Screens | 165 | Yedi sayfa × görünümler, silme akışı, ekran okuyucu, hatırlatma penceresi, baştan sona yolculuk |
-| Cleaning | 63 | Plan, karantina ve geri yükleme, geçmiş |
-| Files | 64 | Büyük dosya, kopya, dokunulmayacak dosyalar |
-| Platform, Security, Startup, Settings | 115 | Windows okuyucuları, koruma kuralları, açılış önerileri, ayarlar |
-| Launch, Inventory, Text, Privacy | 81 | Açılış ve tek pencere, hatırlatma, envanter, metin biçimi, ağ yasağı |
+| Scanning | 203 | Tarayıcılar, hile adları (98), eşikler, önerilerin anlaşılır açıklanması |
+| Screens | 214 | Sekiz sayfa × görünümler, silme akışı, ekran okuyucu, hatırlatma penceresi, baştan sona yolculuk |
+| Cleaning, Files | 127 | Plan, karantina ve geri yükleme, geçmiş; büyük dosya, kopya, dokunulmayacak dosyalar |
+| Programs, Space | 115 | Program listesi, kaldırma, geride kalanlar; yer haritası, büyüme, doluluk, Windows artıkları |
+| Platform, Security, Startup, Settings | 175 | Windows okuyucuları, disk sağlığı, koruma kuralları, açılış önerileri, ayarlar |
+| Launch, Inventory, Text, Privacy | 88 | Açılış ve tek pencere, hatırlatma, envanter, metin biçimi, ağ yasağı |
 
 ## Bilinen sınırlar (bilerek bırakıldı)
 1. 🟡 Yönetici olarak açıkken `hata.log`, `ayarlar.json`, `gecmis.json` kullanıcının yazabildiği klasöre yazılır.

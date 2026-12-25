@@ -15,7 +15,8 @@ public sealed record LargeFile(FileStamp Stamp, DateTime LastActivity, FileKind 
 
     /// <summary>Kullanıcı seçince temizlik listesine girecek öneri.</summary>
     public Finding ToFinding() =>
-        PersonalFile.Describe(FindingCategory.LargeFiles, "buyuk:", Stamp, LastActivity, "Büyük dosyalar sayfasında sen seçtin.");
+        PersonalFile.Describe(FindingCategory.LargeFiles, "buyuk:", Stamp, LastActivity, new Explanation(
+            "Çok yer kaplayan bir dosya.", "Büyük dosyalar sayfasında sen seçtin.", "Dosya gider, bu dosyayı kullanan bir program varsa artık bulamaz."));
 }
 
 /// <summary>Disklerdeki en büyük dosyaları bulur. Dosyaların içini okumaz.</summary>

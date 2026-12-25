@@ -78,7 +78,9 @@ internal static class BrowserJunk
         Id = "tarayici-" + browser.Id,
         Category = FindingCategory.BrowserCache,
         Title = browser.Name + " önbelleği",
-        Reason = "Sitelerin yeniden indirilebilen resim ve kod kopyaları. Şifrelerin, geçmişin ve açık oturumların yerinde kalır.",
+        About = "Girdiğin sitelerin daha hızlı açılması için saklanan resim ve sayfa kopyaları.",
+        Reason = "Bir daha girmeyeceğin sitelerinki de durur. Gerekenler internetten yeniden iner.",
+        Effect = "Şifrelerin, geçmişin, yer imlerin ve açık oturumların yerinde kalır. Siteler ilk girişte biraz yavaş açılabilir.",
         Sweeps = [.. sweeps],
         BlockingProcesses = [browser.Process],
     };

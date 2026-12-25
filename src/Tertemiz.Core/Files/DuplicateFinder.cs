@@ -37,7 +37,8 @@ public sealed record DuplicateGroup(IReadOnlyList<DuplicateFile> Files)
         return
         [
             .. selected.Select(file => PersonalFile.Describe(
-                FindingCategory.Duplicates, "kopya:", file.Stamp, file.LastActivity, "Aynısı burada kalıyor: " + surviving[0].Path) with
+                FindingCategory.Duplicates, "kopya:", file.Stamp, file.LastActivity, new Explanation(
+                    "Başka bir dosyanın birebir aynısı.", "Aynısı burada kalıyor: " + surviving[0].Path, "Yalnızca bu kopya gider, öteki yerinde kalır.")) with
             {
                 Targets = [PersonalFile.Target(file.Stamp) with { SurvivingCopies = surviving }],
             }),

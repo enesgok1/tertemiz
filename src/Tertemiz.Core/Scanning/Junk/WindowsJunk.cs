@@ -26,7 +26,9 @@ internal static class WindowsJunk
             Id = "gecici",
             Category = FindingCategory.SystemJunk,
             Title = "Geçici dosyalar",
-            Reason = "Programların işi bitince arkasında bıraktığı dosyalar. Son 24 saatte oluşanlara ve açık olanlara dokunulmaz.",
+            About = "Programların çalışırken kısa süreliğine açtığı dosyalar.",
+            Reason = "İşi biten programlar bunları silmeyi unutur, zamanla birikir. Son 24 saatte oluşanlara ve kullanımda olanlara dokunulmaz.",
+            Effect = "Programların, ayarların ve belgelerin yerinde kalır.",
             Sweeps = [new FolderSweep(paths.Temp) { MinimumAge = OneDay }],
         };
 
@@ -35,7 +37,9 @@ internal static class WindowsJunk
             Id = "windows-gecici",
             Category = FindingCategory.SystemJunk,
             Title = "Windows geçici dosyaları",
-            Reason = "Windows'un ve kurulum programlarının ortak geçici klasörü. Son 24 saatte oluşanlara dokunulmaz.",
+            About = "Windows'un ve kurulum programlarının kısa süreliğine açtığı dosyalar.",
+            Reason = "İşi biten kurulumlar bunları silmeyi unutur, zamanla birikir. Son 24 saatte oluşanlara dokunulmaz.",
+            Effect = "Windows ve programların aynı şekilde çalışır.",
             Sweeps = [new FolderSweep(Path.Combine(windows, "Temp")) { MinimumAge = OneDay }],
             RequiresAdmin = true,
         };
@@ -45,7 +49,9 @@ internal static class WindowsJunk
             Id = "guncelleme",
             Category = FindingCategory.SystemJunk,
             Title = "Windows Update indirmeleri",
-            Reason = "Kurulmuş güncellemelerin indirme dosyaları. İki haftadan yeni olanlar bırakılır; gerekirse Windows yeniden indirir.",
+            About = "Windows'un güncellenmek için internetten indirdiği dosyalar.",
+            Reason = "En az iki haftalık. Güncelleme kurulduktan sonra bu dosyalara gerek kalmaz.",
+            Effect = "Kurulu güncellemeler kalır. Gereken bir dosya olursa Windows onu yeniden indirir.",
             Sweeps = [new FolderSweep(Path.Combine(windows, "SoftwareDistribution", "Download")) { MinimumAge = TwoWeeks }],
             RequiresAdmin = true,
         };
@@ -55,7 +61,9 @@ internal static class WindowsJunk
             Id = "hata-raporu",
             Category = FindingCategory.SystemJunk,
             Title = "Program çökme raporları",
-            Reason = "Çöken programların bıraktığı kayıtlar. Bir haftadan yeni olanlar bırakılır.",
+            About = "Bir program aniden kapandığında yazılan hata kayıtları.",
+            Reason = "Yalnızca programı yapanların hatayı bulmasına yarar. Bir haftadan yeni olanlara dokunulmaz.",
+            Effect = "Programların aynı şekilde çalışır.",
             Sweeps =
             [
                 new FolderSweep(Path.Combine(local, "CrashDumps")) { MinimumAge = OneWeek },
@@ -68,7 +76,9 @@ internal static class WindowsJunk
             Id = "windows-hata-raporu",
             Category = FindingCategory.SystemJunk,
             Title = "Windows hata raporları",
-            Reason = "Microsoft'a gönderilmek üzere saklanan eski hata raporları.",
+            About = "Windows'un, yaşanan sorunları Microsoft'a bildirmek için sakladığı kayıtlar.",
+            Reason = "Sana bir faydası yok ve en az bir haftalık.",
+            Effect = "Windows aynı şekilde çalışır. Eski sorunların ayrıntısı artık görülemez.",
             Sweeps =
             [
                 new FolderSweep(Path.Combine(reports, "ReportArchive")) { MinimumAge = OneWeek },
@@ -83,7 +93,9 @@ internal static class WindowsJunk
             Id = "mavi-ekran",
             Category = FindingCategory.SystemJunk,
             Title = "Mavi ekran dökümleri",
-            Reason = "Windows'un eski çökme anlarında kaydettiği bellek dökümleri.",
+            About = "Bilgisayar mavi ekran verip kapandığında Windows'un kaydettiği dosyalar.",
+            Reason = "Yalnızca o çökmenin nedenini araştırmaya yarar ve en az bir aylık.",
+            Effect = "Windows aynı şekilde çalışır. O eski çökmelerin nedeni artık araştırılamaz.",
             Warning = "Mavi ekran sorununu araştırıyorsan şimdilik bırak.",
             Sweeps =
             [
@@ -99,7 +111,9 @@ internal static class WindowsJunk
             Id = "windows-gunluk",
             Category = FindingCategory.SystemJunk,
             Title = "Eski Windows günlükleri",
-            Reason = "Windows bileşenlerinin bir aydan eski işlem kayıtları.",
+            About = "Windows'un güncelleme ve kurulum gibi işleri yaparken tuttuğu notlar.",
+            Reason = "En az bir aylık. Yalnızca eski bir sorunu araştırırken işe yarar.",
+            Effect = "Windows aynı şekilde çalışır.",
             Sweeps = [new FolderSweep(Path.Combine(windows, "Logs")) { MinimumAge = OneMonth }],
             RequiresAdmin = true,
         };
@@ -110,7 +124,9 @@ internal static class WindowsJunk
             Id = "internet-gecici",
             Category = FindingCategory.SystemJunk,
             Title = "Eski internet önbelleği",
-            Reason = "Internet Explorer'dan kalan ve bazı programların hâlâ kullandığı indirme önbelleği.",
+            About = "Internet Explorer'ın ve bazı programların internetten indirip sakladığı resim ve sayfa kopyaları.",
+            Reason = "Zamanla birikir, asılları zaten internette duruyor.",
+            Effect = "Gereken bir dosya olursa internetten yeniden iner.",
             Sweeps =
             [
                 new FolderSweep(Path.Combine(local, "Microsoft", "Windows", "INetCache", "IE")) { MinimumAge = OneDay },
@@ -123,7 +139,9 @@ internal static class WindowsJunk
             Id = "surucu-kurulumu",
             Category = FindingCategory.SystemJunk,
             Title = "Ekran kartı sürücüsü kurulum artıkları",
-            Reason = "Sürücü kurulurken diske açılan dosyalar. Kurulum bittikten sonra kullanılmaz.",
+            About = "Ekran kartı yazılımı kurulurken diske açılan kurulum dosyaları.",
+            Reason = "Kurulum bittikten sonra kullanılmaz, öylece durur.",
+            Effect = "Ekran kartın ve oyunların aynı şekilde çalışır.",
             Sweeps =
             [
                 new FolderSweep(Path.Combine(paths.SystemDrive, "AMD")) { MinimumAge = TwoWeeks },
@@ -138,7 +156,9 @@ internal static class WindowsJunk
             Id = "kurulum-artigi",
             Category = FindingCategory.SystemJunk,
             Title = "Kurulum programı artıkları",
-            Reason = "Kurulum araçlarının işi bitince silmeyi unuttuğu dosyalar.",
+            About = "Programları kuran araçların kurulum sırasında açtığı dosyalar.",
+            Reason = "Kurulum bitmiş ama araç kendi dosyalarını silmemiş.",
+            Effect = "Kurduğun programlar aynı şekilde çalışır.",
             Sweeps =
             [
                 new FolderSweep(Path.Combine(local, "SquirrelTemp")) { MinimumAge = OneWeek },
@@ -151,7 +171,9 @@ internal static class WindowsJunk
             Id = "golgelendirici",
             Category = FindingCategory.ShaderCache,
             Title = "Ekran kartı gölgelendirici önbelleği",
-            Reason = "Oyunların ekran kartın için hazırladığı dosyalar. Oyunlarda görüntü bozulması ya da takılma varsa silmek işe yarar.",
+            About = "Oyunların görüntüyü hızlı çizebilmek için ekran kartına göre hazırladığı dosyalar.",
+            Reason = "Artık oynamadığın oyunlarınki de burada durur. Oyunda görüntü bozukluğu ya da takılma varsa silmek işe yarayabilir.",
+            Effect = "Oyunların ve kayıtların yerinde kalır, bu dosyalar oynadıkça yeniden hazırlanır.",
             Warning = "Oyunlar ilk açılışta bunları yeniden hazırlar, kısa süre takılma olabilir.",
             Sweeps =
             [

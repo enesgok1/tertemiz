@@ -153,8 +153,12 @@ public sealed partial class LeftoverScanner : IScanner
             Key = "kalinti:" + GroupName(parts[0].Name),
             Category = FindingCategory.Leftovers,
             Title = Title(parts, context.Paths.LocalAppDataLow),
+            About = About(parts, contents, context.Paths),
             Reason = (isRemoved ? "Kaldırdığın programdan kaldı." : "Bu ada uyan kurulu bir program bulunamadı.")
                 + $" Son değişiklik: {Format.Date(newest)}.",
+            Effect = hasProgram ? "Bu programı kurulum yapmadan kullanıyorsan artık açılmaz."
+                : contents.HasSaves ? "Oyuna geri dönersen baştan başlaman gerekebilir."
+                : "Programı yeniden kurarsan ayarlarını baştan yapman gerekebilir.",
             Location = LocationText.Describe([.. parts.Select(part => part.Path)]),
             LastActivity = newest,
             Risk = warning is not null ? RiskLevel.Caution : hasProgram || !isOldEnough ? RiskLevel.Review : RiskLevel.Safe,
@@ -168,6 +172,18 @@ public sealed partial class LeftoverScanner : IScanner
                     RemovalMethod.Quarantine),
             ],
         };
+    }
+
+    /// <summary>Klasörün ne işe yaradığı yerinden, içinde ne olduğu dosyalarından anlaşılır.</summary>
+    private static string About(List<Part> parts, FolderContents contents, KnownPaths paths)
+    {
+        string[] programRoots = [paths.ProgramFiles, paths.ProgramFilesX86, Path.Combine(paths.LocalAppData, "Programs")];
+        bool isProgramFolder = parts.Exists(part => programRoots.Contains(part.Candidate.Root.Folder, StringComparer.OrdinalIgnoreCase));
+        string kind = isProgramFolder ? "Bir programın kurulduğu klasör."
+            : parts.TrueForAll(part => part.Candidate.Root.Folder == paths.LocalAppDataLow) ? "Bir oyunun ya da programın ayar ve kayıtlarını koyduğu klasör."
+            : "Bir programın ayarlarını ve kendi dosyalarını koyduğu klasör.";
+        string details = contents.Kinds is { Count: > 0 } kinds ? $" Aralarında şunlar var: {string.Join(", ", kinds)}." : "";
+        return $"{kind} İçinde {Format.Number(contents.Files)} dosya bulundu.{details}";
     }
 
     /// <summary>
@@ -198,8 +214,10 @@ public sealed partial class LeftoverScanner : IScanner
         Key = "kalinti:bos",
         Category = FindingCategory.Leftovers,
         Title = folders.Count == 1 ? $"Boş klasör: {folders[0].Folder.Name}" : $"{Format.Number(folders.Count)} boş program klasörü",
-        Reason = "Kaldırılmış programlardan kalan, içi boş klasörler: "
+        About = "Programların kendine açtığı klasörler. İçlerinde hiç dosya yok.",
+        Reason = "Adlarına uyan kurulu bir program bulunamadı: "
             + string.Join(", ", folders.Select(candidate => candidate.Folder.Name).Distinct(StringComparer.OrdinalIgnoreCase)) + ".",
+        Effect = "Yer açılmaz, yalnızca ortalık toparlanır.",
         Location = LocationText.Describe([.. folders.Select(candidate => candidate.Folder.Path)]),
         Risk = RiskLevel.Safe,
         Recommended = true,

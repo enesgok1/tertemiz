@@ -210,7 +210,9 @@ public sealed class CleanupFlowTests(Ui ui)
         Key = "buyuk:" + name,
         Category = FindingCategory.LargeFiles,
         Title = name,
+        About = "",
         Reason = "",
+        Effect = "",
         Risk = RiskLevel.Review,
         Targets = [new PathsTarget([new ScopedPath(@"C:\Users\deneme\" + name, @"C:\Users\deneme", bytes)], RemovalMethod.RecycleBin)],
     };

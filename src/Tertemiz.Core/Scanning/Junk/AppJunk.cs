@@ -27,7 +27,8 @@ internal static class AppJunk
 
         if (inventory.Sources.SteamLibraries is [string steam, ..])
         {
-            yield return App("steam", "Steam önbelleği", ["steam"],
+            yield return App("steam", "Steam önbelleği",
+            "Steam'in mağaza sayfalarından sakladığı resimler ile eski hata kayıtları.", ["steam"],
             [
                 .. BrowserJunk.ChromiumSweeps(Path.Combine(local, "Steam", "htmlcache")),
                 new FolderSweep(Path.Combine(steam, "appcache", "httpcache")),
@@ -40,7 +41,9 @@ internal static class AppJunk
                 Id = "steam-golgelendirici",
                 Category = FindingCategory.ShaderCache,
                 Title = "Steam gölgelendirici önbelleği",
-                Reason = "Steam'in oyunlar için indirdiği hazır gölgelendiriciler. Kaldırılan oyunlarınki de burada kalır.",
+                About = "Steam'in, oyunlar görüntüyü hızlı çizebilsin diye indirdiği hazır dosyalar.",
+                Reason = "Kaldırdığın oyunlarınki de burada kalmış olabilir.",
+                Effect = "Oyunların ve kayıtların yerinde kalır. Gerekenler yeniden iner ya da hazırlanır.",
                 Warning = "Oyunlar ilk açılışta bunları yeniden hazırlar, kısa süre takılma olabilir.",
                 Sweeps =
                 [
@@ -54,7 +57,8 @@ internal static class AppJunk
         }
 
         string epic = Path.Combine(local, "EpicGamesLauncher", "Saved");
-        yield return App("epic", "Epic Games önbelleği", ["EpicGamesLauncher"],
+        yield return App("epic", "Epic Games önbelleği",
+            "Epic Games'in mağaza sayfalarından sakladığı resimler ile eski hata kayıtları.", ["EpicGamesLauncher"],
         [
             .. WebCaches(epic),
             new FolderSweep(Path.Combine(epic, "Logs")) { MinimumAge = OneWeek },
@@ -62,7 +66,8 @@ internal static class AppJunk
         ]);
 
         string riot = Path.Combine(local, "Riot Games", "Riot Client");
-        yield return App("riot", "Riot Client önbelleği", ["RiotClientServices", "RiotClientUx", "Riot Client"],
+        yield return App("riot", "Riot Client önbelleği",
+            "Valorant ve League of Legends'ı açan Riot programının sakladığı resimler ile eski hata kayıtları.", ["RiotClientServices", "RiotClientUx", "Riot Client"],
         [
             new FolderSweep(Path.Combine(riot, "HttpCache")),
             new FolderSweep(Path.Combine(riot, "Logs")) { MinimumAge = OneWeek },
@@ -72,7 +77,8 @@ internal static class AppJunk
         ]);
 
         string battleNet = Path.Combine(local, "Battle.net");
-        yield return App("battlenet", "Battle.net önbelleği", ["Battle.net", "Agent"],
+        yield return App("battlenet", "Battle.net önbelleği",
+            "Blizzard oyunlarını açan Battle.net programının sakladığı resimler ile eski işlem kayıtları.", ["Battle.net", "Agent"],
         [
             new FolderSweep(Path.Combine(battleNet, "Cache")),
             new FolderSweep(Path.Combine(battleNet, "BrowserCaches")),
@@ -81,7 +87,8 @@ internal static class AppJunk
         ]);
 
         string ea = Path.Combine(local, "Electronic Arts", "EA Desktop");
-        yield return App("ea", "EA uygulaması önbelleği", ["EADesktop", "EABackgroundService"],
+        yield return App("ea", "EA uygulaması önbelleği",
+            "EA oyunlarını açan programın mağaza sayfalarından sakladığı resimler ile eski işlem kayıtları.", ["EADesktop", "EABackgroundService"],
         [
             .. BrowserJunk.ChromiumSweeps(Path.Combine(ea, "CEF", "BrowserCache")),
             new FolderSweep(Path.Combine(ea, "Logs")) { MinimumAge = OneWeek },
@@ -93,7 +100,9 @@ internal static class AppJunk
             Id = "fivem",
             Category = FindingCategory.AppCache,
             Title = "FiveM sunucu önbelleği",
-            Reason = "Girdiğin sunuculardan inen araç, harita ve kıyafet dosyaları. Çoğu zaman FiveM'in kapladığı yerin büyük kısmı budur.",
+            About = "FiveM'de girdiğin sunuculardan inen araç, harita ve kıyafet dosyaları.",
+            Reason = "Bir daha girmeyeceğin sunucularınki de durur ve zamanla çok yer kaplar.",
+            Effect = "FiveM, GTA V ve sunuculardaki karakterlerin etkilenmez.",
             Warning = "Sunuculara ilk girişte bu dosyalar yeniden iner.",
             Sweeps =
             [
@@ -126,7 +135,8 @@ internal static class AppJunk
                 }
 
                 string name = DisplayName(folder.Name);
-                yield return App("gomulu-" + TextFold.Compact(folder.Name), name + " önbelleği", [folder.Name, name],
+                yield return App("gomulu-" + TextFold.Compact(folder.Name), name + " önbelleği",
+                    $"{name} programının açtığı sayfalardan sakladığı resim ve dosya kopyaları ile eski işlem kayıtları.", [folder.Name, name],
                 [
                     .. BrowserJunk.ChromiumSweeps(folder.Path),
                     .. EmbeddedCaches.Select(cache => new FolderSweep(Path.Combine(folder.Path, cache))),
@@ -141,30 +151,36 @@ internal static class AppJunk
         string local = paths.LocalAppData;
         string roaming = paths.RoamingAppData;
 
-        yield return App("spotify", "Spotify arayüz önbelleği", ["Spotify"],
+        yield return App("spotify", "Spotify arayüz önbelleği",
+            "Spotify'ın kendi ekranlarını göstermek için sakladığı resim ve sayfa kopyaları. İndirdiğin şarkılar burada değil.", ["Spotify"],
             BrowserJunk.ChromiumSweeps(Path.Combine(local, "Spotify", "Browser")));
 
         string adobe = Path.Combine(roaming, "Adobe", "Common");
-        yield return App("adobe", "Adobe medya önbelleği", ["Adobe Premiere Pro", "AfterFX", "Adobe Media Encoder"],
+        yield return App("adobe", "Adobe medya önbelleği",
+            "Premiere Pro ve After Effects'in, videoları daha akıcı oynatmak için hazırladığı ek dosyalar.", ["Adobe Premiere Pro", "AfterFX", "Adobe Media Encoder"],
         [
             new FolderSweep(Path.Combine(adobe, "Media Cache Files")) { MinimumAge = OneMonth },
             new FolderSweep(Path.Combine(adobe, "Media Cache")) { MinimumAge = OneMonth },
             new FolderSweep(Path.Combine(adobe, "Peak Files")) { MinimumAge = OneMonth },
         ]);
 
-        yield return App("capcut", "CapCut önbelleği", ["CapCut"],
+        yield return App("capcut", "CapCut önbelleği",
+            "CapCut'ın video düzenlerken hazırladığı geçici dosyalar.", ["CapCut"],
             [new FolderSweep(Path.Combine(local, "CapCut", "User Data", "Cache")) { MinimumAge = OneMonth }]);
 
-        yield return App("obs", "OBS Studio günlükleri", ["obs64"],
+        yield return App("obs", "OBS Studio günlükleri",
+            "OBS Studio'nun kayıt ve yayın sırasında tuttuğu notlar ile hata kayıtları.", ["obs64"],
         [
             new FolderSweep(Path.Combine(roaming, "obs-studio", "logs")) { MinimumAge = OneMonth },
             new FolderSweep(Path.Combine(roaming, "obs-studio", "crashes")) { MinimumAge = OneMonth },
         ]);
 
-        yield return App("onedrive", "OneDrive günlükleri", [],
+        yield return App("onedrive", "OneDrive günlükleri",
+            "OneDrive'ın dosya eşitlerken tuttuğu notlar.", [],
             [new FolderSweep(Path.Combine(local, "Microsoft", "OneDrive", "logs")) { MinimumAge = OneWeek }]);
 
-        yield return App("java", "Java önbelleği", ["java", "javaw"],
+        yield return App("java", "Java önbelleği",
+            "Java'nın internetten açtığı eski uygulamalardan sakladığı kopyalar.", ["java", "javaw"],
             [new FolderSweep(Path.Combine(paths.LocalAppDataLow, "Sun", "Java", "Deployment", "cache"))]);
     }
 
@@ -190,7 +206,9 @@ internal static class AppJunk
             Id = "oyun-gunlugu",
             Category = FindingCategory.AppCache,
             Title = "Oyun günlükleri ve çökme raporları",
-            Reason = "Oyunların bir haftadan eski işlem ve çökme kayıtları. Oyun kayıtların ve ayarların yerinde kalır.",
+            About = "Oyunların çalışırken tuttuğu notlar ve aniden kapandıklarında yazdığı hata kayıtları.",
+            Reason = "Yalnızca oyunu yapanların hata bulmasına yarar ve en az bir haftalık.",
+            Effect = "Oyunların, oyun kayıtların ve ayarların yerinde kalır.",
             Sweeps = sweeps,
         };
     }
@@ -208,12 +226,14 @@ internal static class AppJunk
         _ => folder,
     };
 
-    private static JunkRule App(string id, string title, IReadOnlyList<string> processes, IEnumerable<FolderSweep> sweeps) => new()
+    private static JunkRule App(string id, string title, string about, IReadOnlyList<string> processes, IEnumerable<FolderSweep> sweeps) => new()
     {
         Id = "uygulama-" + id,
         Category = FindingCategory.AppCache,
         Title = title,
-        Reason = "Programın yeniden oluşturabildiği geçici kopyalar ve eski günlükler. Oturumun ve ayarların yerinde kalır.",
+        About = about,
+        Reason = "Zamanla birikir. Program gerekenleri kendisi yeniden oluşturur.",
+        Effect = "Program silinmez, oturumun ve ayarların yerinde kalır. İlk açılış biraz yavaş olabilir.",
         Sweeps = [.. sweeps],
         BlockingProcesses = processes,
     };

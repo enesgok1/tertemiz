@@ -12,7 +12,14 @@ internal sealed record JunkRule
 
     public required string Title { get; init; }
 
+    /// <inheritdoc cref="Finding.About"/>
+    public required string About { get; init; }
+
+    /// <inheritdoc cref="Finding.Reason"/>
     public required string Reason { get; init; }
+
+    /// <inheritdoc cref="Finding.Effect"/>
+    public required string Effect { get; init; }
 
     public required IReadOnlyList<FolderSweep> Sweeps { get; init; }
 

@@ -36,7 +36,20 @@ public sealed class FindingRow : SelectableRow
 
     public string Title => Finding.Title;
 
+    public string About => Finding.About;
+
     public string Reason => Finding.Reason;
+
+    /// <summary>Silinince ne olacağı ve geri alınıp alınamayacağı.</summary>
+    public string Effect => Finding.Effect + Finding.Method switch
+    {
+        RemovalMethod.Quarantine => " Karantinada bekler, yanlışsa geri yükleyebilirsin.",
+        RemovalMethod.RecycleBin => " Geri Dönüşüm Kutusu'na gider, istersen oradan geri alırsın.",
+        _ => " Kalıcı silinir.",
+    };
+
+    /// <summary>Ekran okuyucunun satır adından sonra okuduğu açıklama.</summary>
+    public string Explanation => $"{About} Neden önerildi? {Reason} Silersen ne olur? {Effect}";
 
     /// <summary>Boyutu; yer kaplamıyorsa boş.</summary>
     public string Size => Finding.Size == 0 ? "" : Format.Size(Finding.Size);

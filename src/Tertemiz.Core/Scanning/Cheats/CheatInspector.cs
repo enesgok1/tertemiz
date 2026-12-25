@@ -16,13 +16,18 @@ internal enum Certainty
 
 /// <summary>Bir dosyanın ya da klasörün neden hile izi sayıldığı.</summary>
 /// <param name="Key">Aynı anahtarı taşıyan izler tek satırda toplanır.</param>
-internal sealed record CheatTrace(string Key, string Title, string Reason, Certainty Certainty)
+internal sealed record CheatTrace(string Key, string Title, string About, string Reason, Certainty Certainty)
 {
     public CheatTool? Tool { get; init; }
+
+    public string Effect => Tool is { IsAmbiguous: false } tool
+        ? CheatCatalog.Effect(tool.Kind)
+        : "Hileye aitse o hile çalışmaz olur. Kullandığın bir programa aitse o program açılmayabilir.";
 
     public static CheatTrace For(CheatTool tool) => new(
         "hile:" + tool.Id,
         tool.Name,
+        tool.IsAmbiguous ? "Adı bir hile aracıyla aynı olan dosya ya da klasör. Ne olduğu kesin değil." : CheatCatalog.About(tool.Kind),
         tool.IsAmbiguous
             ? "Adı bilinen bir hile aracıyla aynı. Başka bir programa ait olabilir; tanımıyorsan sil."
             : CheatCatalog.Reason(tool.Kind),
@@ -76,7 +81,7 @@ internal static class CheatInspector
 
         NameRating rating = CheatWords.Rate(folder.Name);
         return rating.Score >= NameRating.Suspicious && !IsRepository(folder.Path) && HoldsRiskyFile(folder.Path)
-            ? ForWords(folder.Name, folder.Name, rating)
+            ? ForWords(folder, folder.Name, rating)
             : null;
     }
 
@@ -102,7 +107,7 @@ internal static class CheatInspector
         NameRating rating = CheatWords.Rate(name);
         if (rating.Score >= NameRating.Suspicious)
         {
-            return IsSigned(file.Path, extension) ? null : ForWords(name, file.Name, rating);
+            return IsSigned(file.Path, extension) ? null : ForWords(file, name, rating);
         }
 
         return extension.ToUpperInvariant() switch
@@ -110,25 +115,37 @@ internal static class CheatInspector
             ".CETRAINER" => CheatTrace.For(CheatCatalog.CheatEngine),
             ".CT" when ReadStart(file)?.Contains("<CheatTable", StringComparison.OrdinalIgnoreCase) == true => CheatTrace.For(CheatCatalog.CheatEngine),
             ".ZIP" when FindInArchive(file.Path) is { } inner => new CheatTrace(
-                "hile:arsiv:" + file.Path.ToUpperInvariant(), file.Name,
-                $"Arşivin içinde hile dosyasına benzeyen bir dosya var: {inner}", Certainty.Likely),
+                "hile:arsiv:" + file.Path.ToUpperInvariant(), file.Name, Describe(file),
+                $"İçinde hile dosyasına benzeyen bir dosya var: {inner}", Certainty.Likely),
             ".EXE" when DisguisedProgram.HasRandomName(name) && DisguisedProgram.IsPacked(file.Path) && !IsSigned(file.Path, extension) =>
                 new CheatTrace(
-                    "hile:gizli:" + file.Path.ToUpperInvariant(), file.Name,
-                    "Adı rastgele, içi gizlenmiş ve imzasız bir program. Hile yükleyicileri ve zararlı yazılımlar böyle dağıtılır.",
+                    "hile:gizli:" + file.Path.ToUpperInvariant(), file.Name, Describe(file),
+                    "Adı rastgele, içi gizlenmiş ve kimin yaptığı yazmıyor. Hile yükleyicileri ve zararlı yazılımlar böyle dağıtılır.",
                     Certainty.Suspicious),
             _ => null,
         };
     }
 
-    private static CheatTrace ForWords(string name, string title, NameRating rating)
+    private static CheatTrace ForWords(WalkEntry entry, string name, NameRating rating)
     {
         string words = string.Join(", ", rating.Words);
         return rating.Score >= NameRating.Likely
-            ? new CheatTrace("hile:ad:" + TextFold.Compact(name), title, $"Adında hilelerde geçen sözcükler var: {words}.", Certainty.Likely)
-            : new CheatTrace("hile:ad:" + TextFold.Compact(name), title,
+            ? new CheatTrace("hile:ad:" + TextFold.Compact(name), entry.Name, Describe(entry), $"Adında hilelerde geçen sözcükler var: {words}.", Certainty.Likely)
+            : new CheatTrace("hile:ad:" + TextFold.Compact(name), entry.Name, Describe(entry),
                 $"Adı hile programlarını andırıyor: {words}. Kesin değil; tanımadığın bir dosyaysa sil.", Certainty.Suspicious);
     }
+
+    /// <summary>Hangi hile olduğu bilinmeyen dosyanın türü. Ne yaptığı bilinmediği için o da söylenir.</summary>
+    private static string Describe(WalkEntry entry) => (entry.IsDirectory ? "" : Path.GetExtension(entry.Name).ToUpperInvariant()) switch
+    {
+        "" => "Bir klasör.",
+        ".EXE" => "Çift tıklayınca çalışan bir program.",
+        ".MSI" => "Bir programın kurulum dosyası.",
+        ".SYS" => "Windows'un en yetkili bölümünde çalışan bir sürücü dosyası.",
+        ".ZIP" or ".RAR" or ".7Z" or ".ISO" => "İçinde başka dosyalar taşıyan bir dosya.",
+        ".DLL" or ".ASI" => "Bir programın ya da oyunun içine yüklenen parça.",
+        _ => "Çalıştırılınca sırayla komut veren bir dosya.",
+    } + " Tam olarak ne yaptığı bilinmiyor.";
 
     /// <summary>Adı bir şey anlatmayan klasörlerin içindeki ipuçları.</summary>
     public static CheatTrace? InspectContents(WalkEntry folder)
@@ -150,14 +167,14 @@ internal static class CheatInspector
             {
                 string names = string.Join(", ", presets.Take(Enough).Select(preset => Path.GetFileNameWithoutExtension(preset.Name)));
                 return new CheatTrace(
-                    "hile:klasor:" + folder.Path.ToUpperInvariant(), folder.Name,
+                    "hile:klasor:" + folder.Path.ToUpperInvariant(), folder.Name, Describe(folder),
                     $"İçindeki gizlenmiş ayar dosyaları nişan yardımı ayarlarına benziyor: {names}…", Certainty.Likely);
             }
         }
 
         return hasCredentials && HasHexName(folder.Name)
             ? new CheatTrace(
-                "hile:klasor:" + folder.Path.ToUpperInvariant(), $"Rastgele adlı klasör ({folder.Name[..8]}…)",
+                "hile:klasor:" + folder.Path.ToUpperInvariant(), $"Rastgele adlı klasör ({folder.Name[..8]}…)", Describe(folder),
                 "Adı rastgele harf ve rakamdan oluşuyor, içinde giriş bilgisi dosyası var. Hile yükleyicileri böyle klasör açar "
                 + "ama başka bir programın da olabilir.",
                 Certainty.Suspicious)

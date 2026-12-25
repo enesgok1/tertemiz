@@ -39,7 +39,9 @@ public sealed class QuarantineStoreTests : IDisposable
         Key = "kalinti:eski program",
         Category = FindingCategory.Leftovers,
         Title = "Eski Program",
+        About = "",
         Reason = "Program kaldırılmış.",
+        Effect = "",
         Risk = RiskLevel.Safe,
         Targets = targets,
     };

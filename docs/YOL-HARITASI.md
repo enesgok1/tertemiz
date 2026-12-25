@@ -10,6 +10,8 @@ Projenin hafızası. Her önemli karar tarihiyle ve gerekçesiyle buraya yazıl�
 - **Temizler ve korur, iz gizlemez (2026-12-24):** Oyun cezasından kaçmaya yarayan hiçbir şey eklenmez: Windows'un kullanım kayıtları silinmez, donanım kimliği değiştirilmez, oyun koruma yazılımlarına dokunulmaz. Gerekçe: Bunlar bilgisayarı hızlandırmaz, sahibin hesaplarını riske atar.
 - **Kayıt defteri temizleyici yok (2026-12-24):** Kazancı ölçülemeyecek kadar küçük, bozma riski büyük. Yalnızca gösterdiği dosya kesin olarak yok olan kayıtlar önerilir.
 - **İnternete hiç çıkmaz (2026-12-24):** Program dosya adlarını ve kurulu programları görüyor; hiçbiri dışarı gitmez. Bedeli: Kendiliğinden güncelleme ve çevrim içi hile listesi yok, yeni hile adları yeni sürümle gelir.
+- **Hedef: kusursuza yakın temizleyici (2026-12-25, sahibin kararı):** Yeni özellikten önce doğruluk ölçülür ve iyileştirilir. Bellek temizleyici, kayıt defteri temizleyici ve "FPS artırıcı" yine eklenmez: ölçülebilir faydaları yok.
+- **Her öneri kendini açıklar (2026-12-25, sahibin isteği):** Satırda nedir, neden önerildi ve silersen ne olur yazar; geri alınıp alınamayacağı da söylenir. Teknik sözcük geçmez. Bedeli: satırlar uzadı, listede daha çok kaydırılır.
 
 **Silme**
 - **Üç yöntem (2026-12-24):** Yeniden oluşan dosyalar kalıcı silinir (yer hemen açılsın). Kalıntılar 30 gün karantinada bekler (yanlışsa geri gelsin). Kişisel olabilecek dosyalar Geri Dönüşüm Kutusu'na gider.
@@ -29,7 +31,7 @@ Projenin hafızası. Her önemli karar tarihiyle ve gerekçesiyle buraya yazıl�
 3. [x] Ekranlar: yedi sayfa, koyu ve açık tema, büyük yazı, ekran okuyucu (2026-12-24)
 4. [x] Hatırlatma: gerçek masaüstünde görüldü (2026-12-24); 19:00 görevini Windows'un kendisinin başlatması henüz denenmedi
 5. [ ] Günlük kullanım: yanlış öneri ve eksikler toplanır
-6. [ ] Fikir havuzundan seçilenler
+6. [ ] Kusursuza yakın temizleyici: seçilen özellikler ve iyileştirmeler
 
 ## Sıradaki adım
-Sahip bilgisayarı yeniden başlatır (UAC o zaman çalışır), programı birkaç hafta kullanır, yanlış ya da eksik bulduğunu söyler. Beklenen işler ve kararlar [YAPILACAKLAR.md](YAPILACAKLAR.md)'nin başında.
+Yer haritası sayfasının ekranı yapılır (hesaplayan kısmı hazır). Bu arada sahip programı kullanır, yanlış ya da eksik bulduğunu söyler. Beklenen işler ve kararlar [YAPILACAKLAR.md](YAPILACAKLAR.md)'nin başında.

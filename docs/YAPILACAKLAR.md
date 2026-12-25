@@ -2,7 +2,7 @@
 
 > 📌 Projenin iş listesi. Bir iş bitince kutusunu işaretleyip tarihini yazarım. Kararlar ve gerekçeleri [YOL-HARITASI.md](YOL-HARITASI.md)'de.
 >
-> 🗓️ Son güncelleme: 24 Aralık 2026
+> 🗓️ Son güncelleme: 25 Aralık 2026
 
 ## 🚀 Nasıl açılır
 - **Bu bilgisayarda:** Proje klasöründeki `Tertemiz.exe`'ye çift tıkla.
@@ -26,14 +26,14 @@
 |---|---|
 | 1. 🛡️ Güvenli silme | ✅ Bitti |
 | 2. 🔎 Bulma: hile, kalıntı, gereksiz dosya | ✅ Bitti |
-| 3. 🖥️ Yedi ekran | ✅ Bitti |
+| 3. 🖥️ Sekiz ekran | ✅ Bitti |
 | 4. 🔔 Hatırlatma | ✅ Bitti |
 | 5. 🏠 Günlük kullanım | ⏳ Sende |
+| 6. ✨ Kusursuza yakın temizleyici | 🟡 Sürüyor |
 
 ## 🙋 Şu an senden beklenenler
 
-1. 👤 ⚠️ **Bilgisayarı yeniden başlat.** Kullanıcı Hesabı Denetimi'ni (UAC) açtın ama yeniden başlayana kadar çalışmıyor: açtığın her program, zararlı olanlar da, hâlâ sana sormadan yönetici yetkisi alıyor. Açıldıktan sonra Tertemiz → Koruma'ya bak, "Göz at" yazan bir şey kalmamalı.
-2. 👤 **Programı birkaç hafta kullan.** Yanlış önerdiği ya da kaçırdığı bir şey görürsen adını yazman yeter. Emin olmadığını silme, "Bir daha önerme" de.
+1. 👤 **Programı birkaç hafta kullan.** Yanlış önerdiği ya da kaçırdığı bir şey görürsen adını yazman yeter. Emin olmadığını silme, "Bir daha önerme" de.
 
 ## 🧭 Bekleyen kararlar
 
@@ -84,6 +84,28 @@
 - [ ] 👤 Yanlış ya da eksik önerileri bildir
 - [ ] Bildirdiklerini teste çevirip düzelt
 
+## 6️⃣ Kusursuza yakın temizleyici
+🎯 **Bitti sayılması için:** Kalıntılarla dolu deneme bilgisayarında bilinen kalıntıların hepsi bulunuyor, masum dosyaların hiçbiri işaretli gelmiyor ve her öneri kendini açıklıyor.
+
+### Seçtiğin özellikler
+- [x] 💬 Her öneride "Nedir, neden önerildi, silersen ne olur" (25.12.2026)
+- [x] 📦 Programlar sayfası: kaldırma ve ardından geride kalanları arama (25.12.2026)
+- [x] 🖥️ Masaüstüne ve Başlat'a kısayol (25.12.2026)
+- [x] 🦠 Koruma sayfasında virüs geçmişi (25.12.2026)
+- [ ] 🗺️ Yer haritası, doluluk takibi, disk sağlığı, Windows artıkları: hesaplayan kısmı hazır, ekranı yapılacak
+- [ ] 🔧 Koruma sayfasında tek dokunuşla düzeltme
+- [ ] 🧩 Tarayıcı eklentilerini gösterme
+
+### 💡 Önerdiğim iyileştirmeler (sırasıyla)
+- [ ] Başarı karnesi: içine bilerek kalıntı konmuş deneme bilgisayarında yakalama ve yanlış öneri oranı
+- [ ] "Bu öneri yanlış" düğmesi: yalnızca bu bilgisayara not alır
+- [ ] Bilinen tehlikeli sürücüler listesi
+- [ ] "Yeni ne eklendi?": son bakıştan beri gelen açılış programı, hizmet ve görevler
+- [ ] Hileyi adından değil davranışından tanıma
+- [ ] Hizmet ve kayıt silmeden önce Windows geri yükleme noktası
+- [ ] Silmeyi ve program kaldırmayı ayrı, temiz bir Windows'ta deneme
+- [ ] Kurulum izleyici: bir programın kurulurken neler eklediği
+
 ## 🧪 Gerçek bilgisayarda henüz denenmeyenler
 Testlerde çalışıyorlar ama gerçek hayatta denemek için uygun durum olmadı:
 - Virüs taramasının atladığı bir yeri listeden kaldırma (bu bilgisayarda böyle bir yer yok)
@@ -91,12 +113,7 @@ Testlerde çalışıyorlar ama gerçek hayatta denemek için uygun durum olmadı
 - Adres yönlendirmesini kapatma (gerçek dosyada denenmedi)
 - İki ayrı disk arasında karantinaya alma ve geri yükleme
 - 19:00 hatırlatmasını Windows'un kendisinin başlatması
-- "Yönetici olarak yeniden başlat" düğmesinin Windows onayından geçmesi (bilgisayar yeniden başlayınca denenebilir)
+- "Yönetici olarak yeniden başlat" düğmesinin Windows onayından geçmesi (artık denenebilir)
 
 ## 🔭 Fikir havuzu
-- [ ] 💡 **Programlar sayfası:** Kurulu programları boyutuyla listeler, uzun süredir açmadıklarını gösterir, kaldırıcısını açar.
-- [ ] 💡 **Yer haritası:** Diskte en çok yer kaplayan klasörler, içine girerek gezilir.
-- [ ] 💡 **Tek dokunuşla düzelt:** Koruma sayfasındaki komutları kopyalatmak yerine onayınla kendisi çalıştırır.
-- [ ] 💡 **Önceki Windows sürümü ve uyku dosyası:** Büyük güncellemeden sonra 10 GB'ı geçebilen artıklar için yönlendirme.
-- [ ] 💡 **Masaüstü ve Başlat kısayolu:** Klasöre girmeden açmak için.
-- [ ] 💡 **Virüs geçmişi:** Windows'un daha önce yakaladığı tehditler Koruma sayfasında görünür.
+Şimdilik boş: seçtiklerin 6. bölüme taşındı.

@@ -180,8 +180,9 @@ public sealed class CheatScanner : IScanner
     {
         List<WalkEntry> logs = [.. DirectoryWalker.List(drive).Where(CheatInspector.IsInjectionLog)];
         var trace = new CheatTrace(
-            "hile:kok-kayitlari", "Disk kökündeki tanılama kayıtları",
-            "Oyunlara kod yerleştiren araçların bıraktığı türden kayıt dosyaları: " + string.Join(", ", logs.Select(log => log.Name)),
+            "hile:kok-kayitlari", "Diskin ana klasöründeki kayıt dosyaları",
+            "Bir programın çalışırken yazdığı notlar.",
+            "Oyunlara dışarıdan kod yükleyen araçlar böyle dosyalar bırakır: " + string.Join(", ", logs.Select(log => log.Name)) + ".",
             Certainty.Suspicious);
         return logs.Select(log => (log, drive, trace));
     }
@@ -291,7 +292,9 @@ public sealed class CheatScanner : IScanner
                 Certainty.Likely => "Muhtemel",
                 _ => "Şüpheli",
             },
+            About = trace.About,
             Reason = trace.Reason,
+            Effect = trace.Effect,
             Location = items.Count > 0 ? LocationText.Describe([.. items.Select(item => item.Path)], "öğe") : DescribeRecord(targets[0]),
             LastActivity = items.Count > 0 ? newest.ToLocalTime() : null,
             Risk = warning is not null ? RiskLevel.Caution : isCertain ? RiskLevel.Safe : RiskLevel.Review,
