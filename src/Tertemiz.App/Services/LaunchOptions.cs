@@ -7,6 +7,7 @@ namespace Tertemiz.App.Services;
 public enum PageKind
 {
     Scan,
+    Cheats,
     LargeFiles,
     Duplicates,
     Programs,

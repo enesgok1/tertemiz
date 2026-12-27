@@ -60,11 +60,15 @@ internal sealed class Tour(string program, TextWriter log)
             // Menüdeki ad durumu da söyleyebilir: "Koruma, 1 önemli sorun". Temizlik sayfasının başlığı ise tarama sonucudur.
             string name = item.Current.Name;
             string title = name == "Temizlik" ? result : name.Split(',')[0];
+            bool isCheats = name == "Hile kalıntıları";
 
             // Her çağrı yaklaşık 2 saniye sürer. Bekleyen UI Automation'dır, program değil: pencere bu sırada anında cevap veriyor.
             ((SelectionItemPattern)item.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
-            bool opened = WaitFor(() => Title(window) == title ? window : null, PageLimit) is not null;
-            Check(opened, $"Sayfa: {name}");
+            bool opened = isCheats
+                // Bu sayfa açılınca kendiliğinden arar; başlığı aramanın sonucudur.
+                ? WaitFor(() => Find(window, "Yeniden tara"), ScanLimit) is not null
+                : WaitFor(() => Title(window) == title ? window : null, PageLimit) is not null;
+            Check(opened, $"Sayfa: {name}" + (isCheats ? $". {Title(window)}" : ""));
         }
 
         using (Process second = Process.Start(program))

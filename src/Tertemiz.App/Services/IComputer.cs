@@ -44,6 +44,9 @@ public interface IComputer
 
     Task<ScanResult> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellation);
 
+    /// <summary>Yalnızca hile kalıntılarını arar; tam taramadan kısa sürer.</summary>
+    Task<ScanResult> FindCheatsAsync(IProgress<ScanProgress> progress, CancellationToken cancellation);
+
     Task<RunningProcesses> ReadRunningProgramsAsync();
 
     Task<CleanupPlan> PlanAsync(IReadOnlyList<Finding> selected);

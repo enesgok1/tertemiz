@@ -19,24 +19,28 @@ public enum ScanStage
     Results,
 }
 
-/// <summary>Ana sayfa: tarar, bulduklarını başlıklar altında gösterir, seçilenleri siler.</summary>
-public sealed class ScanPageModel : PageModel
+/// <summary>Ana sayfa: tarar, bulduklarını başlıklar altında gösterir, seçilenleri siler. Hile sayfası da aynı akışı kullanır.</summary>
+public class ScanPageModel : PageModel
 {
-    private readonly IComputer _computer;
     private readonly Prompts _prompts;
     private readonly CleanupFlow _flow;
     private CancellationTokenSource? _stop;
 
     public ScanPageModel(IComputer computer, Prompts prompts, CleanupFlow flow)
-        : base(PageKind.Scan, "Temizlik", Glyphs.Broom)
+        : this(PageKind.Scan, "Temizlik", Glyphs.Broom, computer, prompts, flow)
     {
-        _computer = computer;
+    }
+
+    protected ScanPageModel(PageKind kind, string title, string icon, IComputer computer, Prompts prompts, CleanupFlow flow)
+        : base(kind, title, icon)
+    {
+        Computer = computer;
         _prompts = prompts;
         _flow = flow;
         Selection = new Selection(DeleteSelectedAsync);
         Scan = new AsyncCommand(ScanAsync);
         Stop = new Command(() => _stop?.Cancel());
-        RestartElevated = new Command(() => _computer.RestartElevated(Kind));
+        RestartElevated = new Command(() => Computer.RestartElevated(Kind));
     }
 
     public ScanStage Stage
@@ -44,6 +48,19 @@ public sealed class ScanPageModel : PageModel
         get;
         private set => Set(ref field, value);
     }
+
+    public virtual string ReadyTitle => "Bilgisayarında neler birikmiş, bakalım";
+
+    public virtual string ReadyText =>
+        "Hile kalıntıları, kaldırılmış programların artıkları, önbellekler ve gereksiz dosyalar aranır. Sen onaylamadan hiçbir şey silinmez.";
+
+    /// <summary>Taramayı başlatan düğmenin yazısı.</summary>
+    public virtual string ScanText => "Taramayı başlat";
+
+    /// <summary>Listede bir şey kalmayınca görünen başlık.</summary>
+    public virtual string CleanTitle => "Bilgisayarın tertemiz";
+
+    public virtual string CleanText => "Silinecek bir şey kalmadı.";
 
     public ICommand Scan { get; }
 
@@ -129,6 +146,8 @@ public sealed class ScanPageModel : PageModel
 
     public Selection Selection { get; }
 
+    protected IComputer Computer { get; }
+
     private IEnumerable<FindingRow> Rows => Groups.SelectMany(group => group.Rows);
 
     public override async Task ShowAsync()
@@ -150,7 +169,7 @@ public sealed class ScanPageModel : PageModel
         Stage = ScanStage.Scanning;
         try
         {
-            ShowResults(await _computer.ScanAsync(new Progress<ScanProgress>(ShowProgress), stop.Token));
+            ShowResults(await FindAsync(new Progress<ScanProgress>(ShowProgress), stop.Token));
             await RefreshOpenProgramsAsync();
         }
         catch (OperationCanceledException)
@@ -189,7 +208,14 @@ public sealed class ScanPageModel : PageModel
         Stage = ScanStage.Results;
     }
 
-    private FindingRow CreateRow(Finding finding) => new(finding, _computer, _prompts, IgnoreRow, UpdateSelection);
+    protected virtual Task<ScanResult> FindAsync(IProgress<ScanProgress> progress, CancellationToken cancellation) =>
+        Computer.ScanAsync(progress, cancellation);
+
+    /// <summary>Sonuçların üstündeki büyük yazı ve altındaki özet.</summary>
+    protected virtual (string Total, string Summary) Describe(int count, long bytes) =>
+        (Format.Size(bytes), $"{Format.Number(count)} öğe bulundu");
+
+    private FindingRow CreateRow(Finding finding) => new(finding, Computer, _prompts, IgnoreRow, UpdateSelection);
 
     private async Task DeleteSelectedAsync()
     {
@@ -249,8 +275,9 @@ public sealed class ScanPageModel : PageModel
         FindingRow[] rows = [.. Rows];
         IsClean = rows.Length == 0;
         HasNoCheats = rows.Length > 0 && Groups.All(group => group.Category != FindingCategory.Cheats);
-        Total = Format.Size(rows.Sum(row => row.Finding.Size));
-        Summary = $"{Format.Number(rows.Length)} öğe bulundu";
+        (Total, Summary) = Describe(rows.Length, rows.Sum(row => row.Finding.Size));
+        Raise(nameof(CleanTitle));
+        Raise(nameof(CleanText));
 
         FindingRow[] locked = [.. rows.Where(row => !row.IsSelectable)];
         long lockedBytes = locked.Sum(row => row.Finding.Size);
@@ -281,11 +308,11 @@ public sealed class ScanPageModel : PageModel
             : $"Şu ana kadar: {Format.Number(progress.FoundCount)} öğe, {Format.Size(progress.FoundBytes)}";
     }
 
-    private async Task ReadDrivesAsync() => Drives = [.. (await _computer.ReadDrivesAsync()).Select(drive => new DriveCard(drive))];
+    private async Task ReadDrivesAsync() => Drives = [.. (await Computer.ReadDrivesAsync()).Select(drive => new DriveCard(drive))];
 
     private async Task ReadLastCleanupAsync()
     {
-        CleanupHistory history = await _computer.ReadHistoryAsync();
+        CleanupHistory history = await Computer.ReadHistoryAsync();
         if (history.Recent is not [PastCleanup last, ..])
         {
             LastCleanup = null;
@@ -299,14 +326,14 @@ public sealed class ScanPageModel : PageModel
     }
 
     /// <summary>Kullanıcı tarayıcısını kapatıp döndüyse "program açık" uyarısı kalkar.</summary>
-    private async Task RefreshOpenProgramsAsync()
+    protected async Task RefreshOpenProgramsAsync()
     {
         if (Groups.Count == 0)
         {
             return;
         }
 
-        RunningProcesses running = await _computer.ReadRunningProgramsAsync();
+        RunningProcesses running = await Computer.ReadRunningProgramsAsync();
         foreach (FindingRow row in Rows)
         {
             row.IsProgramOpen = row.Finding.IsBlockedBy(running);

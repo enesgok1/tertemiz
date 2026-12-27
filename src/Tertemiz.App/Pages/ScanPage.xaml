@@ -76,11 +76,11 @@
     <!-- 1. Başlangıç -->
     <ScrollViewer Visibility="{Binding Stage, Converter={ui:ShowIf Is=Ready}}">
       <StackPanel Style="{StaticResource PageBody}">
-        <TextBlock Style="{StaticResource Title}" Text="Bilgisayarında neler birikmiş, bakalım" />
+        <TextBlock Style="{StaticResource Title}" Text="{Binding ReadyTitle}" />
         <TextBlock MaxWidth="640" Margin="0,8,0,0" HorizontalAlignment="Left" Style="{StaticResource Body}"
-                   Text="Hile kalıntıları, kaldırılmış programların artıkları, önbellekler ve gereksiz dosyalar aranır. Sen onaylamadan hiçbir şey silinmez." />
-        <Button Margin="0,24,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{x:Static ui:Glyphs.Broom}" Command="{Binding Scan}"
-                Content="Taramayı başlat" Style="{StaticResource PrimaryLarge}" />
+                   Text="{Binding ReadyText}" />
+        <Button Margin="0,24,0,0" HorizontalAlignment="Left" ui:Icon.Glyph="{Binding Icon}" Command="{Binding Scan}"
+                Content="{Binding ScanText}" Style="{StaticResource PrimaryLarge}" />
         <TextBlock Margin="0,14,0,0" Style="{StaticResource Muted}" Text="{Binding LastCleanup}"
                    Visibility="{Binding LastCleanup, Converter={ui:ShowIf}}" />
         <Border Margin="0,32,0,0" Padding="20,20,20,2" Style="{StaticResource Card}" Visibility="{Binding Drives, Converter={ui:ShowIf}}">
@@ -127,8 +127,8 @@
           <ui:Repeater ItemsSource="{Binding Groups}" />
         </StackPanel>
 
-        <ui:EmptyState AutomationProperties.HeadingLevel="Level1" Title="Bilgisayarın tertemiz" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
-                       Description="Silinecek bir şey kalmadı." Visibility="{Binding IsClean, Converter={ui:ShowIf}}">
+        <ui:EmptyState AutomationProperties.HeadingLevel="Level1" Title="{Binding CleanTitle}" ui:Icon.Glyph="{x:Static ui:Glyphs.Check}"
+                       Description="{Binding CleanText}" Visibility="{Binding IsClean, Converter={ui:ShowIf}}">
           <Button ui:Icon.Glyph="{x:Static ui:Glyphs.Refresh}" Command="{Binding Scan}" Content="Yeniden tara" />
         </ui:EmptyState>
       </StackPanel>

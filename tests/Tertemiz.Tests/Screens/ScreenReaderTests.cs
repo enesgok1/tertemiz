@@ -113,6 +113,10 @@ public sealed class ScreenReaderTests(Ui ui)
     {
         switch (shell.Current)
         {
+            case CheatsPageModel cheats:
+                // Aramayı sayfanın açılışı başlattı.
+                cheats.Groups.ToList().ForEach(group => group.IsExpanded = true);
+                break;
             case ScanPageModel scan:
                 await Ui.RunAsync(scan.Scan);
                 scan.Groups.ToList().ForEach(group => group.IsExpanded = true);

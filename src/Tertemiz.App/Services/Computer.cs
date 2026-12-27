@@ -85,7 +85,23 @@ public sealed class Computer : IComputer
 
     public Task<IReadOnlyList<DriveUsage>> ReadDrivesAsync() => Task.Run(() => DriveUsage.ReadAll(_paths));
 
-    public Task<ScanResult> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellation)
+    public Task<ScanResult> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellation) => RunScannersAsync(
+        [
+            new CheatScanner(),
+            new LeftoverScanner(),
+            new BrokenEntriesScanner(),
+            new JunkScanner(),
+            new OldDownloadsScanner(),
+            new RecycleBinScanner(),
+        ],
+        progress,
+        cancellation);
+
+    public Task<ScanResult> FindCheatsAsync(IProgress<ScanProgress> progress, CancellationToken cancellation) =>
+        RunScannersAsync([new CheatScanner()], progress, cancellation);
+
+    private Task<ScanResult> RunScannersAsync(
+        IReadOnlyList<IScanner> scanners, IProgress<ScanProgress> progress, CancellationToken cancellation)
     {
         var options = new ScanOptions
         {
@@ -93,17 +109,7 @@ public sealed class Computer : IComputer
             DownloadAgeDays = Settings.DownloadAgeDays,
             IgnoredKeys = ReadIgnoredKeys(),
         };
-        return new ScanEngine(
-            _paths,
-            _guard,
-            [
-                new CheatScanner(),
-                new LeftoverScanner(),
-                new BrokenEntriesScanner(),
-                new JunkScanner(),
-                new OldDownloadsScanner(),
-                new RecycleBinScanner(),
-            ]).RunAsync(options, progress, cancellation);
+        return new ScanEngine(_paths, _guard, scanners).RunAsync(options, progress, cancellation);
     }
 
     public Task<RunningProcesses> ReadRunningProgramsAsync() => Task.Run(RunningProcesses.Capture);

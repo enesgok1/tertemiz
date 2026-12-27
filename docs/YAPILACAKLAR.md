@@ -2,7 +2,7 @@
 
 > 📌 Projenin iş listesi. Bir iş bitince kutusunu işaretleyip tarihini yazarım. Kararlar ve gerekçeleri [YOL-HARITASI.md](YOL-HARITASI.md)'de.
 >
-> 🗓️ Son güncelleme: 25 Aralık 2026
+> 🗓️ Son güncelleme: 27 Aralık 2026
 
 ## 🚀 Nasıl açılır
 - **Bu bilgisayarda:** Proje klasöründeki `Tertemiz.exe`'ye çift tıkla.
@@ -26,7 +26,7 @@
 |---|---|
 | 1. 🛡️ Güvenli silme | ✅ Bitti |
 | 2. 🔎 Bulma: hile, kalıntı, gereksiz dosya | ✅ Bitti |
-| 3. 🖥️ Sekiz ekran | ✅ Bitti |
+| 3. 🖥️ Dokuz ekran | ✅ Bitti |
 | 4. 🔔 Hatırlatma | ✅ Bitti |
 | 5. 🏠 Günlük kullanım | ⏳ Sende |
 | 6. ✨ Kusursuza yakın temizleyici | 🟡 Sürüyor |
@@ -59,6 +59,7 @@
 🎯 **Bitti sayılması için:** Gerçek bilgisayarda bulunan her öğe tek tek incelendi, kurulu programa ait olan önerilmiyor.
 - [x] Hile kalıntıları: program, sürücü, kayıt, başlangıç; "Kesin", "Muhtemel", "Şüpheli" ayrımı (24.12.2026)
 - [x] Rob Run hileleri: oyunun adıyla birlikte hile, menü, ESP, nişan yardımı gibi sözcük geçen dosyalar bulunur; oyunun kendisine dokunulmaz (27.12.2026)
+- [x] "Hile kalıntıları" sekmesi: tıklayınca yalnızca hileleri arar, bulduklarını listeler (27.12.2026)
 - [x] Kaldırılmış programların klasörleri (24.12.2026)
 - [x] Bozuk kısayollar, başlangıç ve kaldırma kayıtları, hizmetler, görevler (24.12.2026)
 - [x] Windows, tarayıcı, program, ekran kartı ve yazılım önbellekleri (24.12.2026)

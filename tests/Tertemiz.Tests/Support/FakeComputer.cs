@@ -23,6 +23,9 @@ internal sealed class FakeComputer : IComputer
     /// <summary>Başlatılan tarama sayısı.</summary>
     public int Scans { get; private set; }
 
+    /// <summary>Başlatılan hile araması sayısı.</summary>
+    public int CheatScans { get; private set; }
+
     public bool IsElevated { get; set; } = true;
 
     public AppSettings Settings { get; } = new();
@@ -124,6 +127,14 @@ internal sealed class FakeComputer : IComputer
         progress.Report(new ScanProgress("Eski program kalıntıları aranıyor", 1, 4, 3L << 30, 12));
         await WaitAsync(cancellation);
         return Scan;
+    }
+
+    public async Task<ScanResult> FindCheatsAsync(IProgress<ScanProgress> progress, CancellationToken cancellation)
+    {
+        CheatScans++;
+        progress.Report(new ScanProgress("Hile kalıntıları aranıyor", 1, 2, 0, 0));
+        await WaitAsync(cancellation);
+        return Scan with { Findings = [.. Scan.Findings.Where(finding => finding.Category == FindingCategory.Cheats)] };
     }
 
     public Task<RunningProcesses> ReadRunningProgramsAsync() => Task.FromResult(new RunningProcesses(RunningPrograms, []));

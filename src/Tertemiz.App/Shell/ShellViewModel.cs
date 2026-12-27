@@ -17,6 +17,7 @@ public sealed class ShellViewModel : Observable
         Pages =
         [
             new ScanPageModel(computer, Prompts, Flow),
+            new CheatsPageModel(computer, Prompts, Flow),
             new LargeFilesPageModel(computer, Prompts, Flow),
             new DuplicatesPageModel(computer, Prompts, Flow),
             new ProgramsPageModel(computer, Prompts, Flow),
@@ -79,7 +80,7 @@ public sealed class ShellViewModel : Observable
     public void Resume(PageKind kind)
     {
         Open(kind);
-        if (Current is ScanPageModel scan)
+        if (Current is ScanPageModel { Stage: ScanStage.Ready } scan)
         {
             scan.Scan.Execute(null);
         }

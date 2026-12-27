@@ -12,6 +12,7 @@ Projenin hafızası. Her önemli karar tarihiyle ve gerekçesiyle buraya yazıl�
 - **İnternete hiç çıkmaz (2026-12-24):** Program dosya adlarını ve kurulu programları görüyor; hiçbiri dışarı gitmez. Bedeli: Kendiliğinden güncelleme ve çevrim içi hile listesi yok, yeni hile adları yeni sürümle gelir.
 - **Hedef: kusursuza yakın temizleyici (2026-12-25, sahibin kararı):** Yeni özellikten önce doğruluk ölçülür ve iyileştirilir. Bellek temizleyici, kayıt defteri temizleyici ve "FPS artırıcı" yine eklenmez: ölçülebilir faydaları yok.
 - **Her öneri kendini açıklar (2026-12-25, sahibin isteği):** Satırda nedir, neden önerildi ve silersen ne olur yazar; geri alınıp alınamayacağı da söylenir. Teknik sözcük geçmez. Bedeli: satırlar uzadı, listede daha çok kaydırılır.
+- **Hile kalıntılarının ayrı sekmesi var (2026-12-27, sahibin isteği):** Sekmeye ilk tıklamada yalnızca hileler aranır, sonuç "Yeniden tara" denene kadar kalır. Temizlik sayfası da hileleri bulmaya devam eder. Bedeli: aynı öğe iki sayfada görünebilir.
 
 **Silme**
 - **Üç yöntem (2026-12-24):** Yeniden oluşan dosyalar kalıcı silinir (yer hemen açılsın). Kalıntılar 30 gün karantinada bekler (yanlışsa geri gelsin). Kişisel olabilecek dosyalar Geri Dönüşüm Kutusu'na gider.
@@ -28,7 +29,7 @@ Projenin hafızası. Her önemli karar tarihiyle ve gerekçesiyle buraya yazıl�
 ## Aşamalar
 1. [x] Güvenli silme: son kapı, karantina, geçmiş (2026-12-24)
 2. [x] Bulma: hile, kalıntı, bozuk kayıt, gereksiz dosya, büyük dosya, kopya, açılış, koruma (2026-12-24)
-3. [x] Ekranlar: yedi sayfa, koyu ve açık tema, büyük yazı, ekran okuyucu (2026-12-24)
+3. [x] Ekranlar: dokuz sayfa, koyu ve açık tema, büyük yazı, ekran okuyucu (2026-12-24)
 4. [x] Hatırlatma: gerçek masaüstünde görüldü (2026-12-24); 19:00 görevini Windows'un kendisinin başlatması henüz denenmedi
 5. [ ] Günlük kullanım: yanlış öneri ve eksikler toplanır
 6. [ ] Kusursuza yakın temizleyici: seçilen özellikler ve iyileştirmeler
