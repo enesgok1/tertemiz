@@ -24,6 +24,8 @@ public sealed class CheatNamesTests
     [InlineData("AutoClicker-3.0", "Otomatik tıklayıcı")]
     [InlineData("[unknowncheats.me]_esp_base", "UnknownCheats")]
     [InlineData("Solara", "Solara")]
+    [InlineData("Rob-Run-Menu-main", "Rob Run Menu")]
+    [InlineData("RobRunMenu_v2", "Rob Run Menu")]
     public void Bilinen_araç_adının_değişik_yazımlarından_tanınır(string name, string tool)
     {
         Assert.Equal(tool, CheatCatalog.Find(name)?.Name);
@@ -47,9 +49,29 @@ public sealed class CheatNamesTests
     [InlineData("zula hileleri")]
     [InlineData("SoftAim")]
     [InlineData("dll-injector")]
+    [InlineData("rob-run-esp")]
+    [InlineData("RobRun External")]
+    [InlineData("ROB RUN Trainer v1.2")]
+    [InlineData("robrunaim")]
+    [InlineData("robrun_loader")]
     public void Listede_olmayan_hile_adındaki_sözcüklerden_tanınır(string name)
     {
         Assert.True(CheatWords.Rate(name).Score >= NameRating.Suspicious, name);
+    }
+
+    [Theory]
+    [InlineData("Rob-Run-Cheat")]
+    [InlineData("robrun-cheat")]
+    [InlineData("robruncheat")]
+    [InlineData("Rob-Run-Hack-Menu")]
+    [InlineData("Rob-Run-Cheats-2026-Mod-Menu")]
+    [InlineData("rob run hile")]
+    public void Rob_Run_hilesi_oyunun_adıyla_birlikte_muhtemel_sayılır(string name)
+    {
+        NameRating rating = CheatWords.Rate(name);
+
+        Assert.True(rating.Score >= NameRating.Likely, name);
+        Assert.Contains("robrun", rating.Words);
     }
 
     [Theory]
@@ -90,6 +112,9 @@ public sealed class CheatNamesTests
     [InlineData("RAGE Multiplayer")]
     [InlineData("RAGEMP")]
     [InlineData("Rob Run")]
+    [InlineData("ROB RUN_Data")]
+    [InlineData("RobRun Setup")]
+    [InlineData("Rob Run Cheat Detector")]
     [InlineData("Capcom")]
     [InlineData("Watch Dogs")]
     [InlineData("Achilles")]

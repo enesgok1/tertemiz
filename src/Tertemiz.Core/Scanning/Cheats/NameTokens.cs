@@ -7,7 +7,7 @@ internal static class NameTokens
 {
     /// <summary>Bitişik yazılan adları ayırmak için, uzundan kısaya: "csgoaimbot" → csgo + aimbot.</summary>
     private static readonly string[] GluedGames =
-        ["counterstrike", "overwatch", "valorant", "fortnite", "minecraft", "warzone", "wolfteam", "roblox", "tarkov", "fivem", "csgo", "pubg", "valo", "zula"];
+        ["counterstrike", "overwatch", "valorant", "fortnite", "minecraft", "warzone", "wolfteam", "roblox", "tarkov", "fivem", "robrun", "csgo", "pubg", "valo", "zula"];
 
     /// <summary>
     /// Adın sözcükleri ve yan yana iki, üç sözcüğün birleşimi. Böylece "wall hack", "WallHack", "no-recoil" ve "CS2"

@@ -43,7 +43,7 @@ internal static class CheatWords
     private static readonly HashSet<string> Shooters = new(StringComparer.Ordinal)
     {
         "cs2", "csgo", "counterstrike", "valorant", "valo", "pubg", "fortnite", "fivem", "warzone", "tarkov", "r6", "r6s",
-        "overwatch", "dayz", "zula", "wolfteam",
+        "overwatch", "dayz", "zula", "wolfteam", "robrun",
     };
 
     /// <summary>Oyun adı olabileceği gibi başka anlamı da olan sözcükler (Rust dili, Apex veri aracı).</summary>

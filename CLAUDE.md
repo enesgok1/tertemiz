@@ -24,7 +24,7 @@ C# + .NET 10 + WPF, çalışma anında üçüncü taraf paketi yok. Kod adları 
 ## Doğrulama kapısı
 | Ne zaman | Komut (Git Bash, proje kökünde) | Neyi yakalar |
 |---|---|---|
-| Her commit'ten önce | `bash araclar/denetle.sh` | Derleme (uyarı da hata sayılır), 1.108 test (dört ekran parçası aynı anda), yazım biçimi. "Hepsi temiz" demeli, yaklaşık 15 sn |
+| Her commit'ten önce | `bash araclar/denetle.sh` | Derleme (uyarı da hata sayılır), 1.124 test (dört ekran parçası aynı anda), yazım biçimi. "Hepsi temiz" demeli, yaklaşık 15 sn |
 | Tek konu | `denetle.sh`'deki `dotnet test` satırı + `--filter "FullyQualifiedName~SafeDeleterTests"` | Hızlı döngü |
 | Ekran değişince | `export TERTEMIZ_GORUNTU="$(cygpath -w "$PWD/goruntuler")"` ile testler | Her ekranın PNG'si (koyu, açık, dar, büyük yazı). **Açıp bakılır** |
 | Teslimden önce | `cmd //c '.\derle.cmd' < /dev/null` | Testler + kökte yeni `Tertemiz.exe` |
@@ -95,11 +95,11 @@ Başka projelerde de geçerli olanlar: `~/.claude/skills/DERSLER.md` → "Window
 
 **Hile adları:** yeni kelime eklemeden önce `CheatNamesTests`'teki "hile sanılmamalı" listesine bak (oyun korumaları, bağlantı araçları, "hack" geçen masum adlar). Yeni masum ad çıkarsa önce oraya kırmızı test.
 
-## Testler: 1.108 (25.12.2026)
+## Testler: 1.124 (27.12.2026)
 | Klasör | Sayı | Neyi doğrular |
 |---|---|---|
 | Safety | 186 | Yasak yerler, silme, taşıma, bağlantılar, hard link, yarış durumları |
-| Scanning | 203 | Tarayıcılar, hile adları (98), eşikler, önerilerin anlaşılır açıklanması |
+| Scanning | 219 | Tarayıcılar, hile adları (114), eşikler, önerilerin anlaşılır açıklanması |
 | Screens | 214 | Sekiz sayfa × görünümler, silme akışı, ekran okuyucu, hatırlatma penceresi, baştan sona yolculuk |
 | Cleaning, Files | 127 | Plan, karantina ve geri yükleme, geçmiş; büyük dosya, kopya, dokunulmayacak dosyalar |
 | Programs, Space | 115 | Program listesi, kaldırma, geride kalanlar; yer haritası, büyüme, doluluk, Windows artıkları |

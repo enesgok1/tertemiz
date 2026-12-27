@@ -130,6 +130,9 @@ internal static class CheatCatalog
         new("Eulen", CheatKind.Cheat, "eulen") { IsAmbiguous = true },
         new("skript.gg", CheatKind.Cheat, "skriptgg") { IsAmbiguous = true },
 
+        // Rob Run: ötekiler adındaki sözcüklerden tanınır, "menu" ise tek başına bir şey anlatmaz.
+        new("Rob Run Menu", CheatKind.Cheat, "robrunmenu") { IsAmbiguous = true },
+
         // Roblox
         new("JJSploit", CheatKind.Cheat, "jjsploit"),
         new("Synapse X", CheatKind.Cheat, "synapsex"),

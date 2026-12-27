@@ -58,6 +58,7 @@
 ## 2️⃣ Bulma
 🎯 **Bitti sayılması için:** Gerçek bilgisayarda bulunan her öğe tek tek incelendi, kurulu programa ait olan önerilmiyor.
 - [x] Hile kalıntıları: program, sürücü, kayıt, başlangıç; "Kesin", "Muhtemel", "Şüpheli" ayrımı (24.12.2026)
+- [x] Rob Run hileleri: oyunun adıyla birlikte hile, menü, ESP, nişan yardımı gibi sözcük geçen dosyalar bulunur; oyunun kendisine dokunulmaz (27.12.2026)
 - [x] Kaldırılmış programların klasörleri (24.12.2026)
 - [x] Bozuk kısayollar, başlangıç ve kaldırma kayıtları, hizmetler, görevler (24.12.2026)
 - [x] Windows, tarayıcı, program, ekran kartı ve yazılım önbellekleri (24.12.2026)
