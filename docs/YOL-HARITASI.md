@@ -28,7 +28,7 @@ Projenin hafızası. Her önemli karar tarihiyle ve gerekçesiyle buraya yazıl�
 - **Üçüncü taraf paketi yok (2026-12-24):** Silme yetkisi olan bir programda başkasının kodu risk.
 - **Hatırlatma kapalı gelir, sürekli çalışan parça yok (2026-12-24; 2026-12-28'de sahip "kalsın" dedi):** Açılırsa haftada ya da ayda bir 19:00'da Windows başlatır, iş bitince kapanır.
 - **Hatırlatma kendi penceresiyle gelir (2026-12-24):** Sahibin bilgisayarında Windows bildirimleri kapalı; Windows bildirimi hiç görünmüyordu. Köşedeki küçük pencere yazılan yeri elinden almaz, oyun ya da film başlarsa çekilir. Bedeli: Windows'un "Rahatsız etme" kipini bilmez.
-- **GitHub'da özel depoda yedekli (2026-12-28, sahibin onayı):** `enesgok1/tertemiz`, yalnızca sahip görür. Gerekçe: disk bozulursa kod kaybolmasın. Her gönderim yine sahibin onayıyla.
+- **GitHub'da herkese açık (2026-12-28, sahibin isteği; aynı gün önce özel depo olarak açılmıştı):** `enesgok1/tertemiz`. Gerekçe: arkadaşı programı indirebilsin. Tek başına çalışan exe, Releases sayfasında (v1.0.0). Bedeli: kod, belgeler ve commit'lerdeki e-posta herkese görünür; belgelere kişisel bilgi yazılmaz. Her gönderim yine sahibin onayıyla.
 
 ## Aşamalar
 1. [x] Güvenli silme: son kapı, karantina, geçmiş (2026-12-24)
