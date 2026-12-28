@@ -26,7 +26,7 @@
 |---|---|
 | 1. 🛡️ Güvenli silme | ✅ Bitti |
 | 2. 🔎 Bulma: hile, kalıntı, gereksiz dosya | ✅ Bitti |
-| 3. 🖥️ Dokuz ekran | ✅ Bitti |
+| 3. 🖥️ On ekran | ✅ Bitti |
 | 4. 🔔 Hatırlatma | ✅ Bitti |
 | 5. 🏠 Günlük kullanım | ⏳ Sende |
 | 6. ✨ Kusursuza yakın temizleyici | 🟡 Sürüyor |
@@ -37,12 +37,7 @@
 
 ## 🧭 Bekleyen kararlar
 
-1. **🔔 Hatırlatma**
-   - Neyi etkiliyor: Kapalı geliyor. Açarsan haftada ya da ayda bir akşam 19:00'da kendisi bakar, hile kalıntısı ya da en az 1 GB gereksiz dosya bulursa köşede haber verir.
-   - Önerim: "Ayda bir". Ayarlar sayfasından açılır.
-2. **🏷️ Ad**
-   - Neyi etkiliyor: "Tertemiz" adını ben seçtim; pencere, simge ve dosya adında geçiyor.
-   - Önerim: Kalsın. Başka bir ad istersen kısa sürede değişir.
+Şu an bekleyen karar yok.
 
 ## 1️⃣ Güvenli silme
 🎯 **Bitti sayılması için:** Hatalı bir öneri bile Windows'a, kişisel klasörlere ve kurulu programlara zarar veremez.
@@ -90,11 +85,11 @@
 - [x] 📦 Programlar sayfası: kaldırma ve ardından geride kalanları arama (25.12.2026)
 - [x] 🖥️ Masaüstüne ve Başlat'a kısayol (25.12.2026)
 - [x] 🦠 Koruma sayfasında virüs geçmişi (25.12.2026)
-- [ ] 🗺️ Yer haritası, doluluk takibi, disk sağlığı, Windows artıkları: hesaplayan kısmı hazır, ekranı yapılacak
+- [x] 🗺️ Yer haritası sayfası: diski klasör klasör gösterir, ne büyüdüğünü ve diskin sağlığını söyler, Windows'un tuttuğu yerleri açıklar (28.12.2026)
 - [ ] 🔧 Koruma sayfasında tek dokunuşla düzeltme
 - [ ] 🧩 Tarayıcı eklentilerini gösterme
 
-### 💡 Önerdiğim iyileştirmeler (sırasıyla)
+### 💡 İyileştirmeler (sırasıyla; hepsini 28.12.2026'da onayladın)
 - [ ] Başarı karnesi: içine bilerek kalıntı konmuş deneme bilgisayarında yakalama ve yanlış öneri oranı
 - [ ] "Bu öneri yanlış" düğmesi: yalnızca bu bilgisayara not alır
 - [ ] Bilinen tehlikeli sürücüler listesi
@@ -109,6 +104,7 @@ Testlerde çalışıyorlar ama gerçek hayatta denemek için uygun durum olmadı
 - Virüs taramasının atladığı bir yeri listeden kaldırma (bu bilgisayarda böyle bir yer yok)
 - Hızlı virüs taramasının gerçek bir tehdit bulması
 - Adres yönlendirmesini kapatma (gerçek dosyada denenmedi)
+- Yer haritası sayfasından hazırda bekletmeyi kapatma ve yeniden açma
 - İki ayrı disk arasında karantinaya alma ve geri yükleme
 - 19:00 hatırlatmasını Windows'un kendisinin başlatması
 - "Yönetici olarak yeniden başlat" düğmesinin Windows onayından geçmesi (artık denenebilir)

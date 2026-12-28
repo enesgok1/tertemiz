@@ -6,27 +6,6 @@
              xmlns:ui="clr-namespace:Tertemiz.App.Controls">
 
   <UserControl.Resources>
-    <DataTemplate DataType="{x:Type pages:DriveCard}">
-      <StackPanel Margin="0,0,0,18">
-        <Grid Margin="0,0,0,8">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Style="{StaticResource Strong}" Text="{Binding Name}" />
-          <TextBlock Grid.Column="1" Margin="16,0,0,0" Style="{StaticResource Muted}" Text="{Binding Text}" />
-        </Grid>
-        <ProgressBar x:Name="Fill" AutomationProperties.Name="{Binding Announcement}" Value="{Binding Ratio, Mode=OneWay}" />
-        <ui:Banner Margin="0,8,0,0" Style="{StaticResource Note}" Text="Neredeyse dolu. Bu disk dolarsa Windows yavaşlar, güncellemeler yer bulamaz."
-                   Tone="Warn" Visibility="{Binding IsNearlyFull, Converter={ui:ShowIf}}" />
-      </StackPanel>
-      <DataTemplate.Triggers>
-        <DataTrigger Binding="{Binding IsNearlyFull}" Value="True">
-          <Setter TargetName="Fill" Property="Foreground" Value="{DynamicResource Warn}" />
-        </DataTrigger>
-      </DataTemplate.Triggers>
-    </DataTemplate>
-
     <!-- Başlık ve altındaki öneriler. -->
     <DataTemplate DataType="{x:Type pages:FindingGroup}">
       <Border Margin="0,0,0,12" Padding="0" Style="{StaticResource Card}">

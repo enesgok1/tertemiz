@@ -69,3 +69,7 @@ Otomatik yüklenmez. Çözülmüş önemli hatalar ve ölçümler. İlgili koda 
 | Arka plan taraması | 7,3 sn, 13,8 sn işlemci süresi (iki çekirdek, boşta önceliği) |
 | Windows'un "arka plan kipi" ile | 6,8–8,1 sn ama 31–51 sn işlemci süresi; bu yüzden kullanılmıyor |
 | Derlenmiş boyut | 1,2 MB; .NET'i içinde taşıyan sürüm 59 MB |
+
+## Yer haritası gerçek disklerde (28.12.2026)
+- Yönetici olmadan: C: (SSD) 16,6 sn, 1.986.929 dosya, 161 klasör okunamadı, 43,1 GB dosyalarda görünmüyor. D: (sabit disk) 216 sn, 671.493 dosya, 1 GB görünmüyor.
+- Hazırda bekletme bu bilgisayarda kapalı ama `hiberfil.sys` (6,5 milyar bayt) nisandan beri duruyor. `powercfg /a` da "kapalı" diyor; ekran bunu "dosyası kalmış" diye gösterir, silmeyi denemek sahibin onayında.

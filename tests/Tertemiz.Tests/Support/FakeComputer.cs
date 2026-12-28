@@ -1,3 +1,4 @@
+using System.IO;
 using Tertemiz.App.Services;
 using Tertemiz.Core.Cleaning;
 using Tertemiz.Core.Files;
@@ -8,6 +9,7 @@ using Tertemiz.Core.Safety;
 using Tertemiz.Core.Scanning;
 using Tertemiz.Core.Security;
 using Tertemiz.Core.Settings;
+using Tertemiz.Core.Space;
 using Tertemiz.Core.Startup;
 
 namespace Tertemiz.Tests.Support;
@@ -59,6 +61,10 @@ internal sealed class FakeComputer : IComputer
     public IReadOnlyList<StartupInfo> Startup { get; set; } = [];
 
     public IReadOnlyList<ProgramUsage> Programs { get; set; } = [];
+
+    public SpaceOverview Space { get; set; } = new([], [], new WindowsSpace(0, new Hibernation(false, 0), 0));
+
+    public ComparedMap? Map { get; set; }
 
     /// <summary>Kurulu programlar; bekletmek ya da hata verdirmek için başka bir görev verilir.</summary>
     public Task<AppList> Apps { get; set; } = Task.FromResult(AppList.Empty);
@@ -224,6 +230,28 @@ internal sealed class FakeComputer : IComputer
         progress.Report(new SearchProgress("İçerikler karşılaştırılıyor", 0.4, 84_200));
         await WaitAsync(cancellation);
         return Duplicates;
+    }
+
+    public async Task<SpaceOverview> ReadSpaceAsync()
+    {
+        await WaitAsync(CancellationToken.None);
+        return Space;
+    }
+
+    public async Task<ComparedMap> MapDriveAsync(DriveUsage drive, IProgress<SearchProgress> progress, CancellationToken cancellation)
+    {
+        Calls.Add("harita: " + drive.Name);
+        progress.Report(new SearchProgress("Klasörler ölçülüyor", 0.4, 84_200));
+        await WaitAsync(cancellation);
+        return Map ?? throw new IOException("deneme");
+    }
+
+    public string? DescribePlace(string path) => path == @"C:\Windows" ? "Windows'un kendisi." : null;
+
+    public Task<Hibernation> SetHibernationAsync(bool isOn)
+    {
+        bool succeeds = Record($"hazırda bekletme: {(isOn ? "açık" : "kapalı")}");
+        return Task.FromResult(succeeds ? new Hibernation(isOn, isOn ? 6L << 30 : 0) : Space.Windows.Hibernation);
     }
 
     public async Task<AppList> ReadAppsAsync(IProgress<double> progress)

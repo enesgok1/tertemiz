@@ -24,11 +24,11 @@ C# + .NET 10 + WPF, çalışma anında üçüncü taraf paketi yok. Kod adları 
 ## Doğrulama kapısı
 | Ne zaman | Komut (Git Bash, proje kökünde) | Neyi yakalar |
 |---|---|---|
-| Her commit'ten önce | `bash araclar/denetle.sh` | Derleme (uyarı da hata sayılır), 1.139 test (dört ekran parçası aynı anda), yazım biçimi. "Hepsi temiz" demeli, yaklaşık 15 sn |
+| Her commit'ten önce | `bash araclar/denetle.sh` | Derleme (uyarı da hata sayılır), 1.164 test (dört ekran parçası aynı anda), yazım biçimi. "Hepsi temiz" demeli, yaklaşık 15 sn |
 | Tek konu | `denetle.sh`'deki `dotnet test` satırı + `--filter "FullyQualifiedName~SafeDeleterTests"` | Hızlı döngü |
 | Ekran değişince | `export TERTEMIZ_GORUNTU="$(cygpath -w "$PWD/goruntuler")"` ile testler | Her ekranın PNG'si (koyu, açık, dar, büyük yazı). **Açıp bakılır** |
 | Teslimden önce | `cmd //c '.\derle.cmd' < /dev/null` | Testler + kökte yeni `Tertemiz.exe` |
-| Ardından | `tests/Tertemiz.SmokeTest/bin/Debug/net10.0-windows/Tertemiz.SmokeTest.exe`, bir de `--normal-kullanici` ile | Gerçek exe görünmez masaüstünde açılır, taranır, dokuz sayfa gezilir, hatırlatma denenir. Hiçbir şey silmez |
+| Ardından | `tests/Tertemiz.SmokeTest/bin/Debug/net10.0-windows/Tertemiz.SmokeTest.exe`, bir de `--normal-kullanici` ile | Gerçek exe görünmez masaüstünde açılır, taranır, on sayfa gezilir (yer haritası sayfası açılır ama disk ölçülmez), hatırlatma denenir. Hiçbir şey silmez |
 
 - `Tertemiz.exe` açıkken derleme ve deneme çalışmaz: önce süreç var mı bak. **Sahibin açtığı programı kapatma, söyle.**
 - **Gerçek bilgisayarda silme denenmez.** Silme testleri yalnızca `Sandbox`'ın kurduğu geçici klasörde. Gerçek bilgisayarda yalnızca tarama.
@@ -51,7 +51,7 @@ src/Tertemiz.Core      arayüzsüz iş mantığı
   Safety/              PathGuard, RegistryGuard, SafeDeleter, SafeMover, FolderCrawler
   Cleaning/            CleanupPlan, CleanupEngine, QuarantineStore, HistoryStore
   Programs/            kurulu programlar, kaldırma, kaldırınca geride kalanlar
-  Space/               yer haritası, büyüme ve doluluk kaydı, Windows artıkları, hazırda bekletme (ekranı henüz yok)
+  Space/               yer haritası, büyüme ve doluluk kaydı, Windows artıkları, hazırda bekletme
   Security/ Startup/   Koruma ve Açılış sayfalarının denetimleri
   Settings/ Platform/  ayarlar ve hatırlatma görevi; Windows çağrıları (Win32.cs)
 src/Tertemiz.App       WPF: Pages (sayfa modeli + görünüm), Shell (pencere, silme akışı), Controls, Theme, Services
@@ -66,7 +66,9 @@ tests/Tertemiz.SmokeTest  derlenmiş exe'yi görünmez masaüstünde kullanır
 - `SafeDeleter` dosyayı tek başına açabilirse siler (kullanımdaki dosya atlanır), bağlantıların (junction) içine girmez. Aynı diskte başka yere çıkan yol kabul edilmez; yalnızca başka diske taşınmış klasör kabul edilir.
 - **Karantina ve yetki:** yönetici olarak açıkken kayıt `%ProgramData%\Tertemiz\Karantina`'ya (yalnızca yönetici yazar), değilse `%LOCALAPPDATA%\Tertemiz\Karantina`'ya. Kullanıcı karantinasını her program değiştirebilir, bu yüzden **yönetici olarak açıkken oradan sisteme (HKLM, hizmet, görev) kayıt yazılmaz.**
 - **Hatırlatma:** Görev Zamanlayıcı'daki `\Tertemiz hatırlatma` 19:00'da `Tertemiz.exe --hatirlat` başlatır; sürekli çalışan süreç yok. Düşük öncelik ve iki çekirdekle tarar, oyun ya da film bitene ve biri bilgisayarın başına gelene kadar bekler, köşede kendi küçük penceresini gösterir. Ne zaman kapanılacağına `Session` karar verir (`OnExplicitShutdown`).
-- **Arayüz:** `ShellViewModel` dokuz sayfa modelini tutar, `App.xaml` modeli görünüme eşler. "Hile kalıntıları" (`CheatsPageModel`) Temizlik sayfasının görünümünü kullanır, yalnızca hile tarayıcısını çalıştırır ve ilk açılışta kendisi arar. Renk yalnızca `Theme/Dark.xaml` ve `Light.xaml`'deki adlarla (`DynamicResource`); `ThemeTests` kontrastı 4,5:1 (şekil 3:1) altında bırakmaz.
+- **Arayüz:** `ShellViewModel` on sayfa modelini tutar, `App.xaml` modeli görünüme eşler. "Hile kalıntıları" (`CheatsPageModel`) Temizlik sayfasının görünümünü kullanır, yalnızca hile tarayıcısını çalıştırır ve ilk açılışta kendisi arar. Renk yalnızca `Theme/Dark.xaml` ve `Light.xaml`'deki adlarla (`DynamicResource`); `ThemeTests` kontrastı 4,5:1 (şekil 3:1) altında bırakmaz.
+- **Yer haritası:** `SpacePageModel` yalnızca gösterir, dosya silmez. Yönetici haritası ayrı dosyada (`harita-C-yonetici.json`) durur: ikisi karşılaştırılırsa sahte büyüme çıkar. Doluluk, program her açıldığında `MaintainAsync` ile `doluluk.json`'a yazılır.
+- **Uzun dosya işi:** ilerleme ve "Durdur" `SearchStatus`'ta, görünümü `SearchingView`.
 
 ## Kırılma noktaları
 Başka projelerde de geçerli olanlar: `~/.claude/skills/DERSLER.md` → "Windows masaüstü programı".
@@ -95,14 +97,14 @@ Başka projelerde de geçerli olanlar: `~/.claude/skills/DERSLER.md` → "Window
 
 **Hile adları:** yeni kelime eklemeden önce `CheatNamesTests`'teki "hile sanılmamalı" listesine bak (oyun korumaları, bağlantı araçları, "hack" geçen masum adlar). Yeni masum ad çıkarsa önce oraya kırmızı test.
 
-## Testler: 1.139 (27.12.2026)
+## Testler: 1.164 (28.12.2026)
 | Klasör | Sayı | Neyi doğrular |
 |---|---|---|
 | Safety | 186 | Yasak yerler, silme, taşıma, bağlantılar, hard link, yarış durumları |
 | Scanning | 219 | Tarayıcılar, hile adları (114), eşikler, önerilerin anlaşılır açıklanması |
-| Screens | 229 | Dokuz sayfa × görünümler, silme akışı, ekran okuyucu, hatırlatma penceresi, baştan sona yolculuk |
+| Screens | 253 | On sayfa × görünümler, silme akışı, ekran okuyucu, hatırlatma penceresi, baştan sona yolculuk |
 | Cleaning, Files | 127 | Plan, karantina ve geri yükleme, geçmiş; büyük dosya, kopya, dokunulmayacak dosyalar |
-| Programs, Space | 115 | Program listesi, kaldırma, geride kalanlar; yer haritası, büyüme, doluluk, Windows artıkları |
+| Programs, Space | 116 | Program listesi, kaldırma, geride kalanlar; yer haritası, büyüme, doluluk, Windows artıkları |
 | Platform, Security, Startup, Settings | 175 | Windows okuyucuları, disk sağlığı, koruma kuralları, açılış önerileri, ayarlar |
 | Launch, Inventory, Text, Privacy | 88 | Açılış ve tek pencere, hatırlatma, envanter, metin biçimi, ağ yasağı |
 

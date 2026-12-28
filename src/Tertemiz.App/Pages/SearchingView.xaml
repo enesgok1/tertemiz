@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="clr-namespace:Tertemiz.App.Controls">
 
-  <!-- Dosya araması sürerken görünen ilerleme. Bağlamı: FileSearchModel. -->
+  <!-- Dosya araması ya da yer haritası sürerken görünen ilerleme. Bağlamı: SearchStatus. -->
   <StackPanel MaxWidth="460" Margin="28" VerticalAlignment="Center">
     <TextBlock ui:Live.Text="{Binding Activity}" Style="{StaticResource LoneHeading}" />
     <ProgressBar Margin="0,20,0,12" AutomationProperties.Name="Arama ilerlemesi" IsIndeterminate="{Binding IsCounting}"

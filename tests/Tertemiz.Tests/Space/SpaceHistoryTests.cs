@@ -13,7 +13,7 @@ public sealed class SpaceHistoryTests : IDisposable
     private readonly Sandbox _sandbox = new();
     private readonly SpaceHistory _history;
 
-    public SpaceHistoryTests() => _history = new SpaceHistory(_sandbox.Paths);
+    public SpaceHistoryTests() => _history = new SpaceHistory(_sandbox.Paths, isElevated: false);
 
     public void Dispose() => _sandbox.Dispose();
 
@@ -97,6 +97,18 @@ public sealed class SpaceHistoryTests : IDisposable
         Assert.Null(_history.FindBaseline(Map(0)));
         _history.Add(Map(3));
         Assert.Equal(3, DaysToBaseline(Map(0)));
+    }
+
+    /// <summary>Yönetici daha çok klasör görür; karşılaştırılsalar hiç büyümemiş klasör "büyüdü" görünürdü.</summary>
+    [Fact]
+    public void Yonetici_haritasi_normal_haritayla_karsilastirilmaz()
+    {
+        _history.Add(Map(10));
+        var elevated = new SpaceHistory(_sandbox.Paths, isElevated: true);
+
+        Assert.Null(elevated.FindBaseline(Map(0)));
+        elevated.Add(Map(5));
+        Assert.Equal(10, DaysToBaseline(Map(0)));
     }
 
     [Fact]

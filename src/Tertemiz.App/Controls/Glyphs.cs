@@ -17,6 +17,7 @@ public static class Glyphs
     public const string Bug = "\uEBE8";
     public const string Check = "\uE73E";
     public const string ChevronDown = "\uE70D";
+    public const string ChevronRight = "\uE76C";
     public const string Chip = "\uE950";
     public const string Close = "\uE711";
     public const string Code = "\uE943";
@@ -37,6 +38,7 @@ public static class Glyphs
     public const string OpenFolder = "\uE838";
     public const string OpenOutside = "\uE8A7";
     public const string Picture = "\uE8B9";
+    public const string PieChart = "\uEB05";
     public const string Power = "\uE7E8";
     public const string Refresh = "\uE72C";
     public const string Search = "\uE721";
@@ -45,6 +47,7 @@ public static class Glyphs
     public const string Sleep = "\uE708";
     public const string Stop = "\uE71A";
     public const string Undo = "\uE7A7";
+    public const string Up = "\uE74A";
     public const string Video = "\uE714";
     public const string Warning = "\uE7BA";
     public const string Windows = "\uE770";

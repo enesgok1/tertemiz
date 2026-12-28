@@ -26,7 +26,6 @@ public sealed record ListHead(FileSearchModel Page);
 public abstract class FileSearchModel : PageModel
 {
     private readonly CleanupFlow _flow;
-    private CancellationTokenSource? _stop;
     private bool _isSelecting;
 
     protected FileSearchModel(PageKind kind, string title, string icon, IComputer computer, Prompts prompts, CleanupFlow flow)
@@ -37,7 +36,6 @@ public abstract class FileSearchModel : PageModel
         _flow = flow;
         Selection = new Selection(DeleteSelectedAsync);
         Search = new AsyncCommand(SearchAsync);
-        Stop = new Command(() => _stop?.Cancel());
         Restart = new Command(() => Stage = SearchStage.Ready);
     }
 
@@ -49,37 +47,10 @@ public abstract class FileSearchModel : PageModel
 
     public ICommand Search { get; }
 
-    public ICommand Stop { get; }
-
     /// <summary>Sonuçlardan seçeneklere döner.</summary>
     public ICommand Restart { get; }
 
-    /// <summary>Arama sürerken yapılan iş.</summary>
-    public string Activity
-    {
-        get;
-        private set => Set(ref field, value);
-    } = "";
-
-    public double Progress
-    {
-        get;
-        private set => Set(ref field, value);
-    }
-
-    /// <summary>Dosyalar sayılıyor; toplam henüz belli olmadığı için oran gösterilemez.</summary>
-    public bool IsCounting
-    {
-        get;
-        private set => Set(ref field, value);
-    }
-
-    /// <summary>"120.000 dosyaya bakıldı" gibi.</summary>
-    public string FilesSeen
-    {
-        get;
-        private set => Set(ref field, value);
-    } = "";
+    public SearchStatus Status { get; } = new();
 
     /// <summary>İlki <see cref="ListHead"/>, kalanı sonuçlar.</summary>
     public ObservableCollection<object> Items
@@ -152,28 +123,20 @@ public abstract class FileSearchModel : PageModel
             return;
         }
 
-        using var stop = new CancellationTokenSource();
-        _stop = stop;
-        ShowProgress(new SearchProgress("Hazırlanıyor", null, 0));
         Stage = SearchStage.Searching;
         try
         {
-            Items = [new ListHead(this), .. await FindAsync(new Progress<SearchProgress>(ShowProgress), stop.Token)];
-            Refresh();
-            Stage = SearchStage.Results;
-        }
-        catch (OperationCanceledException)
-        {
-            Stage = SearchStage.Ready;
+            bool isDone = await Status.RunAsync(async (progress, cancellation) =>
+            {
+                Items = [new ListHead(this), .. await FindAsync(progress, cancellation)];
+                Refresh();
+            });
+            Stage = isDone ? SearchStage.Results : SearchStage.Ready;
         }
         catch
         {
             Stage = SearchStage.Ready;
             throw;
-        }
-        finally
-        {
-            _stop = null;
         }
     }
 
@@ -191,13 +154,5 @@ public abstract class FileSearchModel : PageModel
         IsEmpty = Items.Count == 1;
         Summary = IsEmpty ? null : summary;
         UpdateSelection();
-    }
-
-    private void ShowProgress(SearchProgress progress)
-    {
-        Activity = progress.Activity + "…";
-        IsCounting = progress.Ratio is null;
-        Progress = progress.Ratio ?? 0;
-        FilesSeen = progress.Files == 0 ? "" : $"{Format.Number(progress.Files)} dosyaya bakıldı";
     }
 }

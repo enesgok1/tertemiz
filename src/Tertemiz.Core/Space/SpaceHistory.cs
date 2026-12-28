@@ -15,7 +15,10 @@ public sealed record FolderGrowth(string Path, long Bytes);
 /// Haritaların özetini saklar ki sonraki harita "hangi klasör büyüdü" diyebilsin. Yalnızca bu bilgisayarda, uygulamanın
 /// kendi klasöründe durur; dosya adı tutmaz, yalnızca 10 MB'tan büyük klasörleri yazar.
 /// </summary>
-public sealed class SpaceHistory(KnownPaths paths)
+/// <param name="isElevated">
+/// Yönetici daha çok klasör görür. İki tür harita karşılaştırılsa görünmeyenler "büyüdü" sanılırdı; bu yüzden ayrı saklanır.
+/// </param>
+public sealed class SpaceHistory(KnownPaths paths, bool isElevated)
 {
     /// <summary>Bundan küçük değişim söylenmez.</summary>
     public const long Noticeable = 100 * 1024 * 1024;
@@ -29,6 +32,11 @@ public sealed class SpaceHistory(KnownPaths paths)
     private static readonly TimeSpan s_shortest = TimeSpan.FromDays(1);
 
     private static readonly TimeSpan s_compared = TimeSpan.FromDays(UsageLog.ComparedDays);
+
+    public SpaceHistory(KnownPaths paths)
+        : this(paths, KnownPaths.IsElevated)
+    {
+    }
 
     /// <summary>Haritanın karşılaştırılacağı eski harita: en az 30 günlük olanların en yenisi, yoksa en eskisi. Hiç yoksa null.</summary>
     public PastMap? FindBaseline(SpaceMap map)
@@ -110,5 +118,5 @@ public sealed class SpaceHistory(KnownPaths paths)
             .Where(old => old.TotalBytes == map.Drive.TotalBytes && old.MadeAt < map.MadeAt)
             .OrderBy(old => old.MadeAt);
 
-    private string PathOf(DriveUsage drive) => Path.Combine(paths.AppHome, $"harita-{drive.Name[0]}.json");
+    private string PathOf(DriveUsage drive) => Path.Combine(paths.AppHome, $"harita-{drive.Name[0]}{(isElevated ? "-yonetici" : "")}.json");
 }

@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:pages="clr-namespace:Tertemiz.App.Pages"
+                    xmlns:ui="clr-namespace:Tertemiz.App.Controls">
+
+  <!-- Diskin adı ve doluluk çubuğu; Temizlik ve Yer haritası sayfaları kullanır. -->
+  <DataTemplate DataType="{x:Type pages:DriveCard}">
+    <StackPanel Margin="0,0,0,18">
+      <Grid Margin="0,0,0,8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource Strong}" Text="{Binding Name}" />
+        <TextBlock Grid.Column="1" Margin="16,0,0,0" Style="{StaticResource Muted}" Text="{Binding Text}" />
+      </Grid>
+      <ProgressBar x:Name="Fill" AutomationProperties.Name="{Binding Announcement}" Value="{Binding Ratio, Mode=OneWay}" />
+      <ui:Banner Margin="0,8,0,0" Style="{StaticResource Note}" Text="Neredeyse dolu. Bu disk dolarsa Windows yavaşlar, güncellemeler yer bulamaz."
+                 Tone="Warn" Visibility="{Binding IsNearlyFull, Converter={ui:ShowIf}}" />
+    </StackPanel>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding IsNearlyFull}" Value="True">
+        <Setter TargetName="Fill" Property="Foreground" Value="{DynamicResource Warn}" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+
+</ResourceDictionary>

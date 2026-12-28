@@ -6,6 +6,7 @@ using Tertemiz.Core.Programs;
 using Tertemiz.Core.Safety;
 using Tertemiz.Core.Scanning;
 using Tertemiz.Core.Security;
+using Tertemiz.Core.Space;
 using Tertemiz.Core.Startup;
 
 namespace Tertemiz.Tests.Support;
@@ -175,6 +176,44 @@ internal static class Samples
 
     /// <summary>Hile kurarken korumaları kapatılmış bir bilgisayar.</summary>
     /// <summary>Üç program, iki oyun, iki yardımcı parça. Toplam (yardımcı parçasız) 88 GB.</summary>
+    public static SpaceOverview Space { get; } = new(
+        [
+            new(new DriveUsage("C:", "", 1000 * Giga, 412 * Giga), new UsageChange(30, 38 * Giga)),
+            new(new DriveUsage("D:", "DEPO", 932 * Giga, 41 * Giga), null),
+        ],
+        [
+            new("Samsung SSD 980 PRO 1TB", ["C:"], DiskCondition.Good),
+            new("ST1000DM010", ["D:"], DiskCondition.Failing),
+        ],
+        new WindowsSpace(23 * Giga, new Hibernation(true, 6 * Giga), null));
+
+    public static ComparedMap Map { get; } = new(
+        new SpaceMap(
+            new DriveUsage("C:", "", 1000 * Giga, 412 * Giga),
+            new SpaceFolder("C:", 560 * Giga, 812_400,
+            [
+                new SpaceFolder("Oyunlar", 310 * Giga, 90_000,
+                [
+                    new SpaceFolder("Çok Uzun Adlı Bir Oyunun Türkçe Yamalı Özel Sürümü", 200 * Giga, 40_000, [], 12),
+                    new SpaceFile("kayıt.pak", 100 * Giga),
+                ], 3),
+                new SpaceFolder("Users", 180 * Giga, 500_000,
+                    [new SpaceFolder("deneme", 179 * Giga, 499_000, [new SpaceFile("tatil.mp4", 60 * Giga)], 240)], 2),
+                new SpaceFolder("Windows", 41 * Giga, 200_000, [], 90),
+                new SpaceFile("pagefile.sys", 16 * Giga),
+            ], 31),
+            214,
+            new DateTime(2026, 12, 28, 14, 0, 0)),
+        new PastMap(new DateTime(2026, 11, 20), 1000 * Giga, new Dictionary<string, long>
+        {
+            [""] = 500 * Giga,
+            ["Oyunlar"] = 270 * Giga,
+            [@"Oyunlar\Çok Uzun Adlı Bir Oyunun Türkçe Yamalı Özel Sürümü"] = 160 * Giga,
+            ["Users"] = 180 * Giga,
+            [@"Users\deneme"] = 179 * Giga,
+            ["Windows"] = 41 * Giga,
+        }));
+
     public static AppList Apps { get; } = new(
         [
             App("Discord", AppKind.Program, 1 * Giga, 2, "Discord Inc."),

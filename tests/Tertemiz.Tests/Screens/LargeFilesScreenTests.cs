@@ -46,7 +46,7 @@ public sealed class LargeFilesScreenTests(Ui ui)
         Assert.Contains(window.Visible<TextBlock>(), text => text.Text == "120.000 dosyaya bakıldı");
         Assert.True(window.Visible<ProgressBar>().Single().IsIndeterminate);
 
-        page.Stop.Execute(null);
+        page.Status.Stop.Execute(null);
         await Ui.SettleAsync();
         Assert.Equal(SearchStage.Ready, page.Stage);
     });

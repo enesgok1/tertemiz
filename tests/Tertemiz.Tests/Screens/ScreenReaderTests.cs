@@ -28,6 +28,8 @@ public sealed class ScreenReaderTests(Ui ui)
         Duplicates = Samples.Duplicates,
         Startup = Samples.Startup,
         Programs = Samples.Programs,
+        Space = Samples.Space,
+        Map = Samples.Map,
         Apps = Task.FromResult(Samples.Apps),
         AppLeftovers = Task.FromResult<IReadOnlyList<Finding>>([Samples.Leftover, Samples.Broken]),
         Protection = Task.FromResult(ProtectionReport.Create(Samples.Weakened, DateTime.Now)),
@@ -123,6 +125,9 @@ public sealed class ScreenReaderTests(Ui ui)
                 break;
             case FileSearchModel search:
                 await Ui.RunAsync(search.Search);
+                break;
+            case SpacePageModel { Drives: [{ } drive, ..] }:
+                await Ui.RunAsync(drive.Map);
                 break;
             case ProgramsPageModel programs when programs.Items.OfType<AppRow>().FirstOrDefault() is { } row:
                 await Ui.RunAsync(row.Uninstall);

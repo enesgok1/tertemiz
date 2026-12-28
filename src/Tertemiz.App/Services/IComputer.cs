@@ -7,6 +7,7 @@ using Tertemiz.Core.Safety;
 using Tertemiz.Core.Scanning;
 using Tertemiz.Core.Security;
 using Tertemiz.Core.Settings;
+using Tertemiz.Core.Space;
 using Tertemiz.Core.Startup;
 
 namespace Tertemiz.App.Services;
@@ -77,6 +78,19 @@ public interface IComputer
 
     Task<IReadOnlyList<DuplicateGroup>> FindDuplicatesAsync(
         IReadOnlyList<string> folders, long minimumBytes, IProgress<SearchProgress> progress, CancellationToken cancellation);
+
+    /// <summary>Disklerin doluluğu, değişimi ve sağlığı, Windows'un kendi tuttuğu yerler. Birkaç saniye sürebilir.</summary>
+    Task<SpaceOverview> ReadSpaceAsync();
+
+    /// <summary>Diskte hangi klasörün ne kadar yer kapladığını ölçer ve sonraki karşılaştırma için özetini saklar.</summary>
+    /// <exception cref="System.IO.IOException">Disk okunamadı.</exception>
+    Task<ComparedMap> MapDriveAsync(DriveUsage drive, IProgress<SearchProgress> progress, CancellationToken cancellation);
+
+    /// <summary>Klasörün ya da dosyanın ne işe yaradığı; bilinmiyorsa null.</summary>
+    string? DescribePlace(string path);
+
+    /// <summary>Hazırda bekletmeyi açar ya da kapatır, sonrasındaki gerçek durumu döner. Yönetici ister.</summary>
+    Task<Hibernation> SetHibernationAsync(bool isOn);
 
     /// <summary>Kurulu programlar, oyunlar ve yardımcı parçalar. Boyutları ölçüldüğü için birkaç saniye sürebilir.</summary>
     Task<AppList> ReadAppsAsync(IProgress<double> progress);

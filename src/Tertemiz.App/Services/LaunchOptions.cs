@@ -8,6 +8,7 @@ public enum PageKind
 {
     Scan,
     Cheats,
+    Space,
     LargeFiles,
     Duplicates,
     Programs,

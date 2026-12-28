@@ -116,7 +116,9 @@
       </StackPanel>
     </ScrollViewer>
 
-    <pages:SearchingView Visibility="{Binding Stage, Converter={ui:ShowIf Is=Searching}}" />
+    <Grid Visibility="{Binding Stage, Converter={ui:ShowIf Is=Searching}}">
+      <pages:SearchingView DataContext="{Binding Status}" />
+    </Grid>
 
     <ui:Repeater ItemsSource="{Binding Items}" Style="{StaticResource PageList}" Visibility="{Binding Stage, Converter={ui:ShowIf Is=Results}}" />
 

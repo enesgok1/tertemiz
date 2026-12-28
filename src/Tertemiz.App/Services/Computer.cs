@@ -18,6 +18,7 @@ using Tertemiz.Core.Scanning.Leftovers;
 using Tertemiz.Core.Scanning.Personal;
 using Tertemiz.Core.Security;
 using Tertemiz.Core.Settings;
+using Tertemiz.Core.Space;
 using Tertemiz.Core.Startup;
 
 namespace Tertemiz.App.Services;
@@ -32,6 +33,8 @@ public sealed class Computer : IComputer
     private readonly QuarantineStore _quarantine;
     private readonly StartupAdvisor _startupAdvisor;
     private readonly ProgramShortcuts _shortcuts;
+    private readonly UsageLog _usage;
+    private readonly SpaceNotes _spaceNotes;
 
     public Computer(KnownPaths paths)
     {
@@ -42,6 +45,8 @@ public sealed class Computer : IComputer
         _quarantine = new QuarantineStore(paths, _guard);
         _startupAdvisor = new StartupAdvisor(paths);
         _shortcuts = new ProgramShortcuts(paths, ProgramPath);
+        _usage = new UsageLog(paths);
+        _spaceNotes = new SpaceNotes(paths);
         Settings = _settings.Read();
         DefaultSearchFolders = DuplicateFinder.DefaultFolders(paths);
     }
@@ -76,6 +81,7 @@ public sealed class Computer : IComputer
             }
 
             _shortcuts.Repair();
+            RecordUsage(DriveUsage.ReadAll(_paths));
         });
     }
 
@@ -119,16 +125,7 @@ public sealed class Computer : IComputer
     public async Task<CleanupReport> CleanAsync(CleanupPlan plan, IProgress<CleanupProgress> progress, CancellationToken cancellation)
     {
         CleanupReport report = await new CleanupEngine(_guard, _quarantine).RunAsync(plan, progress, cancellation);
-        try
-        {
-            _history.Add(report);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // Temizlik yapıldı; yalnızca geçmişe yazılamadı. Bunun için kullanıcıya "olmadı" denmez.
-            Trace.TraceError($"Geçmiş yazılamadı: {error}");
-        }
-
+        TryWrite(() => _history.Add(report), "Geçmiş");
         return report;
     }
 
@@ -166,6 +163,36 @@ public sealed class Computer : IComputer
         IReadOnlyList<string> folders, long minimumBytes, IProgress<SearchProgress> progress, CancellationToken cancellation) =>
         Task.Run(
             () => new DuplicateFinder(_paths, ReadFileScope(cancellation)).Find(folders, minimumBytes, progress, cancellation), cancellation);
+
+    public Task<SpaceOverview> ReadSpaceAsync() => Task.Run(() =>
+    {
+        IReadOnlyList<DriveUsage> drives = DriveUsage.ReadAll(_paths);
+        RecordUsage(drives);
+        DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+        return new SpaceOverview(
+            [.. drives.Select(drive => new DriveTrend(drive, _usage.FindChange(drive, today)))],
+            DiskHealth.ReadAll(),
+            WindowsSpace.Read(_paths, CancellationToken.None));
+    });
+
+    public Task<ComparedMap> MapDriveAsync(DriveUsage drive, IProgress<SearchProgress> progress, CancellationToken cancellation) =>
+        Task.Run(
+            () =>
+            {
+                // Sayfa açıldıktan sonra doluluk değişmiş olabilir.
+                DriveUsage current = DriveUsage.ReadAll(_paths).FirstOrDefault(found => found.Name == drive.Name) ?? drive;
+                SpaceMap map = SpaceMapper.Read(_paths, current, progress, cancellation);
+                var history = new SpaceHistory(_paths);
+                PastMap? before = history.FindBaseline(map);
+                TryWrite(() => history.Add(map), "Harita özeti");
+                return new ComparedMap(map, before);
+            },
+            cancellation);
+
+    public string? DescribePlace(string path) => _spaceNotes.Describe(path);
+
+    public Task<Hibernation> SetHibernationAsync(bool isOn) =>
+        Task.Run(() => isOn ? Hibernation.TurnOnAsync(_paths) : Hibernation.TurnOffAsync(_paths));
 
     public Task<AppList> ReadAppsAsync(IProgress<double> progress) =>
         Task.Run(() => new AppCatalog(_paths, _guard, KnownPaths.IsElevated && !KnownPaths.IsElevatedSilently).Read(progress));
@@ -296,6 +323,22 @@ public sealed class Computer : IComputer
         });
         thread.Start();
         return completion.Task;
+    }
+
+    private void RecordUsage(IReadOnlyList<DriveUsage> drives) =>
+        TryWrite(() => _usage.Record(drives, DateOnly.FromDateTime(DateTime.Now)), "Doluluk");
+
+    /// <summary>İş yapıldı, yalnızca kaydı yazılıyor. Yazılamazsa bunun için kullanıcıya "olmadı" denmez.</summary>
+    private static void TryWrite(Action write, string what)
+    {
+        try
+        {
+            write();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceError($"{what} yazılamadı: {error}");
+        }
     }
 
     private HashSet<string> ReadIgnoredKeys() => Settings.Ignored.Select(item => item.Key).ToHashSet();
