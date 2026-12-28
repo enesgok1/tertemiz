@@ -33,6 +33,7 @@ public sealed class NameMatcher
 
     private readonly HashSet<string> _compactNames = new(StringComparer.Ordinal);
     private readonly HashSet<string> _words = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _programFiles = new(StringComparer.Ordinal);
 
     public int Count => _compactNames.Count;
 
@@ -57,6 +58,20 @@ public sealed class NameMatcher
         }
     }
 
+    /// <summary>
+    /// Kurulum klasörünün derinindeki bir program dosyasının adı. Orada "node", "python" gibi yardımcılar da bulunduğu için
+    /// benzerlik aranmaz, yalnızca birebir aynı ad eşleşir; bu yüzden "NMS" gibi üç harfli ad da kabul edilir.
+    /// </summary>
+    public void AddProgramFile(string name)
+    {
+        const int ShortestName = 3;
+        string compact = TextFold.Compact(name);
+        if (compact.Length >= ShortestName && !GenericWords.Contains(compact) && !compact.All(char.IsAsciiDigit))
+        {
+            _programFiles.Add(compact);
+        }
+    }
+
     public bool Matches(string folderName) => FindMatch(folderName) is not null;
 
     /// <summary>
@@ -67,7 +82,8 @@ public sealed class NameMatcher
     {
         string compact = TextFold.Compact(folderName);
         const int MeaningfulLength = 4;
-        return compact.Length >= MeaningfulLength && !compact.All(char.IsAsciiDigit) && _compactNames.Contains(compact);
+        return _programFiles.Contains(compact)
+            || (compact.Length >= MeaningfulLength && !compact.All(char.IsAsciiDigit) && _compactNames.Contains(compact));
     }
 
     /// <summary>"Logs", "Backup" gibi, hangi programa ait olduğu adından anlaşılamayan klasör.</summary>
@@ -83,7 +99,7 @@ public sealed class NameMatcher
             return folderName;
         }
 
-        if (_compactNames.Contains(compact) || _words.Contains(compact))
+        if (_compactNames.Contains(compact) || _words.Contains(compact) || _programFiles.Contains(compact))
         {
             return compact;
         }

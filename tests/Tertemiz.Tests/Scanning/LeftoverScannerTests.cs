@@ -81,6 +81,67 @@ public sealed class LeftoverScannerTests : IDisposable
     }
 
     [Fact]
+    public void Oyunun_adı_yalnızca_derindeki_program_dosyasından_anlaşılsa_da_kayıtları_önerilmez()
+    {
+        // Gerçek örnek: No Man's Sky kayıtlarını HelloGames\NMS'e yazar, bu ad yalnızca Binaries\NMS.exe'de geçer.
+        string game = Path.Combine(_pc.Paths.ProgramFiles, "No Man's Sky");
+        Sandbox.File(Path.Combine(game, @"Binaries\NMS.exe"));
+        Sandbox.File(Roaming(@"HelloGames\NMS\ayar.ini"), ageDays: 200);
+
+        Assert.Empty(Scan(new InventorySources { Programs = [Scans.Program("No Man's Sky", game)] }));
+    }
+
+    [Fact]
+    public void Oyun_motorunun_ortak_klasöründe_yalnızca_kaldırılmış_oyunun_kayıtları_uyarıyla_önerilir()
+    {
+        // Godot, RenPy ve LÖVE oyunları kayıtlarını motorun adını taşıyan tek klasörde, oyun oyun tutar.
+        Sandbox.File(Roaming(@"Godot\app_userdata\Buckshot Roulette\ilerleme.shell"), ageDays: 200);
+        Sandbox.File(Roaming(@"Godot\app_userdata\Eski Zindan\ilerleme.dat"), ageDays: 200);
+
+        Finding finding = Assert.Single(Scan(Scans.Installed("Buckshot Roulette")));
+
+        Assert.Equal("Eski Zindan", finding.Title);
+        Assert.False(finding.Recommended);
+        Assert.Contains("oyun kaydı", finding.Warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Derindeki_yardımcı_programa_yalnızca_benzeyen_kalıntı_gizlenmez()
+    {
+        string program = Path.Combine(_pc.Paths.ProgramFiles, "Resim Defteri");
+        Sandbox.File(Path.Combine(program, @"araclar\bin\node.exe"));
+        Sandbox.File(Local(@"NodeOynatici\ayar.ini"), ageDays: 200);
+
+        Finding finding = Assert.Single(Scan(new InventorySources { Programs = [Scans.Program("Resim Defteri", program)] }));
+
+        Assert.Equal("NodeOynatici", finding.Title);
+    }
+
+    [Fact]
+    public void Windowsun_kendi_klasörüne_benzeyen_ad_kalıntıyı_gizlemez()
+    {
+        // Gerçek örnek: "Movavi Video Suite" bitişik yazılınca içinde "videos" geçiyor.
+        Directory.CreateDirectory(Path.Combine(_pc.Paths.UserProfile, "Videos"));
+        Sandbox.File(Roaming(@"Movavi Video Suite\ayar.ini"), ageDays: 200);
+
+        Assert.Equal("Movavi Video Suite", Assert.Single(Scan()).Title);
+    }
+
+    [Theory]
+    [InlineData("save.hg", true)]
+    [InlineData("save2.hg", true)]
+    [InlineData("SaveGame_01.dat", true)]
+    [InlineData("autosave.bin", true)]
+    [InlineData("save.png", false)]
+    [InlineData("savings.dat", false)]
+    public void Adından_oyun_kaydı_olduğu_anlaşılan_dosya_işaretsiz_gelir(string file, bool isSave)
+    {
+        Sandbox.File(Roaming(@"EskiOyun\" + file), ageDays: 200);
+
+        Assert.Equal(!isSave, Assert.Single(Scan()).Recommended);
+    }
+
+    [Fact]
     public void Bir_görevin_ya_da_hizmetin_kullandığı_klasör_önerilmez()
     {
         string service = Sandbox.File(Path.Combine(_pc.Paths.ProgramData, @"Bilinmeyen Araç\hizmet.exe"), ageDays: 200);

@@ -15,6 +15,7 @@ Projenin hafızası. Her önemli karar tarihiyle ve gerekçesiyle buraya yazıl�
 - **Hile kalıntılarının ayrı sekmesi var (2026-12-27, sahibin isteği):** Sekmeye ilk tıklamada yalnızca hileler aranır, sonuç "Yeniden tara" denene kadar kalır. Temizlik sayfası da hileleri bulmaya devam eder. Bedeli: aynı öğe iki sayfada görünebilir.
 - **Yer haritası yalnızca gösterir (2026-12-28):** Disk klasör klasör gezilir ama buradan dosya silinmez; silme, güvenlik denetimi olan sayfalarda kalır. Eski Windows ve geri yükleme noktaları Windows'un kendi ayarından yönetilir. Tek istisna hazırda bekletme: onay sorulur, Windows'un kendi komutuyla kapatılır ve geri açılabilir. Bedeli: Haritada görüleni silmek için "Klasörde göster" ile elle gitmek gerekir.
 - **Yönetici ve normal haritalar ayrı saklanır (2026-12-28):** Yönetici daha çok klasör görür; karşılaştırılsalardı hiç büyümemiş klasör "büyüdü" görünürdü.
+- **Başarı karnesi her denetimde çalışır (2026-12-28):** Sahte bir oyuncu bilgisayarına bilerek kalıntı ve masum dosya konur; bir kalıntı kaçarsa ya da masum bir şey önerilirse denetim kırmızı olur. Bedeli: örnekleri biz seçtik, yani sonuç gerçek bilgisayardaki başarı oranı değildir. Sahibin bildirdiği her yanlış öneri buraya eklenir.
 - **İyileştirme listesinin hepsi yapılacak (2026-12-28, sahibin kararı):** Sıra YAPILACAKLAR.md'de.
 
 **Silme**
@@ -38,4 +39,4 @@ Projenin hafızası. Her önemli karar tarihiyle ve gerekçesiyle buraya yazıl�
 6. [ ] Kusursuza yakın temizleyici: seçilen özellikler ve iyileştirmeler
 
 ## Sıradaki adım
-Başarı karnesi: bilerek kalıntı konmuş deneme klasöründe neyin yakalandığı ve neyin yanlış önerildiği ölçülür. Bu arada sahip programı kullanır, yanlış ya da eksik bulduğunu söyler. Beklenen işler [YAPILACAKLAR.md](YAPILACAKLAR.md)'nin başında.
+Koruma sayfasında tek dokunuşla düzeltme: sayfa yalnızca sorunu söylemesin, güvenle düzeltilebileni onay alıp düzeltsin. Bu arada sahip programı kullanır, yanlış ya da eksik bulduğunu söyler. Beklenen işler [YAPILACAKLAR.md](YAPILACAKLAR.md)'nin başında.

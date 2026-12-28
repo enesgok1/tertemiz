@@ -97,6 +97,14 @@ public sealed record InventorySources
 /// </summary>
 public sealed class SystemInventory
 {
+    /// <summary>Kullanıcı klasöründe ve disk kökünde Windows'un kendi açtığı klasörler. Hiçbir programın kurulu olduğunu göstermez.</summary>
+    private static readonly HashSet<string> WindowsFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "3D Objects", "AppData", "Contacts", "Desktop", "Documents", "Documents and Settings", "Downloads", "Favorites", "Links",
+        "Music", "PerfLogs", "Pictures", "Program Files", "Program Files (x86)", "ProgramData", "Recovery", "Saved Games",
+        "Searches", "System Volume Information", "Users", "Videos", "Windows", "Windows.old",
+    };
+
     private readonly HashSet<string> _references = new(StringComparer.OrdinalIgnoreCase);
     private readonly KnownPaths _paths;
     private readonly string? _removedFolder;
@@ -245,6 +253,20 @@ public sealed class SystemInventory
                 InstalledNames.Add(Path.GetFileNameWithoutExtension(entry.Name));
             }
         }
+
+        // Asıl program dosyası çoğu oyunda daha derindedir: "No Man's Sky\Binaries\NMS.exe", "Oyun\Binaries\Win64\Oyun.exe".
+        const int SearchLimit = 4000;
+        const int DeepestLevel = 3;
+        int level = Level(folder);
+        foreach (WalkEntry entry in DirectoryWalker
+            .Walk(folder, (parent, _) => Level(parent) - level < DeepestLevel)
+            .Take(SearchLimit)
+            .Where(entry => !entry.IsDirectory && entry.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
+        {
+            InstalledNames.AddProgramFile(Path.GetFileNameWithoutExtension(entry.Name));
+        }
+
+        static int Level(string path) => Path.TrimEndingDirectorySeparator(path).Count(letter => letter == '\\');
     }
 
     /// <summary>
@@ -267,7 +289,8 @@ public sealed class SystemInventory
         foreach (string root in personalRoots)
         {
             // Noktayla başlayanlar (.vscode gibi) program ayarıdır, kullanıcının projesi değil.
-            foreach (WalkEntry entry in DirectoryWalker.List(root).Where(entry => entry.IsDirectory && entry.Name[0] != '.'))
+            foreach (WalkEntry entry in DirectoryWalker.List(root).Where(entry => entry.IsDirectory
+                && entry.Name[0] != '.' && !WindowsFolders.Contains(entry.Name)))
             {
                 // Belgeler'deki oyun kaydı klasörü, oyunun hâlâ kurulu olduğunu göstermez.
                 if (root != _paths.Documents || ContainsProgram(entry.Path))

@@ -19,7 +19,8 @@ public sealed partial class LeftoverScanner : IScanner
 
     public string Activity => "Eski program kalıntıları aranıyor";
 
-    private sealed record Root(string Folder, bool RequiresAdmin);
+    /// <param name="HoldsSaves">Oyunların kayıtlarını koyduğu ortak yer: dosya adından anlaşılmasa da içindeki oyun kaydıdır.</param>
+    private sealed record Root(string Folder, bool RequiresAdmin, bool HoldsSaves = false);
 
     private sealed record Candidate(WalkEntry Folder, Root Root);
 
@@ -43,6 +44,9 @@ public sealed partial class LeftoverScanner : IScanner
             new(paths.ProgramData, true),
             new(paths.ProgramFiles, true),
             new(paths.ProgramFilesX86, true),
+            new(Path.Combine(paths.RoamingAppData, "Godot", "app_userdata"), false, HoldsSaves: true),
+            new(Path.Combine(paths.RoamingAppData, "RenPy"), false, HoldsSaves: true),
+            new(Path.Combine(paths.RoamingAppData, "LOVE"), false, HoldsSaves: true),
         ];
 
         // Oyunlar bu klasörlerin dışında (D:\Oyunlar, Steam kitaplığı) durabilir ve kaldırılınca ayarlarını orada bırakır.
@@ -67,7 +71,7 @@ public sealed partial class LeftoverScanner : IScanner
         foreach (List<Candidate> group in groups)
         {
             cancellation.ThrowIfCancellationRequested();
-            List<Part> parts = group.ConvertAll(candidate => new Part(candidate, FolderContents.Read(candidate.Folder.Path, cancellation)));
+            List<Part> parts = group.ConvertAll(candidate => new Part(candidate, Read(candidate, cancellation)));
             FolderContents contents = FolderContents.Sum(parts.Select(part => part.Contents));
 
             // İçi okunamayan klasör boş sayılmaz; hakkında bir şey bilinmediği için hiç önerilmez.
@@ -99,6 +103,13 @@ public sealed partial class LeftoverScanner : IScanner
         }
 
         return findings;
+    }
+
+    private static FolderContents Read(Candidate candidate, CancellationToken cancellation)
+    {
+        FolderContents contents = FolderContents.Read(candidate.Folder.Path, cancellation);
+        contents.HasSaves |= candidate.Root.HoldsSaves && contents.Files > 0;
+        return contents;
     }
 
     private static bool IsOwnerGone(WalkEntry folder, ScanContext context) =>

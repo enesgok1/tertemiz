@@ -32,6 +32,9 @@ internal static class SharedFolders
         "fontconfig", "sentry", "squirreltemp", "unrealengine", "unrealenginelauncher", "defaultcompany", "java", "sun", "oracle",
         "cachedassets", "ebwebview",
 
+        // Oyun motorları: içindeki her klasör ayrı bir oyunundur, LeftoverScanner onlara tek tek bakar
+        "godot", "love", "renpy",
+
         // Yazılım geliştirme araçları
         "android", "awstoolkit", "bun", "cargo", "composer", "deno", "docker", "dotnet", "dotslash", "gcloud", "gem", "github",
         "githubcli", "git", "gobuild", "gradle", "identityservice", "jetbrains", "jupyter", "kotlin", "matplotlib", "maven",

@@ -24,7 +24,7 @@ C# + .NET 10 + WPF, çalışma anında üçüncü taraf paketi yok. Kod adları 
 ## Doğrulama kapısı
 | Ne zaman | Komut (Git Bash, proje kökünde) | Neyi yakalar |
 |---|---|---|
-| Her commit'ten önce | `bash araclar/denetle.sh` | Derleme (uyarı da hata sayılır), 1.164 test (dört ekran parçası aynı anda), yazım biçimi. "Hepsi temiz" demeli, yaklaşık 15 sn |
+| Her commit'ten önce | `bash araclar/denetle.sh` | Derleme (uyarı da hata sayılır), 1.176 test (dört ekran parçası aynı anda), yazım biçimi. "Hepsi temiz" demeli, yaklaşık 15 sn |
 | Tek konu | `denetle.sh`'deki `dotnet test` satırı + `--filter "FullyQualifiedName~SafeDeleterTests"` | Hızlı döngü |
 | Ekran değişince | `export TERTEMIZ_GORUNTU="$(cygpath -w "$PWD/goruntuler")"` ile testler | Her ekranın PNG'si (koyu, açık, dar, büyük yazı). **Açıp bakılır** |
 | Teslimden önce | `cmd //c '.\derle.cmd' < /dev/null` | Testler + kökte yeni `Tertemiz.exe` |
@@ -95,13 +95,16 @@ Başka projelerde de geçerli olanlar: `~/.claude/skills/DERSLER.md` → "Window
 - WMI yalnızca `WindowsManagement.Query` ile okunur; null "bilinmiyor" demektir, 64 bit sayılar metin gelir. Yönetici olmadan disk arıza tahmini ve geri yükleme noktası boyutu okunamaz.
 - Test, saate bağlı olmaz. Zararlıya benzeyen test verisi (ör. `hosts`) Defender'ın geçmişine girer.
 
+**Kalıntı kararı:** yanlış ya da eksik öneri bildirilince önce `Scorecard/UsedPc.cs`'e örnek olarak eklenir. Kurulum klasörünün derinindeki exe adları yalnızca birebir eşleşir (`AddProgramFile`), benzerlikte kullanılırsa "node" gibi yardımcılar kalıntıyı gizler. Oyun motorlarının ortak klasörü (Godot, RenPy, LOVE) bütün olarak değil, içindeki oyunlar tek tek önerilir.
+
 **Hile adları:** yeni kelime eklemeden önce `CheatNamesTests`'teki "hile sanılmamalı" listesine bak (oyun korumaları, bağlantı araçları, "hack" geçen masum adlar). Yeni masum ad çıkarsa önce oraya kırmızı test.
 
-## Testler: 1.164 (28.12.2026)
+## Testler: 1.176 (28.12.2026)
 | Klasör | Sayı | Neyi doğrular |
 |---|---|---|
 | Safety | 186 | Yasak yerler, silme, taşıma, bağlantılar, hard link, yarış durumları |
-| Scanning | 219 | Tarayıcılar, hile adları (114), eşikler, önerilerin anlaşılır açıklanması |
+| Scanning | 229 | Tarayıcılar, hile adları (114), eşikler, önerilerin anlaşılır açıklanması |
+| Scorecard | 2 | Başarı karnesi: `UsedPc` sahte bilgisayarında her kalıntı bulunur, masum hiçbir şey önerilmez; hepsi silinse de masumlar kalır |
 | Screens | 253 | On sayfa × görünümler, silme akışı, ekran okuyucu, hatırlatma penceresi, baştan sona yolculuk |
 | Cleaning, Files | 127 | Plan, karantina ve geri yükleme, geçmiş; büyük dosya, kopya, dokunulmayacak dosyalar |
 | Programs, Space | 116 | Program listesi, kaldırma, geride kalanlar; yer haritası, büyüme, doluluk, Windows artıkları |

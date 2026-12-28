@@ -11,6 +11,12 @@ internal sealed class FolderContents
 
     private static readonly string[] SaveExtensions = [".sav", ".save", ".savegame", ".es3", ".sl2"];
 
+    /// <summary>Adı bunlardan biriyse, sonundaki numaraya bakılmadan oyun kaydı sayılır: "save.hg", "SaveGame_01.dat".</summary>
+    private static readonly string[] SaveNames = ["save", "saves", "savegame", "savedata", "savefile", "saveslot", "autosave", "quicksave"];
+
+    /// <summary>Program düğmelerinin resimleri ve web dosyaları da "save" adını taşır.</summary>
+    private static readonly string[] InterfaceExtensions = [".png", ".svg", ".ico", ".gif", ".bmp", ".cur", ".js", ".css", ".html", ".xaml"];
+
     private static readonly string[] DocumentExtensions =
     [
         ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".pdf", ".accdb", ".one",
@@ -38,7 +44,7 @@ internal sealed class FolderContents
 
     public bool HasProgram { get; private set; }
 
-    public bool HasSaves { get; private set; }
+    public bool HasSaves { get; set; }
 
     public bool HasDocuments { get; private set; }
 
@@ -119,7 +125,8 @@ internal sealed class FolderContents
         HasProgram |= Is(extension, ".exe");
         HasSettings |= Any(extension, SettingsExtensions);
         HasLogs |= Is(extension, ".log");
-        HasSaves |= Any(extension, SaveExtensions) || IsInSaveFolder(entry.Directory);
+        HasSaves |= Any(extension, SaveExtensions) || IsInSaveFolder(entry.Directory)
+            || (Any(Path.GetFileNameWithoutExtension(name).TrimEnd("0123456789_- "), SaveNames) && !Any(extension, InterfaceExtensions));
         HasDocuments |= Any(extension, DocumentExtensions);
         HasBrowserProfile |= Any(name, BrowserFiles)
             || (Is(name, "Login Data") && entry.Directory.Contains(@"\User Data\", StringComparison.OrdinalIgnoreCase));

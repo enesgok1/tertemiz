@@ -90,7 +90,7 @@
 - [ ] 🧩 Tarayıcı eklentilerini gösterme
 
 ### 💡 İyileştirmeler (sırasıyla; hepsini 28.12.2026'da onayladın)
-- [ ] Başarı karnesi: içine bilerek kalıntı konmuş deneme bilgisayarında yakalama ve yanlış öneri oranı
+- [x] Başarı karnesi: içine bilerek kalıntı konmuş deneme bilgisayarında 83 kalıntının hepsi bulundu, 133 masum dosya ve kaydın hiçbiri önerilmedi. İlk ölçümlerde çıkan üç kusur düzeltildi (28.12.2026)
 - [ ] "Bu öneri yanlış" düğmesi: yalnızca bu bilgisayara not alır
 - [ ] Bilinen tehlikeli sürücüler listesi
 - [ ] "Yeni ne eklendi?": son bakıştan beri gelen açılış programı, hizmet ve görevler

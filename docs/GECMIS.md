@@ -60,6 +60,15 @@ Otomatik yüklenmez. Çözülmüş önemli hatalar ve ölçümler. İlgili koda 
 - **Doğrulama:** UAC'den geçmiş programı taklit eden test (`Support/ElevatedUser.cs`) önce kırmızı, sonra yeşil.
 - **Ders:** UAC kapalıyken yazılan program, UAC açılınca ilk kez iki farklı yetkiyle çalışır; birinin yazdığını ötekinin değiştirebildiği denenir.
 
+#### 10. Başarı karnesinin bulduğu üç kusur ✅ (2026-12-28)
+- **Belirti:** İlk ölçüm: 69 kalıntının 67'si bulundu, 117 masum öğenin 1'i önerildi. İkinci tur örneklerle 1 masum daha çıktı (1/133).
+- **Kusur 1:** Kurulu ama uzun süredir oynanmamış No Man's Sky'ın kayıtları (`HelloGames\NMS`) işaretli önerildi. Kurulum klasörünün yalnızca en üst katına bakılıyordu, `NMS.exe` bir alttaydı; `save.hg` de oyun kaydı sayılmıyordu. Şimdi üç alt kata kadar bakılır, adı "save" ile başlayan kayıtlar tanınır.
+- **Kusur 2:** `Movavi Video Suite` hiç önerilmedi. Windows'un "Videos" klasörü kurulu program adı sayılıyor, bitişik yazılan "movavivideosuite" onu içeriyordu. Windows'un kendi klasörleri artık ad listesine girmez.
+- **Kusur 3:** Kurulu Godot oyununun kayıtları işaretli önerildi, çünkü bütün Godot oyunları tek klasörü paylaşır. Godot, RenPy ve LÖVE klasörlerinde oyunlara tek tek bakılır; kaldırılmış oyununki de uyarıyla ve işaretsiz gelir.
+- Öteki iki uyuşmazlık karnenin yanlış beklentisiydi (HWID Spoofer, Program Files'taki kayıtsız program); beklenti düzeltildi.
+- **Doğrulama:** 83/83 kalıntı, 0/133 masum; 12 yeni test. Gerçek bilgisayarda yalnızca okuyarak eski ve yeni kod karşılaştırıldı: ikisi de 0 kalıntı buldu. Envanter tek ölçümde 66 ms'den 149 ms'ye çıktı.
+- **Ders:** Karne, düzeltilen örneklerle değil, düzeltme yapılırken bakılmamış yeni örneklerle sınanır.
+
 ## Ölçümler (2026-12-24, Ryzen 7 7800X3D, 15 GB bellek)
 | Ne | Sonuç |
 |---|---|
