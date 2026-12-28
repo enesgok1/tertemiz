@@ -2,7 +2,7 @@
 
 > 📌 Projenin iş listesi. Bir iş bitince kutusunu işaretleyip tarihini yazarım. Kararlar ve gerekçeleri [YOL-HARITASI.md](YOL-HARITASI.md)'de.
 >
-> 🗓️ Son güncelleme: 27 Aralık 2026
+> 🗓️ Son güncelleme: 28 Aralık 2026
 
 ## 🚀 Nasıl açılır
 - **Bu bilgisayarda:** Proje klasöründeki `Tertemiz.exe`'ye çift tıkla.
@@ -37,14 +37,10 @@
 
 ## 🧭 Bekleyen kararlar
 
-1. **☁️ GitHub'a yedek**
-   - Neyi etkiliyor: Kod şu an yalnızca bu bilgisayarda; disk bozulursa gider.
-   - Önerim: Özel (yalnızca senin gördüğün) bir depo.
-   - Ne zamana kadar: Acelesi yok ama ne kadar erken o kadar iyi.
-2. **🔔 Hatırlatma**
+1. **🔔 Hatırlatma**
    - Neyi etkiliyor: Kapalı geliyor. Açarsan haftada ya da ayda bir akşam 19:00'da kendisi bakar, hile kalıntısı ya da en az 1 GB gereksiz dosya bulursa köşede haber verir.
    - Önerim: "Ayda bir". Ayarlar sayfasından açılır.
-3. **🏷️ Ad**
+2. **🏷️ Ad**
    - Neyi etkiliyor: "Tertemiz" adını ben seçtim; pencere, simge ve dosya adında geçiyor.
    - Önerim: Kalsın. Başka bir ad istersen kısa sürede değişir.
 
